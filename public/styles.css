@@ -92,7 +92,7 @@ h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(58px,10vw,104px);li
 .touch-action{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #jump-button{right:max(18px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom))}
 #crouch-button{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:max(34px,env(safe-area-inset-bottom))}
-#paint-prompt{bottom:max(160px,calc(env(safe-area-inset-bottom) + 150px))}
+#paint-prompt{bottom:26px}
 @media(max-width:700px){
  .joystick{width:112px;height:112px;left:max(14px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom))}
  #joystick-knob{left:33px;top:33px;width:46px;height:46px}
