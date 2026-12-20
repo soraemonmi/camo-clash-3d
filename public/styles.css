@@ -84,3 +84,29 @@ h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(58px,10vw,104px);li
 @media(max-width:700px){
   #jump-button{right:96px;bottom:36px;width:68px;height:68px;font-size:11px}
 }
+
+
+/* v1.6: phone controls, second-floor map and larger play area */
+#world,#world canvas{touch-action:none}
+#joystick{touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-action{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#jump-button{right:max(18px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom))}
+#crouch-button{right:max(96px,calc(env(safe-area-inset-right) + 96px));bottom:max(34px,env(safe-area-inset-bottom))}
+#paint-prompt{bottom:max(160px,calc(env(safe-area-inset-bottom) + 150px))}
+@media(max-width:700px){
+ .joystick{width:112px;height:112px;left:max(14px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom))}
+ #joystick-knob{left:33px;top:33px;width:46px;height:46px}
+ .touch-action{width:62px;height:62px;font-size:10px}
+ #jump-button{right:max(14px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom))}
+ #crouch-button{right:max(84px,calc(env(safe-area-inset-right) + 84px));bottom:max(28px,env(safe-area-inset-bottom))}
+ #paint-prompt{bottom:max(150px,calc(env(safe-area-inset-bottom) + 142px))}
+ .mission-card{display:none}
+}
+@media(max-height:620px) and (orientation:landscape){
+ .joystick{width:94px;height:94px;bottom:max(10px,env(safe-area-inset-bottom))}
+ #joystick-knob{left:27px;top:27px;width:40px;height:40px}
+ .touch-action{width:54px;height:54px;bottom:max(16px,env(safe-area-inset-bottom))}
+ #jump-button{right:max(14px,env(safe-area-inset-right))}
+ #crouch-button{right:max(78px,calc(env(safe-area-inset-right) + 78px))}
+ #paint-prompt{bottom:112px}
+}
