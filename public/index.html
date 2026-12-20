@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#17251d">
   <title>CAMO CLASH — Paint & Hide</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=1.2.0">
 </head>
 <body>
   <main id="app">
@@ -16,7 +16,14 @@
         <div class="eyebrow">A PAINT & HIDE ADVENTURE</div>
         <h1>CAMO <span>CLASH</span></h1>
         <p class="lead">描いて、隠れて、見つからない。</p>
-        <p class="sub">真っ白な自分の体をステージに溶け込ませよう。</p>
+        <p class="sub">ステージの物に近づいて、体を直接ペイント。模様とポーズで景色に溶け込もう。</p>
+        <label class="stage-picker"><span>ステージを選ぶ</span>
+          <select id="stage-select">
+            <option value="greenhouse">温室 — GREENHOUSE</option>
+            <option value="school">学校 — SCHOOL</option>
+            <option value="warehouse">倉庫 — WAREHOUSE</option>
+          </select>
+        </label>
         <button id="play-button" class="primary-button">ひとりで練習を始める <span>→</span></button>
         <div class="title-meta">
           <span>3D CAMOUFLAGE</span><i></i><span>SOLO PRACTICE</span><i></i><span>スマホ対応</span>
@@ -25,17 +32,24 @@
       <div class="title-tip">画面をドラッグして周囲を見回せます</div>
     </section>
 
-    <section id="paint-screen" class="screen hidden">
+    <section id="paint-screen" class="hidden">
       <div class="paint-heading">
         <div>
-          <div class="eyebrow">PHASE 01 / CUSTOMIZE</div>
-          <h2>自分の体にペイント！</h2>
-          <p>背景にある色や模様を参考に、ステージに溶け込む姿を作ろう。</p>
+          <div class="eyebrow">BODY PAINT / DIRECT 3D</div>
+          <h2>キャラクター本体に描こう</h2>
+          <p>3Dの体を直接なぞってペイント。色とポーズを変えて仕上げよう。</p>
         </div>
-        <div class="paint-time"><small>準備フェーズ</small><strong id="paint-clock">自由に描ける</strong></div>
+        <div class="paint-time"><small>近くのオブジェクト</small><strong id="paint-clock">自由に描ける</strong></div>
       </div>
       <div class="paint-tools">
-        <div class="paint-surface"><div class="paint-surface-head"><span>PAINT YOUR AVATAR</span><span>ここに自由に描こう</span></div><canvas id="paint-canvas" width="1024" height="512"></canvas></div>
+        <div class="pose-row">
+          <span>ポーズ</span>
+          <button class="pose-button active" data-pose="stand">立つ</button>
+          <button class="pose-button" data-pose="spread">両手を広げる</button>
+          <button class="pose-button" data-pose="wave">手を上げる</button>
+          <button class="pose-button" data-pose="crouch">しゃがむ</button>
+          <button class="pose-button" data-pose="sit">座る</button>
+        </div>
         <div class="tool-row">
           <label class="color-control"><span>カラー</span><input id="paint-color" type="color" value="#7e9a58"></label>
           <div class="swatches" id="swatches">
@@ -55,8 +69,8 @@
           <button id="undo-button" class="tool-button">1つ戻す</button>
           <button id="clear-button" class="tool-button">全消去</button>
         </div>
-        <div class="paint-hint">下の3Dキャラクターを回して模様を確認できます。ペイントは体全体に反映されます。</div>
-        <button id="finish-paint" class="primary-button">ペイント完了・隠れ場所へ <span>→</span></button>
+        <div class="paint-hint">画面中央の白いキャラクターを指・マウスで直接なぞってください。頭・胴体・手足に描けます。</div>
+        <button id="finish-paint" class="primary-button">この物へのペイントを終える</button>
       </div>
     </section>
 
@@ -69,6 +83,12 @@
         <div class="mission-card"><small>MISSION</small><strong id="mission-text">鬼が来る前に隠れよう</strong></div>
         <button id="help-button" class="round-icon" aria-label="操作説明">?</button>
       </div>
+    </section>
+
+    <section id="paint-prompt" class="paint-prompt hidden">
+      <div class="prompt-copy"><strong id="nearby-title">ペイントできる物を探そう</strong><span id="nearby-detail">家具や植物の近くまで移動してください</span></div>
+      <button id="start-body-paint" class="primary-button" disabled>近づくと描けます</button>
+      <button id="begin-hide" class="small-glass">隠れるフェーズへ</button>
     </section>
 
     <div id="desktop-help" class="help-strip hidden">
@@ -118,9 +138,11 @@
         <button class="modal-close" id="close-help">×</button>
         <div class="eyebrow">HOW TO PLAY</div><h2>遊び方</h2>
         <ol>
-          <li><b>ペイント</b><br>白いキャラクターにステージの色や模様を描こう。</li>
-          <li><b>隠れる</b><br>25秒の間に家具や植物の陰へ移動しよう。</li>
-          <li><b>やり過ごす</b><br>鬼の視線を避け、75秒間見つからなければ成功。</li>
+          <li><b>物に近づく</b><br>植物・棚・机・木箱などのそばまで移動。</li>
+          <li><b>直接ペイント</b><br>3Dキャラクターの頭・胴体・手足を指やマウスでなぞろう。</li>
+          <li><b>ポーズを選ぶ</b><br>立つ・手を広げる・しゃがむ・座るなどを切り替えよう。</li>
+          <li><b>隠れる</b><br>準備ができたら75秒間、鬼の視線を避けよう。</li>
+          <li><b>やり過ごす</b><br>鬼の視線を避け、見つからなければ成功。</li>
           <li><b>しゃがむ</b><br>姿勢を低くして、物陰に隠れやすくしよう。</li>
         </ol>
         <button id="close-help-bottom" class="primary-button">わかった</button>
@@ -129,6 +151,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="/game.js"></script>
+  <script src="/game.js?v=1.2.0"></script>
 </body>
 </html>
