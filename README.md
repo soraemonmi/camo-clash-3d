@@ -1,22 +1,37 @@
 # CAMO CLASH 3D
 
-最大20人で遊ぶ、ブラウザ向け3Dペイントかくれんぼゲームです。
+ブラウザで遊べる、最大20人対応の3Dペイントかくれんぼゲームです。
 
-## Renderへのデプロイ
+## 主な機能
 
-このリポジトリは `.payload/` 内の分割Base64アーカイブをビルド時に復元し、Node.jsサーバーを起動します。
-
-- Build: `cat .payload/part-*.b64 | base64 -d > /tmp/camo-clash.zip && unzip -oq /tmp/camo-clash.zip && npm --prefix camo-clash install`
-- Start: `npm --prefix camo-clash start`
-- Health check: `/health`
+- 3Dステージとプレイヤーアバター
+- キャラクターに自由に描けるボディペイント
+- ルーム作成・5文字のルームID参加
+- 最大20人のオンラインルーム
+- 鬼／隠れる側のチーム分け
+- 25秒の隠れる時間、120秒の探索時間
+- 鬼によるタッチ捕獲・結果発表
+- ルームチャット
+- PCキーボードとスマホの仮想スティック操作
 
 ## ローカル起動
 
-1. リポジトリをクローンします。
-2. 上記のBuildコマンドでアーカイブを復元します。
-3. `cd camo-clash && npm install && npm start`
-4. `http://localhost:3000` を開きます。
+Node.js 18以上が必要です。
 
-## 注意
+```bash
+npm install
+npm start
+```
 
-ゲームルームはサーバーメモリ上に保持されます。サーバー再起動時にはルームが消えます。初版のため、公開後に実機・複数端末で追加テストしてください。
+ブラウザで `http://localhost:3000` を開きます。
+
+## Render
+
+- Runtime: Node
+- Build command: `npm install`
+- Start command: `npm start`
+- Health check path: `/health`
+
+## 初版の注意事項
+
+ルーム情報はサーバーのメモリ内に保存されます。サーバー再起動時に全ルームがリセットされます。公開後は複数端末・実機での動作確認が必要です。
