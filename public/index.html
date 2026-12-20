@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#17251d">
   <title>CAMO CLASH — Paint & Hide</title>
-  <link rel="stylesheet" href="/styles.css?v=1.7.0">
+  <link rel="stylesheet" href="/styles.css?v=1.8.0">
 </head>
 <body>
   <main id="app">
@@ -32,7 +32,7 @@
           <span>3D CAMOUFLAGE</span><i></i><span>SOLO PRACTICE</span><i></i><span>スマホ対応</span>
         </div>
       </div>
-      <div class="title-tip">画面をドラッグして周囲を見回せます</div>
+      <div class="title-tip">スマホ：左MOVE・右LOOKスティック／PC：ドラッグで視点</div>
     </section>
 
     <section id="paint-screen" class="screen hidden">
@@ -101,7 +101,7 @@
     </section>
 
     <div id="desktop-help" class="help-strip hidden">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span><span><kbd>右スティック</kbd> 視点</span>
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span>
       <span><kbd>マウスドラッグ</kbd> 視点</span>
       <span><kbd>Shift</kbd> ダッシュ</span><span><kbd>C</kbd> しゃがむ</span>
         <span><kbd>Space長押し</kbd> 登る</span><span><kbd>マウスホイール</kbd> ズーム</span>
@@ -152,12 +152,13 @@
         <button class="modal-close" id="close-help">×</button>
         <div class="eyebrow">HOW TO PLAY</div><h2>遊び方</h2>
         <ol>
+          <li><b>スマホ操作</b><br>左MOVEスティックで移動、右LOOKスティックで視点。ダッシュは長押し、しゃがみは切り替え。</li>
           <li><b>物に近づく</b><br>植物・棚・机・木箱などのそばまで移動。</li>
           <li><b>直接ペイント</b><br>3Dキャラクターの頭・胴体・手足を指やマウスでなぞろう。</li>
           <li><b>ポーズ・体型を選ぶ</b><br>7種類のポーズ、3種類のボディタイプ、4段階のサイズを切り替えよう。</li>
           <li><b>隠れる</b><br>準備ができたら75秒間、鬼の視線を避けよう。</li>
           <li><b>やり過ごす</b><br>鬼の視線を避け、見つからなければ成功。</li>
-          <li><b>ジャンプ・登る</b><br>ジャンプボタンやSpaceキーを長押しして、近くの棚・机・台に沿って登れます。全ステージに2階とスロープがあります。</li>
+          <li><b>ジャンプ・登る</b><br>ジャンプボタンやSpaceキーを長押しして、近くの棚・机・台に沿って登れます。何も近くにないときはジャンプします。</li>
           <li><b>3Dスポイト</b><br>ペイント画面でスポイトを押し、床・壁・家具をタップして色を取ります。</li>
           <li><b>しゃがむ</b><br>姿勢を低くして、物陰に隠れやすくしよう。</li>
         </ol>
@@ -167,6 +168,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="/game.js?v=1.7.0"></script>
+  <script src="/game.js?v=1.8.0"></script>
 </body>
 </html>
