@@ -17,11 +17,12 @@
     phase: 'title', paused: false, timeLeft: 0, phaseEnd: 0,
     yaw: 0, pitch: 0.16, moveX: 0, moveZ: 0, crouch: false,
     detection: 0, caught: false, won: false, startedAt: 0, camoScore: 0, moving: false, overlookScore: 0, bodyScale: 1,
+    jumpVelocity: 0, grounded: true, eyedropper: false,
     toastTimer: null, pointer: null, lastFrame: 0, mobile: matchMedia('(pointer: coarse)').matches
   };
   let scene, camera, renderer, clock, player, seeker, bodyTexture, bodyMaterial;
-  let paintCtx, paintHistory = [], paintDrawing = false, brushMode = 'paint';
-  const blockers = [], colliders = [], worldObjects = [], seekerPath = [];
+  let paintCtx, paintHistory = [], paintDrawing = false, brushMode = 'paint', sampleCanvas=null, sampleCtx=null;
+  const blockers = [], colliders = [], platforms = [], worldObjects = [], seekerPath = [];
   const raycaster = new THREE.Raycaster();
   const clockEl = $('game-clock');
   const colors = ['#536b43','#a4ad72','#8c6846','#d6c49b','#627c88','#f0e6c8','#343a32','#d96e54'];
@@ -63,7 +64,8 @@
     scene.add(mesh);
     worldObjects.push(mesh);
     if (options.block !== false) blockers.push(mesh);
-    if (options.collider) colliders.push({ x, z, hw: w / 2, hd: d / 2 });
+    if (options.collider) colliders.push({ x, z, hw: w / 2, hd: d / 2, topY: options.platformTop || 0 });
+    if (options.platformTop) platforms.push({x,z,hw:w/2,hd:d/2,topY:options.platformTop,angle:0});
     return mesh;
   }
   function addCylinder(x, y, z, rt, rb, h, color, sides = 12, options = {}) {
@@ -108,7 +110,7 @@
     registerPaintTarget(x,z,'木箱','#'+color.toString(16).padStart(6,'0'));
     const h = size * 0.82;
     const crateMat=new THREE.MeshStandardMaterial({map:createWoodTexture(),color:color,roughness:.98});
-    addBox(x, h / 2, z, size, h, size, color, { collider: true, material:crateMat });
+    addBox(x, h / 2, z, size, h, size, color, { collider: true, platformTop:h, material:crateMat });
     const edge = 0.09;
     for (let i = -1; i <= 1; i++) {
       addBox(x + i * size / 3, h / 2, z - size / 2 - 0.012, edge, h, 0.04, 0x694a31, { block: false });
@@ -129,9 +131,10 @@
     }
     const board = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 0.12), wood);
     board.position.set(0, 1.48, -0.28); board.castShadow = true; g.add(board);
-    g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g);
+    g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g); worldObjects.push(g);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; blockers.push(o); } });
-    colliders.push({ x, z, hw: 1.22, hd: 0.48 });
+    colliders.push({ x, z, hw: 1.22, hd: 0.48, topY: 0.81 });
+    platforms.push({x,z,hw:1.2,hd:0.36,topY:0.81,angle});
   }
   function addShelf(x, z, angle = 0, width = 2.6) {
     registerPaintTarget(x,z,'棚','#98734e');
@@ -152,9 +155,9 @@
         book.position.set(-width / 2 + 0.34 + i * (width - 0.7) / 3, y + 0.2, 0.03); g.add(book);
       }
     }
-    g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g);
+    g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g); worldObjects.push(g);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; blockers.push(o); } });
-    colliders.push({ x, z, hw: width / 2 + 0.12, hd: 0.42 });
+    colliders.push({ x, z, hw: width / 2 + 0.12, hd: 0.42, topY: 2.9 });
   }
   function addCabinet(x, z, color = 0x687b6c, angle = 0) {
     registerPaintTarget(x,z,'ロッカー','#'+color.toString(16).padStart(6,'0'));
@@ -164,9 +167,9 @@
       const line = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.045, 0.04), makeMat(0x3e4d40)); line.position.set(0, y, 0.38); g.add(line);
       const knob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), makeMat(0xd1c18e)); knob.position.set(0.55, y - 0.24, 0.42); g.add(knob);
     }
-    g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g);
+    g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g); worldObjects.push(g);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; blockers.push(o); } });
-    colliders.push({ x, z, hw: 0.9, hd: 0.42 });
+    colliders.push({ x, z, hw: 0.9, hd: 0.42, topY: 2.2 });
   }
   function addWindow(x, y, z, w, h) {
     addBox(x, y, z, w, h, 0.13, 0x354a40, { block: true });
@@ -226,7 +229,7 @@
 
   function buildWorld(stageId = 'greenhouse') {
     state.stage = stageId;
-    blockers.length=0;colliders.length=0;worldObjects.length=0;paintTargets.length=0;seekerPath.length=0;
+    blockers.length=0;colliders.length=0;platforms.length=0;worldObjects.length=0;paintTargets.length=0;seekerPath.length=0;
     scene = new THREE.Scene();
     const themes = {
       greenhouse:{sky:0xa8c3ad,fog:0xa8c3ad,wall:0x566b54,ground:0x747b60,light:0xfff0d8},
@@ -237,8 +240,8 @@
     };
     const theme=themes[stageId]||themes.greenhouse;
     scene.background = new THREE.Color(theme.sky);
-    scene.fog = new THREE.Fog(theme.fog, 42, 104);
-    camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 150);
+    scene.fog = new THREE.Fog(theme.fog, 72, 205);
+    camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 280);
     camera.position.set(0, 5, -12);
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, state.mobile ? 1.25 : 1.7));
@@ -253,31 +256,31 @@
     const sun = new THREE.DirectionalLight(theme.light, stageId==='warehouse'?1.8:2.35);
     sun.position.set(-20, 28, -14); sun.castShadow = true;
     sun.shadow.mapSize.set(state.mobile ? 1024 : 1536, state.mobile ? 1024 : 1536);
-    sun.shadow.camera.left = -42; sun.shadow.camera.right = 42;
-    sun.shadow.camera.top = 42; sun.shadow.camera.bottom = -42;
+    sun.shadow.camera.left = -68; sun.shadow.camera.right = 68;
+    sun.shadow.camera.top = 68; sun.shadow.camera.bottom = -68;
     sun.shadow.bias = -0.00025; scene.add(sun);
 
     const floorTexture=createFloorTexture(stageId);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(72, 72), new THREE.MeshStandardMaterial({map:floorTexture,roughness:1,color:0xffffff}));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-    const tile = new THREE.GridHelper(72, 36, 0x9c9a78, 0x8c9272);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({map:floorTexture,roughness:1,color:0xffffff}));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground); worldObjects.push(ground);
+    const tile = new THREE.GridHelper(120, 60, 0x9c9a78, 0x8c9272);
     tile.position.y = 0.009; tile.material.transparent = true; tile.material.opacity = stageId==='warehouse'?0.09:0.045; scene.add(tile);
 
-    // Large walkable indoor map: 72 x 72 units.
+    // Extra-wide walkable map: 120 x 120 units.
     const wallColor=theme.wall;
     const wallHeight=stageId==='park'?3.4:10,wallY=wallHeight/2;
-    addBox(0, wallY, 36, 72, wallHeight, 0.55, wallColor);
-    addBox(-36, wallY, 0, 0.55, wallHeight, 72, wallColor);
-    addBox(36, wallY, 0, 0.55, wallHeight, 72, wallColor);
-    addBox(0, wallY, -36, 72, wallHeight, 0.55, wallColor);
-    for (let x=-32;x<=32;x+=8) {
-      addBox(x,wallY,-35.65,.24,wallHeight,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
-      addBox(x,wallY,35.65,.24,wallHeight,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
+    addBox(0, wallY, 60, 120, wallHeight, 0.55, wallColor);
+    addBox(-60, wallY, 0, 0.55, wallHeight, 120, wallColor);
+    addBox(60, wallY, 0, 0.55, wallHeight, 120, wallColor);
+    addBox(0, wallY, -60, 120, wallHeight, 0.55, wallColor);
+    for (let x=-56;x<=56;x+=8) {
+      addBox(x,wallY,-59.65,.24,wallHeight,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
+      addBox(x,wallY,59.65,.24,wallHeight,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
     }
     if (stageId==='greenhouse') {
-      addWindow(-13,5.1,-35.68,10,4);
-      addWindow(13,5.1,-35.68,10,4);
-      for(let z=-24;z<=24;z+=12) addWindow(-35.68,4.7,z,3.5,3.2);
+      addWindow(-13,5.1,-59.68,10,4);
+      addWindow(13,5.1,-59.68,10,4);
+      for(let z=-24;z<=24;z+=12) addWindow(-59.68,4.7,z,3.5,3.2);
       addBox(0,9.6,0,70,.24,70,0x62765a,{block:false});
       for(let x=-32;x<=32;x+=8) addBox(x,9.2,0,.13,.16,70,0x354a3b,{block:false});
       for(let z=-32;z<=32;z+=8) addBox(0,9.2,z,70,.16,.13,0x354a3b,{block:false});
@@ -309,10 +312,10 @@
       }
     } else if (stageId==='school') {
       // A large school classroom with a blackboard, rows of desks, lockers and a reading corner.
-      addBox(0,3.9,-35.56,18,4.2,.16,0x263a42,{block:false});
-      addBox(0,3.9,-35.35,17.2,3.5,.08,0x2f554d,{block:false});
+      addBox(0,3.9,-59.56,18,4.2,.16,0x263a42,{block:false});
+      addBox(0,3.9,-59.35,17.2,3.5,.08,0x2f554d,{block:false});
       addBox(0,1.15,-35.1,20,.22,.65,0x96704e,{collider:true});
-      for(let x=-27;x<=27;x+=9) addWindow(x,5,-35.68,6,3.8);
+      for(let x=-27;x<=27;x+=9) addWindow(x,5,-59.68,6,3.8);
       for(let x=-30;x<=30;x+=10) {
         addCabinet(x,28,0x697780,Math.PI);
         addCabinet(x,-28,0x7c6c5d,0);
@@ -330,7 +333,7 @@
       addPlant(-32,31,1.1,0x557d50);addPlant(32,31,1.1,0x557d50);
       addCrate(-3,8,1.2,0x9c815b);addCrate(3,8,1.2,0x9c815b);
       // Wall clock and posters.
-      const clockFace=new THREE.Mesh(new THREE.CircleGeometry(.72,32),makeMat(0xe9e4d4));clockFace.position.set(12,6.2,-35.35);scene.add(clockFace);
+      const clockFace=new THREE.Mesh(new THREE.CircleGeometry(.72,32),makeMat(0xe9e4d4));clockFace.position.set(12,6.2,-59.35);scene.add(clockFace);
       const clockHand=new THREE.Mesh(new THREE.BoxGeometry(.05,.52,.04),makeMat(0x343b3d));clockHand.position.set(12,6.2,-35.28);scene.add(clockHand);
       for(const x of [-25,-17,20,27]) addBox(x,4.5,-35.25,2.6,3,.14,[0x9b725f,0x70866d,0x7e8ea1,0xb49b66][Math.abs(x)%4],{block:false});
     } else if (stageId==='museum') {
@@ -424,40 +427,36 @@
         const glow=new THREE.PointLight(0xffe6ad,.35,12);glow.position.set(x,4.35,z);scene.add(glow);
       }
     }
-    seekerPath.push(new THREE.Vector3(-28,0,-2),new THREE.Vector3(-22,0,25),new THREE.Vector3(0,0,28),new THREE.Vector3(26,0,20),new THREE.Vector3(29,0,-14),new THREE.Vector3(4,0,-29),new THREE.Vector3(-28,0,-23),new THREE.Vector3(0,0,0));
+    // Added outer lanes with climbable objects and hiding spots.
+    for (const [x,z,size,color] of [[-48,-46,2.0,0x946c47],[-28,-50,1.7,0x8b704e],[0,-50,2.2,0x98724b],[28,-50,1.7,0x8b704e],[48,-46,2.0,0x946c47],[-48,0,2.0,0x946c47],[48,0,2.0,0x946c47],[-48,46,2.0,0x946c47],[-28,50,1.7,0x8b704e],[0,50,2.2,0x98724b],[28,50,1.7,0x8b704e],[48,46,2.0,0x946c47]]) addCrate(x,z,size,color);
+    for (const x of [-53,53]) for (const z of [-32,-12,12,32]) addPlant(x,z,1.2,stageId==='park'?0x4d7c42:0x55784d);
+    for (const z of [-53,53]) for (const x of [-32,-12,12,32]) addBench(x,z,0);
+    seekerPath.push(new THREE.Vector3(-52,0,-4),new THREE.Vector3(-42,0,42),new THREE.Vector3(0,0,52),new THREE.Vector3(45,0,42),new THREE.Vector3(52,0,-20),new THREE.Vector3(8,0,-52),new THREE.Vector3(-48,0,-42),new THREE.Vector3(0,0,0));
   }
   function buildCharacter(isSeeker = false) {
     const group = new THREE.Group();
     const white = isSeeker ? makeMat(0xc65d4b, 0.72) : bodyMaterial;
-    const limbGeo = new THREE.CapsuleGeometry(0.14, 0.42, 4, 8);
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.56, 5, 12), white);
-    torso.position.y = 1.08; group.add(torso);
-    // The entire head is the same pure-white paintable material as the body.
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 22, 16), white);
-    head.position.y = 1.88; group.add(head);
-    const face = new THREE.Group(); face.position.set(0,1.9,0.285); group.add(face);
-    for (const x of [-0.105,0.105]) {
-      const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.064,10,8), makeMat(0xffffff));
-      eyeWhite.position.set(x,0.02,0); face.add(eyeWhite);
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.031,8,6), makeMat(0x26352c));
-      pupil.position.set(x,0.015,0.05); face.add(pupil);
-    }
-    const smile = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.018,0.018), makeMat(0x805a48));
-    smile.position.set(0,-0.105,0.025); face.add(smile);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.55, 5, 12), white);
+    torso.position.y = 0.98; group.add(torso);
+    // Blank head: no eyes, mouth, or facial decals.
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 22, 16), white);
+    head.position.y = 1.67; head.scale.set(0.96,1.08,0.92); group.add(head);
     const arms=[],legs=[],shoes=[];
+    const armGeo = new THREE.CapsuleGeometry(0.105, 0.42, 4, 8);
+    const legGeo = new THREE.CapsuleGeometry(0.125, 0.48, 4, 8);
     for (const side of [-1,1]) {
-      const arm = new THREE.Mesh(limbGeo, white);
-      arm.position.set(side*0.43,1.05,0); arm.rotation.z = side * -0.16; group.add(arm); arms.push(arm);
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.16,0.43,4,8), white);
-      leg.position.set(side*0.19,0.39,0); group.add(leg); legs.push(leg);
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.18,10,8), white);
-      shoe.scale.set(1,0.5,1.4); shoe.position.set(side*0.19,0.13,0.08); group.add(shoe); shoes.push(shoe);
+      const arm = new THREE.Mesh(armGeo, white);
+      arm.position.set(side*0.34,0.98,0); arm.rotation.z = side * -0.10; group.add(arm); arms.push(arm);
+      const leg = new THREE.Mesh(legGeo, white);
+      leg.position.set(side*0.145,0.36,0); group.add(leg); legs.push(leg);
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.145,10,8), white);
+      shoe.scale.set(1,0.48,1.35); shoe.position.set(side*0.145,0.105,0.055); group.add(shoe); shoes.push(shoe);
     }
     if (isSeeker) {
-      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.33,0.12,12), makeMat(0x334c43));
-      hat.position.y = 2.17; group.add(hat);
-      const badge = new THREE.Mesh(new THREE.SphereGeometry(0.08,8,8), makeMat(0xf5d36e));
-      badge.position.set(0.12,1.23,0.28); group.add(badge);
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.23,0.10,12), makeMat(0x334c43));
+      hat.position.y = 1.91; group.add(hat);
+      const badge = new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8), makeMat(0xf5d36e));
+      badge.position.set(0.11,1.06,0.22); group.add(badge);
     }
     const paintMeshes=[];
     group.traverse(o => {
@@ -466,37 +465,35 @@
         if (!isSeeker && o.material === bodyMaterial) paintMeshes.push(o);
       }
     });
-    group.userData.parts={torso,head,face,arms,legs,shoes};
+    group.userData.parts={torso,head,arms,legs,shoes};
     group.userData.paintMeshes=paintMeshes;
     return group;
   }
-  function applyPose(character, poseName) {
+    function applyPose(character, poseName) {
     if (!character || !character.userData.parts) return;
     const p=character.userData.parts;
-    p.torso.position.set(0,1.08,0);p.torso.rotation.set(0,0,0);
-    p.head.position.set(0,1.88,0);p.head.rotation.set(0,0,0);
-    p.face.position.set(0,1.9,.285);
-    p.arms.forEach((a,i)=>{const side=i===0?-1:1;a.position.set(side*.43,1.05,0);a.rotation.set(0,0,side*-.16)});
-    p.legs.forEach((l,i)=>{const side=i===0?-1:1;l.position.set(side*.19,.39,0);l.rotation.set(0,0,0)});
-    p.shoes.forEach((sh,i)=>{const side=i===0?-1:1;sh.position.set(side*.19,.13,.08);sh.rotation.set(0,0,0)});
-    if(poseName==='spread') p.arms.forEach((a,i)=>{a.rotation.z=i===0?1.05:-1.05});
-    if(poseName==='wave') {p.arms[1].rotation.z=-2.25;p.arms[1].rotation.x=-.2;p.arms[0].rotation.z=.16}
+    p.torso.position.set(0,0.98,0);p.torso.rotation.set(0,0,0);p.torso.scale.set(1,1,1);
+    p.head.position.set(0,1.67,0);p.head.rotation.set(0,0,0);
+    p.arms.forEach((a,i)=>{const side=i===0?-1:1;a.position.set(side*.34,.98,0);a.rotation.set(0,0,side*-.10)});
+    p.legs.forEach((l,i)=>{const side=i===0?-1:1;l.position.set(side*.145,.36,0);l.rotation.set(0,0,0)});
+    p.shoes.forEach((sh,i)=>{const side=i===0?-1:1;sh.position.set(side*.145,.105,.055);sh.rotation.set(0,0,0)});
+    if(poseName==='spread') p.arms.forEach((a,i)=>{a.rotation.z=i===0?.95:-.95});
+    if(poseName==='wave') {p.arms[1].rotation.z=-2.0;p.arms[1].rotation.x=-.15;p.arms[0].rotation.z=.12}
     if(poseName==='crouch') {
-      p.torso.position.y=.78;p.torso.scale.set(1,.78,1);
-      p.head.position.y=1.42;p.face.position.y=1.44;
-      p.arms.forEach((a,i)=>{a.position.y=.78;a.rotation.z=i===0?.85:-.85});
-      p.legs.forEach((l,i)=>{l.position.y=.28;l.rotation.x=-.55});
-      p.shoes.forEach((sh,i)=>{sh.position.y=.08;sh.position.z=.25});
-    } else p.torso.scale.set(1,1,1);
+      p.torso.position.y=.70;p.torso.scale.set(1,.82,1);p.head.position.y=1.27;
+      p.arms.forEach((a,i)=>{a.position.y=.70;a.rotation.z=i===0?.72:-.72});
+      p.legs.forEach((l,i)=>{l.position.y=.27;l.rotation.x=-.48});
+      p.shoes.forEach((sh,i)=>{sh.position.y=.075;sh.position.z=.22});
+    }
     if(poseName==='sit') {
-      p.torso.position.y=.78;p.head.position.y=1.46;p.face.position.y=1.48;
-      p.arms.forEach((a,i)=>{a.position.y=.88;a.rotation.z=i===0?.65:-.65});
-      p.legs.forEach((l,i)=>{l.position.y=.35;l.position.z=.32;l.rotation.x=1.22});
-      p.shoes.forEach((sh,i)=>{sh.position.y=.22;sh.position.z=.82});
+      p.torso.position.y=.74;p.head.position.y=1.34;
+      p.arms.forEach((a,i)=>{a.position.y=.83;a.rotation.z=i===0?.58:-.58});
+      p.legs.forEach((l,i)=>{l.position.y=.32;l.position.z=.28;l.rotation.x=1.18});
+      p.shoes.forEach((sh,i)=>{sh.position.y=.16;sh.position.z=.66});
     }
     character.userData.pose=poseName;
   }
-  function addDesk(x,z,angle=0,woodColor=0xb39a70) {
+    function addDesk(x,z,angle=0,woodColor=0xb39a70) {
     const g=new THREE.Group(),topMat=makeMat(woodColor),metal=makeMat(0x555c5d);
     const top=new THREE.Mesh(new THREE.BoxGeometry(1.9,.14,1.25),topMat);top.position.y=.92;g.add(top);
     for(const sx of [-.72,.72])for(const sz of [-.42,.42]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.09,.84,.09),metal);leg.position.set(sx,.43,sz);g.add(leg)}
@@ -505,7 +502,7 @@
     const back=new THREE.Mesh(new THREE.BoxGeometry(1.05,.82,.13),makeMat(0x70665a));back.position.set(0,.89,1.55);g.add(back);
     g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);
     g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;blockers.push(o)}});
-    colliders.push({x,z,hw:1.05,hd:1.25});registerPaintTarget(x,z,'学校の机','#b39a70');
+    colliders.push({x,z,hw:1.05,hd:1.25,topY:.99});platforms.push({x,z,hw:.95,hd:.62,topY:.99,angle});worldObjects.push(g);registerPaintTarget(x,z,'学校の机','#b39a70');
   }
 
   function initPaint() {
@@ -553,6 +550,36 @@
   function uvPoint(hit) {
     if(!hit||!hit.uv)return null;
     return {x:hit.uv.x*ui.paintCanvas.width,y:(1-hit.uv.y)*ui.paintCanvas.height};
+  }
+  function sampleWorldColor(e) {
+    const r=renderer.domElement.getBoundingClientRect();
+    const n=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    raycaster.setFromCamera(n,camera);
+    const hits=raycaster.intersectObjects(worldObjects,true);
+    if(!hits.length)return null;
+    const hit=hits[0],m=Array.isArray(hit.object.material)?hit.object.material[(hit.face&&hit.face.materialIndex)||0]:hit.object.material;
+    if(!m)return null;
+    if(m.map&&m.map.image&&hit.uv){
+      try{
+        const img=m.map.image,w=img.width||img.videoWidth,h=img.height||img.videoHeight;
+        if(w&&h){
+          if(!sampleCanvas){sampleCanvas=document.createElement('canvas');sampleCtx=sampleCanvas.getContext('2d',{willReadFrequently:true});}
+          if(sampleCanvas.width!==w||sampleCanvas.height!==h){sampleCanvas.width=w;sampleCanvas.height=h;}
+          sampleCtx.clearRect(0,0,w,h);sampleCtx.drawImage(img,0,0,w,h);
+          const map=m.map;let u=hit.uv.x*(map.repeat?map.repeat.x:1)+(map.offset?map.offset.x:0),v=hit.uv.y*(map.repeat?map.repeat.y:1)+(map.offset?map.offset.y:0);
+          u=((u%1)+1)%1;v=((v%1)+1)%1;
+          const p=sampleCtx.getImageData(Math.min(w-1,Math.floor(u*w)),Math.min(h-1,Math.floor((1-v)*h)),1,1).data,b=m.color?m.color.getHex():0xffffff;
+          const rr=Math.round(p[0]*((b>>16&255)/255)),gg=Math.round(p[1]*((b>>8&255)/255)),bb=Math.round(p[2]*(b&255)/255);
+          return '#'+[rr,gg,bb].map(v=>v.toString(16).padStart(2,'0')).join('');
+        }
+      }catch(err){}
+    }
+    return m.color?'#'+m.color.getHexString():'#ffffff';
+  }
+  function setEyedropper(active) {
+    state.eyedropper=active;
+    $('eyedropper-button').classList.toggle('active',active);
+    $('eyedropper-button').textContent=active?'スポイト中…':'3Dスポイト';
   }
   let lastPaintPoint=null;
   function paintStart(e) {
@@ -626,11 +653,11 @@
     ui.paint.classList.remove('hidden');
     ui.touch.classList.add('hidden');
     $('paint-prompt').classList.add('hidden');
-    state.yaw=0;state.pitch=.10;
+    state.yaw=0;state.pitch=.10;setEyedropper(false);
     showToast('白い体を直接なぞってペイント！');
   }
   function endDirectPaint() {
-    state.painting=false;paintDrawing=false;ui.paint.classList.add('hidden');
+    state.painting=false;state.eyedropper=false;setEyedropper(false);paintDrawing=false;ui.paint.classList.add('hidden');
     ui.touch.classList.remove('hidden');
     calculateCamouflage();showToast('ペイントを保存しました');
   }
@@ -639,13 +666,38 @@
     document.querySelectorAll('.pose-button').forEach(b=>b.classList.toggle('active',b.dataset.pose===name));
   }
   function collides(x,z) {
-    if (Math.abs(x) > 34.1 || Math.abs(z) > 34.1) return true;
+    if (Math.abs(x) > 58 || Math.abs(z) > 58) return true;
     for (const c of colliders) {
-      const nearestX = Math.max(c.x-c.hw, Math.min(x,c.x+c.hw));
-      const nearestZ = Math.max(c.z-c.hd, Math.min(z,c.z+c.hd));
-      if ((x-nearestX)*(x-nearestX) + (z-nearestZ)*(z-nearestZ) < 0.5*0.5) return true;
+      if (c.topY && player && player.position.y >= c.topY - 0.48) continue;
+      const nx=Math.max(c.x-c.hw,Math.min(x,c.x+c.hw));
+      const nz=Math.max(c.z-c.hd,Math.min(z,c.z+c.hd));
+      if((x-nx)*(x-nx)+(z-nz)*(z-nz)<0.42*0.42)return true;
     }
     return false;
+  }
+  function platformContains(p,x,z) {
+    const dx=x-p.x,dz=z-p.z,a=p.angle||0;
+    const lx=Math.cos(a)*dx-Math.sin(a)*dz;
+    const lz=Math.sin(a)*dx+Math.cos(a)*dz;
+    return Math.abs(lx)<=p.hw&&Math.abs(lz)<=p.hd;
+  }
+  function jumpPlayer() {
+    if(!player||state.painting||!['paint','hide','hunt'].includes(state.phase)||!state.grounded)return;
+    state.jumpVelocity=6.3;state.grounded=false;showToast('ジャンプ！');
+  }
+  function updateVertical(dt) {
+    if(!player)return;
+    const oldY=player.position.y;
+    if(state.grounded&&oldY>0.02&&!platforms.some(p=>Math.abs(oldY-p.topY)<0.16&&platformContains(p,player.position.x,player.position.z))){state.grounded=false;state.jumpVelocity=0;}
+    if(state.grounded)return;
+    state.jumpVelocity-=15.5*dt;
+    player.position.y+=state.jumpVelocity*dt;
+    if(state.jumpVelocity<=0){
+      let landing=0;
+      for(const p of platforms)if(oldY>=p.topY-0.12&&player.position.y<=p.topY+0.08&&platformContains(p,player.position.x,player.position.z))landing=Math.max(landing,p.topY);
+      if(player.position.y<=landing){player.position.y=landing;state.jumpVelocity=0;state.grounded=true;}
+    }
+    if(player.position.y<=0&&!state.grounded){player.position.y=0;state.jumpVelocity=0;state.grounded=true;}
   }
   function lineOfSight() {
     const from = seeker.position.clone().add(new THREE.Vector3(0,1.8,0));
@@ -713,17 +765,17 @@
     const length = Math.hypot(ix,iz);
     state.moving = length > 0.08;
     if (length > 1) { ix /= length; iz /= length; }
-    const forwardX = -Math.sin(state.yaw), forwardZ = Math.cos(state.yaw);
-    const rightX = Math.cos(state.yaw), rightZ = Math.sin(state.yaw);
-    let dx = (rightX*ix + forwardX*(-iz)) * (state.crouch ? 2.05 : 3.35) * dt;
-    let dz = (rightZ*ix + forwardZ*(-iz)) * (state.crouch ? 2.05 : 3.35) * dt;
+    const forwardX = Math.sin(state.yaw), forwardZ = Math.cos(state.yaw);
+    const rightX = -Math.cos(state.yaw), rightZ = Math.sin(state.yaw);
+    let dx = (rightX*ix + forwardX*(-iz)) * (state.crouch ? 2.05 : 3.65) * dt;
+    let dz = (rightZ*ix + forwardZ*(-iz)) * (state.crouch ? 2.05 : 3.65) * dt;
     if (!collides(player.position.x+dx,player.position.z)) player.position.x += dx;
     if (!collides(player.position.x,player.position.z+dz)) player.position.z += dz;
     if (length > 0.08) player.rotation.y = Math.atan2(dx,dz);
     const scale=state.bodyScale||1;
     player.scale.x=THREE.MathUtils.lerp(player.scale.x,scale,Math.min(1,dt*8));
     player.scale.z=THREE.MathUtils.lerp(player.scale.z,scale,Math.min(1,dt*8));
-    player.scale.y=THREE.MathUtils.lerp(player.scale.y,scale*(state.crouch?0.64:1),Math.min(1,dt*8));
+    player.scale.y=THREE.MathUtils.lerp(player.scale.y,scale,Math.min(1,dt*8));
   }
   function updateCamera(dt) {
     if (!player) return;
@@ -781,7 +833,7 @@
   }
   function enterPaint() {
     state.paused=false;state.painting=false;state.yaw=0;state.pitch=.14;state.overlookScore=0;state.bodyScale=Number($('body-size').value)||1;
-    player.position.set(0,0,8);player.rotation.y=0;player.scale.set(1,1,1);
+    player.position.set(0,0,8);player.rotation.y=0;player.scale.set(1,1,1);state.jumpVelocity=0;state.grounded=true;
     seeker.visible=false;resetPaint();applySelectedPose('stand');player.scale.set(state.bodyScale,state.bodyScale,state.bodyScale);
     ui.title.classList.add('hidden');ui.result.classList.add('hidden');ui.pause.classList.add('hidden');
     ui.paint.classList.add('hidden');setPhase('paint');
@@ -806,6 +858,7 @@
     keys[e.key.toLowerCase()] = true;
     if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
     if (e.key === 'Escape') pauseGame();
+    if (e.code === 'Space' && !e.repeat) jumpPlayer();
     if (e.key.toLowerCase() === 'shift') setCrouch(true);
   });
   document.addEventListener('keyup', e => {
@@ -814,6 +867,7 @@
   });
   function setCrouch(on) {
     state.crouch = on;
+    if(player)applyPose(player,on?'crouch':state.pose);
     $('crouch-button').classList.toggle('active',on);
   }
 
@@ -821,6 +875,7 @@
   const canvasHost = $('world');
   let draggingCamera = false, previousPointer = null;
   canvasHost.addEventListener('pointerdown', e => {
+    if(state.painting&&state.eyedropper){e.preventDefault();e.stopPropagation();const sampled=sampleWorldColor(e);if(sampled){$('paint-color').value=sampled;brushMode='paint';$('eraser-button').classList.remove('active');setEyedropper(false);showToast('周囲の色を取得：'+sampled);}else showToast('色を取れる物に合わせてください');return;}
     if(state.painting){if(paintStart(e))return;draggingCamera=true;previousPointer={x:e.clientX,y:e.clientY};return;}
     if (state.phase === 'title' || state.phase === 'result' || e.target.closest('button') || e.target.closest('#touch-controls')) return;
     draggingCamera = true; previousPointer = {x:e.clientX,y:e.clientY};
@@ -853,6 +908,7 @@
   function releaseJoy(){joyPointer=null;state.moveX=0;state.moveZ=0;knob.style.transform=''}
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joy.addEventListener(ev,releaseJoy));
   $('crouch-button').addEventListener('pointerdown',e=>{e.preventDefault();setCrouch(!state.crouch)});
+  $('jump-button').addEventListener('pointerdown',e=>{e.preventDefault();jumpPlayer()});
 
   $('stage-select').value=state.stage;
   $('mode-select').value='basic';
@@ -872,6 +928,7 @@
   $('back-title').addEventListener('click',()=>{ui.result.classList.add('hidden');ui.title.classList.remove('hidden');state.phase='title';state.phaseEnd=0;seeker.visible=false});
   $('repaint-button').addEventListener('click',()=>{if(state.phase==='paint')return;showToast('次のラウンドでペイントを変更できます')});
   $('paint-color').addEventListener('input',()=>{brushMode='paint';$('eraser-button').classList.remove('active')});
+  $('eyedropper-button').addEventListener('click',()=>{setEyedropper(!state.eyedropper);if(state.eyedropper)showToast('色を取りたい床・壁・家具をタップ');});
   document.querySelectorAll('.pose-button').forEach(b=>b.addEventListener('click',()=>applySelectedPose(b.dataset.pose)));
   $('eraser-button').addEventListener('click',()=>{brushMode=brushMode==='erase'?'paint':'erase';$('eraser-button').classList.toggle('active',brushMode==='erase')});
   $('undo-button').addEventListener('click',undoPaint);
@@ -884,6 +941,7 @@
     state.lastFrame = now;
     if (!state.paused) {
       setPlayerMovement(dt);
+      updateVertical(dt);
       if(state.phase==='paint'&&!state.painting)updateNearbyPaintTarget();
       moveSeeker(dt);
       updateTimer();
