@@ -100,7 +100,8 @@
   }
   function addCrate(x, z, size = 1.4, color = 0x9a7048) {
     const h = size * 0.82;
-    addBox(x, h / 2, z, size, h, size, color, { collider: true });
+    const crateMat=new THREE.MeshStandardMaterial({map:createWoodTexture(),color:color,roughness:.98});
+    addBox(x, h / 2, z, size, h, size, color, { collider: true, material:crateMat });
     const edge = 0.09;
     for (let i = -1; i <= 1; i++) {
       addBox(x + i * size / 3, h / 2, z - size / 2 - 0.012, edge, h, 0.04, 0x694a31, { block: false });
@@ -109,7 +110,7 @@
   }
   function addBench(x, z, angle = 0) {
     const g = new THREE.Group();
-    const wood = makeMat(0x8a6345), leg = makeMat(0x454b3d);
+    const wood = new THREE.MeshStandardMaterial({map:createWoodTexture(),color:0xffffff,roughness:.94}), leg = makeMat(0x454b3d);
     const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 0.72), wood);
     seat.position.y = 0.72; seat.castShadow = true; g.add(seat);
     for (const sx of [-0.92, 0.92]) {
@@ -125,7 +126,7 @@
     colliders.push({ x, z, hw: 1.22, hd: 0.48 });
   }
   function addShelf(x, z, angle = 0, width = 2.6) {
-    const g = new THREE.Group(), dark = makeMat(0x594735), wood = makeMat(0x98734e);
+    const g = new THREE.Group(), dark = makeMat(0x594735), wood = new THREE.MeshStandardMaterial({map:createWoodTexture(),color:0xffffff,roughness:.94});
     const sideGeo = new THREE.BoxGeometry(0.12, 2.9, 0.62);
     for (const sx of [-width / 2, width / 2]) {
       const side = new THREE.Mesh(sideGeo, dark); side.position.set(sx, 1.45, 0); g.add(side);
@@ -163,6 +164,53 @@
     addBox(x, y, z + 0.12, 0.07, h, 0.05, 0x526354, { block: false });
     addBox(x, y, z + 0.12, w, 0.07, 0.05, 0x526354, { block: false });
   }
+  function createFloorTexture() {
+    const c=document.createElement('canvas'); c.width=512; c.height=512;
+    const g=c.getContext('2d'); g.fillStyle='#747b60'; g.fillRect(0,0,512,512);
+    let seed=29; const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    for(let y=0;y<512;y+=64) for(let x=0;x<512;x+=86) {
+      const ox=(Math.floor(y/64)%2)*42;
+      const xx=(x+ox)%512;
+      const shade= Math.floor(108+rand()*32);
+      g.fillStyle='rgb('+shade+','+(shade+5)+','+(shade-18)+')';
+      g.fillRect(xx+2,y+2,82,58);
+      g.strokeStyle='rgba(39,48,34,.25)';g.lineWidth=3;g.strokeRect(xx+2,y+2,82,58);
+      g.strokeStyle='rgba(235,224,181,.10)';g.lineWidth=2;g.beginPath();g.moveTo(xx+7,y+6);g.lineTo(xx+76,y+6);g.stroke();
+    }
+    for(let i=0;i<6500;i++){
+      const v=rand();g.fillStyle=v>.5?'rgba(245,236,196,.12)':'rgba(25,37,24,.12)';
+      g.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand()*2);
+    }
+    const tex=new THREE.CanvasTexture(c);tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,3);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+  }
+  function createWoodTexture() {
+    const c=document.createElement('canvas');c.width=512;c.height=512;
+    const g=c.getContext('2d');
+    for(let x=0;x<512;x+=86){
+      const grad=g.createLinearGradient(x,0,x+86,0);grad.addColorStop(0,'#65482f');grad.addColorStop(.18,'#9d7950');grad.addColorStop(.55,'#b28a5e');grad.addColorStop(1,'#765537');
+      g.fillStyle=grad;g.fillRect(x,0,84,512);
+      g.strokeStyle='rgba(54,35,22,.32)';g.lineWidth=2;g.beginPath();g.moveTo(x+2,0);g.lineTo(x+2,512);g.stroke();
+      for(let k=0;k<16;k++){
+        const yy=randSeed(k+x)*512;
+        g.strokeStyle=k%2?'rgba(255,220,159,.15)':'rgba(45,29,18,.19)';
+        g.lineWidth=1+((k%3)*.35);g.beginPath();g.moveTo(x+5,yy);g.bezierCurveTo(x+25,yy-9,x+56,yy+11,x+80,yy+3);g.stroke();
+      }
+      if(x%172===0){g.strokeStyle='rgba(58,38,23,.45)';g.lineWidth=3;g.beginPath();g.ellipse(x+42,180,9,18,0,0,Math.PI*2);g.stroke();}
+    }
+    const tex=new THREE.CanvasTexture(c);tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;return tex;
+  }
+  function randSeed(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+  function addRug(x,z,w,h,base,accent) {
+    const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+    g.fillStyle=base;g.fillRect(0,0,256,256);
+    g.strokeStyle=accent;g.lineWidth=8;g.strokeRect(10,10,236,236);
+    g.lineWidth=4;for(let y=26;y<240;y+=25){g.beginPath();g.moveTo(16,y);g.lineTo(240,y);g.stroke();}
+    g.fillStyle=accent;for(let y=35;y<240;y+=50)for(let xx=35+(y%2)*25;xx<240;xx+=50){g.save();g.translate(xx,y);g.rotate(Math.PI/4);g.fillRect(-9,-9,18,18);g.restore();}
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,roughness:1,side:THREE.DoubleSide}));
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);scene.add(mesh);worldObjects.push(mesh);
+  }
+
   function buildWorld() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0xa8c3ad);
@@ -188,10 +236,11 @@
     sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
     sun.shadow.bias = -0.00025; scene.add(sun);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(38, 38), makeMat(0x777c5f, 1));
+    const floorTexture=createFloorTexture();
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(38, 38), new THREE.MeshStandardMaterial({map:floorTexture,roughness:1,color:0xffffff}));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
     const tile = new THREE.GridHelper(38, 38, 0x9c9a78, 0x8c9272);
-    tile.position.y = 0.008; tile.material.transparent = true; tile.material.opacity = 0.22; scene.add(tile);
+    tile.position.y = 0.008; tile.material.transparent = true; tile.material.opacity = 0.08; scene.add(tile);
 
     // Greenhouse walls, timber posts and roof beams.
     addBox(0, 4, 18, 38, 8, 0.45, 0x566b54);
@@ -219,6 +268,9 @@
     addBench(-5, 5, 0.2);
     addBench(5, 7, -0.3);
     addBench(0, -6, Math.PI / 2);
+    addRug(-5,4,4.6,2.6,'#6d7560','#c0ad7d');
+    addRug(4,7,4.2,2.5,'#687d78','#d9c69a');
+    addRug(0,-6,3.4,2.1,'#82725d','#ddc58f');
     addCrate(-8, 1, 1.7, 0x946c47);
     addCrate(-6.4, 2.2, 1.1, 0x9d7950);
     addCrate(8, -2, 1.7, 0x8b6847);
@@ -461,10 +513,11 @@
     if (!player) return;
     const distance = state.phase === 'paint' ? 5.9 : 7.4;
     const height = (state.phase === 'paint' ? 2.55 : (state.crouch ? 2.6 : 3.35)) + state.pitch * 2.5;
+    const paintFront = state.phase === 'paint' ? 1 : -1;
     const target = new THREE.Vector3(
-      player.position.x - Math.sin(state.yaw)*distance,
+      player.position.x + Math.sin(state.yaw)*distance*paintFront,
       player.position.y + height,
-      player.position.z - Math.cos(state.yaw)*distance
+      player.position.z + Math.cos(state.yaw)*distance*paintFront
     );
     camera.position.lerp(target,Math.min(1,dt*5));
     const look = player.position.clone().add(new THREE.Vector3(0,state.phase === 'paint' ? 1.2 : 1.25,0));
