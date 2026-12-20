@@ -16,7 +16,7 @@
   const state = {
     phase: 'title', paused: false, timeLeft: 0, phaseEnd: 0,
     yaw: 0, pitch: 0.16, moveX: 0, moveZ: 0, crouch: false,
-    detection: 0, caught: false, won: false, startedAt: 0,
+    detection: 0, caught: false, won: false, startedAt: 0, camoScore: 0, moving: false,
     toastTimer: null, pointer: null, lastFrame: 0, mobile: matchMedia('(pointer: coarse)').matches
   };
   let scene, camera, renderer, clock, player, seeker, bodyTexture, bodyMaterial;
@@ -315,7 +315,25 @@
   function snapshotPaint() {
     if (!paintCtx) return;
     paintHistory.push(paintCtx.getImageData(0,0,ui.paintCanvas.width,ui.paintCanvas.height));
-    if (paintHistory.length > 9) paintHistory.shift();
+    if (paintHistory.length > 6) paintHistory.shift();
+  }
+  function calculateCamouflage() {
+    const pixels = paintCtx.getImageData(0,0,1024,512).data;
+    const palette = [[83,107,67],[164,173,114],[140,104,70],[214,196,155],[98,124,136],[52,58,50],[240,230,200],[86,124,72]];
+    let painted = 0, matched = 0, samples = 0;
+    for (let y=4; y<512; y+=12) for (let x=4; x<1024; x+=12) {
+      const i=(y*1024+x)*4, r=pixels[i], g=pixels[i+1], b=pixels[i+2]; samples++;
+      if (r>241 && g>239 && b>232) continue;
+      painted++;
+      for (const c of palette) {
+        const dr=r-c[0], dg=g-c[1], db=b-c[2];
+        if (dr*dr+dg*dg+db*db < 78*78) { matched++; break; }
+      }
+    }
+    const coverage=painted/Math.max(1,samples), blend=matched/Math.max(1,samples);
+    state.camoScore=Math.min(0.82,blend*1.35+coverage*0.08);
+    $('paint-clock').textContent='擬態度 '+Math.round(state.camoScore*100)+'%';
+    return state.camoScore;
   }
   function paintPoint(e) {
     const rect = ui.paintCanvas.getBoundingClientRect();
@@ -351,11 +369,12 @@
     paintHistory.pop();
     const image = paintHistory[paintHistory.length - 1];
     paintCtx.putImageData(image,0,0);
-    bodyTexture.needsUpdate = true;
+    bodyTexture.needsUpdate = true; calculateCamouflage();
   }
   function resetPaint() {
     paintCtx.fillStyle = '#f5f4ed'; paintCtx.fillRect(0,0,1024,512);
     paintHistory = [paintCtx.getImageData(0,0,1024,512)];
+    state.camoScore=0; $('paint-clock').textContent='自由に描ける';
     bodyTexture.needsUpdate = true;
   }
 
@@ -383,9 +402,11 @@
     const dz = player.position.z - seeker.position.z;
     const dist = Math.hypot(dx,dz);
     const direction = Math.atan2(dx,dz);
-    const sees = dist < 11 && Math.abs(THREE.MathUtils.euclideanModulo(direction-seeker.rotation.y+Math.PI,Math.PI*2)-Math.PI) < 1.05 && lineOfSight();
+    const stealthRange = 11 * (1 - state.camoScore * 0.34) * (state.crouch ? 0.88 : 1);
+    const sees = dist < stealthRange && Math.abs(THREE.MathUtils.euclideanModulo(direction-seeker.rotation.y+Math.PI,Math.PI*2)-Math.PI) < 1.05 && lineOfSight();
     if (sees) {
-      state.detection = Math.min(1,state.detection + dt * (dist < 5 ? 0.42 : 0.2));
+      const stealthRate = Math.max(0.2,1 - state.camoScore*0.78) * (state.crouch ? 0.65 : 1) * (state.moving ? 1.28 : 1);
+      state.detection = Math.min(1,state.detection + dt * (dist < 5 ? 0.42 : 0.2) * stealthRate);
       seeker.rotation.y = THREE.MathUtils.lerp(seeker.rotation.y,direction,Math.min(1,dt*3));
       if (state.detection > 0.55) {
         const step = Math.min(dist,dt * 2.25);
@@ -425,6 +446,7 @@
     let ix = state.moveX + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
     let iz = state.moveZ + (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
     const length = Math.hypot(ix,iz);
+    state.moving = length > 0.08;
     if (length > 1) { ix /= length; iz /= length; }
     const forwardX = -Math.sin(state.yaw), forwardZ = Math.cos(state.yaw);
     const rightX = Math.cos(state.yaw), rightZ = Math.sin(state.yaw);
@@ -558,7 +580,7 @@
   $('crouch-button').addEventListener('pointerdown',e=>{e.preventDefault();setCrouch(!state.crouch)});
 
   $('play-button').addEventListener('click',enterPaint);
-  $('finish-paint').addEventListener('click',()=>{ui.paint.classList.add('hidden');startHide()});
+  $('finish-paint').addEventListener('click',()=>{calculateCamouflage();ui.paint.classList.add('hidden');startHide();showToast('擬態度 '+Math.round(state.camoScore*100)+'% — 隠れ場所へ！')});
   $('pause-button').addEventListener('click',pauseGame);
   $('help-button').addEventListener('click',()=>ui.help.classList.remove('hidden'));
   $('close-help').addEventListener('click',()=>ui.help.classList.add('hidden'));
