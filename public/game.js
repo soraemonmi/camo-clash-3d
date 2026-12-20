@@ -951,7 +951,7 @@
     const look=player.position.clone().add(new THREE.Vector3(0,1.1*(state.bodyScale||1),0));
     camera.lookAt(look);
     if(state.lookX||state.lookY){
-      state.yaw-=state.lookX*dt*2.5;
+      state.yaw+=state.lookX*dt*2.5;
       state.pitch=THREE.MathUtils.clamp(state.pitch+state.lookY*dt*1.6,-.14,.62);
     }
   }
@@ -1049,7 +1049,7 @@
     if (!draggingCamera || !previousPointer) return;
     if(state.painting)return;
     const dx = e.clientX - previousPointer.x, dy = e.clientY - previousPointer.y;
-    state.yaw -= dx * 0.005;
+    state.yaw += dx * 0.005;
     state.pitch = THREE.MathUtils.clamp(state.pitch + dy * 0.0015, -0.05, 0.46);
     previousPointer = {x:e.clientX,y:e.clientY};
   });
@@ -1084,11 +1084,11 @@
 
   $('crouch-button').addEventListener('pointerdown',e=>{e.preventDefault();setCrouch(!state.crouch);});
   const jumpBtn=$('jump-button');
-  jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();state.jumpHeld=true;jumpPlayer();jumpBtn.classList.add('active');});
+  jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpBtn.setPointerCapture(e.pointerId);state.jumpHeld=true;jumpPlayer();jumpBtn.classList.add('active');});
   function releaseJump(){state.jumpHeld=false;state.climbing=false;state.climbTarget=null;jumpBtn.classList.remove('active');}
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>jumpBtn.addEventListener(ev,releaseJump));
   const runBtn=$('run-button');
-  runBtn.addEventListener('pointerdown',e=>{e.preventDefault();state.running=true;runBtn.classList.add('active');});
+  runBtn.addEventListener('pointerdown',e=>{e.preventDefault();runBtn.setPointerCapture(e.pointerId);state.running=true;runBtn.classList.add('active');});
   function releaseRun(){state.running=false;runBtn.classList.remove('active');}
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>runBtn.addEventListener(ev,releaseRun));
   $('world').addEventListener('wheel',e=>{state.cameraDistance=THREE.MathUtils.clamp((state.cameraDistance||7.4)+Math.sign(e.deltaY)*.5,4.6,12);e.preventDefault();},{passive:false});
