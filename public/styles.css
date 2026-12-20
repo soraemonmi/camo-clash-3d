@@ -165,3 +165,16 @@ html,body,#app{height:100%;height:100dvh;overscroll-behavior:none}
   #paint-prompt .prompt-copy{min-width:0}
   #paint-prompt #start-body-paint,#paint-prompt #begin-hide{flex-shrink:0}
 }
+
+
+/* v1.9 Minecraft-like touch controls: left move stick, right-half swipe camera */
+.look-stick,#look-stick,#look-knob{display:none!important}
+#joystick{left:max(14px,env(safe-area-inset-left));right:auto;bottom:max(20px,env(safe-area-inset-bottom));}
+#touch-controls{touch-action:none}
+#world,#world canvas{touch-action:none}
+@media(max-width:700px){
+  #joystick{left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));}
+  #crouch-button{right:max(88px,calc(env(safe-area-inset-right) + 84px));}
+  #jump-button{right:max(12px,env(safe-area-inset-right));}
+  #run-button{right:max(12px,env(safe-area-inset-right));}
+}
