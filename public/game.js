@@ -232,7 +232,7 @@
     const dz=zEnd-zStart;if(Math.abs(dz)<.1)return;
     const length=Math.abs(dz),slope=(endY-startY)/dz,angleX=-Math.atan(slope),thickness=.28;
     const centerZ=(zStart+zEnd)/2;
-    const centerY=startY-(zStart-centerZ)*Math.sin(angleX)-thickness*.5*Math.cos(angleX);
+    const centerY=startY+(zStart-centerZ)*Math.sin(angleX)-thickness*.5*Math.cos(angleX);
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,thickness,length),makeMat(color,.92));
     mesh.position.set(x,centerY,centerZ);mesh.rotation.x=angleX;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
     blockers.push(mesh);worldObjects.push(mesh);ramps.push({x,zStart,zEnd,width,startY,endY});
