@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#17251d">
   <title>CAMO CLASH — Paint & Hide</title>
-  <link rel="stylesheet" href="/styles.css?v=1.2.0">
+  <link rel="stylesheet" href="/styles.css?v=1.3.0">
 </head>
 <body>
   <main id="app">
@@ -22,8 +22,11 @@
             <option value="greenhouse">温室 — GREENHOUSE</option>
             <option value="school">学校 — SCHOOL</option>
             <option value="warehouse">倉庫 — WAREHOUSE</option>
+            <option value="museum">美術館 — MUSEUM</option>
+            <option value="park">公園 — PARK</option>
           </select>
         </label>
+        <label class="stage-picker mode-picker"><span>ゲームモード</span><select id="mode-select"><option value="basic">ベーシック — ソロ練習</option><option value="infection" disabled>増え鬼 — オンライン版で対応</option><option value="double" disabled>ダブル — オンライン版で対応</option><option value="reverse" disabled>逆算チキンレース — オンライン版で対応</option></select></label>
         <button id="play-button" class="primary-button">ひとりで練習を始める <span>→</span></button>
         <div class="title-meta">
           <span>3D CAMOUFLAGE</span><i></i><span>SOLO PRACTICE</span><i></i><span>スマホ対応</span>
@@ -32,7 +35,7 @@
       <div class="title-tip">画面をドラッグして周囲を見回せます</div>
     </section>
 
-    <section id="paint-screen" class="hidden">
+    <section id="paint-screen" class="screen hidden">
       <div class="paint-heading">
         <div>
           <div class="eyebrow">BODY PAINT / DIRECT 3D</div>
@@ -49,6 +52,7 @@
           <button class="pose-button" data-pose="wave">手を上げる</button>
           <button class="pose-button" data-pose="crouch">しゃがむ</button>
           <button class="pose-button" data-pose="sit">座る</button>
+          <label class="body-size-control">体格 <select id="body-size"><option value="1">標準</option><option value="0.8">小さめ</option><option value="1.2">大きめ</option></select></label>
         </div>
         <div class="tool-row">
           <label class="color-control"><span>カラー</span><input id="paint-color" type="color" value="#7e9a58"></label>
@@ -81,6 +85,7 @@
       </div>
       <div class="hud-right">
         <div class="mission-card"><small>MISSION</small><strong id="mission-text">鬼が来る前に隠れよう</strong></div>
+        <div class="mission-card overlook-card"><small>見落とし POINT</small><strong id="overlook-points">0 pt</strong></div>
         <button id="help-button" class="round-icon" aria-label="操作説明">?</button>
       </div>
     </section>
@@ -114,6 +119,7 @@
         <div class="result-stats">
           <div><small>生存時間</small><strong id="result-time">00:00</strong></div>
           <div><small>評価</small><strong id="result-grade">S</strong></div>
+          <div><small>見落としポイント</small><strong id="result-overlook">0</strong></div>
         </div>
         <button id="retry-button" class="primary-button">もう一度遊ぶ <span>↻</span></button>
         <button id="back-title" class="text-button">タイトルへ戻る</button>
@@ -151,6 +157,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="/game.js?v=1.2.0"></script>
+  <script src="/game.js?v=1.3.0"></script>
 </body>
 </html>
