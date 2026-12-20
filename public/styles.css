@@ -110,3 +110,43 @@ h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(58px,10vw,104px);li
  #crouch-button{right:max(78px,calc(env(safe-area-inset-right) + 78px))}
  #paint-prompt{bottom:112px}
 }
+
+
+/* v1.7: two-stick mobile layout and body selectors */
+html,body,#app{height:100%;height:100dvh;overscroll-behavior:none}
+#world,#world canvas{touch-action:none}
+.joystick{width:124px;height:124px;user-select:none;-webkit-user-select:none;touch-action:none}
+#joystick-knob,#look-knob{position:absolute;z-index:1;width:48px;height:48px;left:36px;top:36px;border-radius:50%;background:linear-gradient(145deg,#eef5d9,#9fcf68);box-shadow:0 5px 15px #0007;pointer-events:none}
+.joystick small{position:absolute;left:0;right:0;bottom:7px;text-align:center;font:800 8px 'Barlow Condensed',sans-serif;letter-spacing:.18em;color:#ffffff9c;pointer-events:none}
+#joystick{left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom))}
+.look-stick{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom))}
+#jump-button{right:max(24px,env(safe-area-inset-right));bottom:max(158px,calc(env(safe-area-inset-bottom) + 148px));width:72px;height:72px}
+#crouch-button{right:max(108px,calc(env(safe-area-inset-right) + 100px));bottom:max(164px,calc(env(safe-area-inset-bottom) + 154px));width:62px;height:62px}
+#run-button{right:max(27px,env(safe-area-inset-right));bottom:max(238px,calc(env(safe-area-inset-bottom) + 228px));width:60px;height:60px}
+.touch-action{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.run-action{background:#d9e9bd;color:#22301e}
+.body-type-control{display:flex;align-items:center;gap:6px;color:#ced9c8;font-size:11px;white-space:nowrap}
+.body-type-control select{max-width:110px;padding:7px 8px;border:1px solid #ffffff40;border-radius:8px;background:#eaf0e6;color:#253323;font-size:11px;font-weight:700}
+@media(max-width:700px){
+ .joystick{width:108px;height:108px}
+ #joystick-knob,#look-knob{left:31px;top:31px;width:46px;height:46px}
+ #joystick{left:max(10px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom))}
+ .look-stick{right:max(10px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+ #jump-button{right:max(12px,env(safe-area-inset-right));bottom:max(132px,calc(env(safe-area-inset-bottom) + 124px));width:62px;height:62px;font-size:9px}
+ #crouch-button{right:max(82px,calc(env(safe-area-inset-right) + 78px));bottom:max(138px,calc(env(safe-area-inset-bottom) + 130px));width:54px;height:54px;font-size:9px}
+ #run-button{right:max(12px,env(safe-area-inset-right));bottom:max(202px,calc(env(safe-area-inset-bottom) + 194px));width:54px;height:54px;font-size:9px}
+ .pose-row{gap:4px!important}
+ .pose-button{padding:6px 7px;font-size:9px}
+ .body-size-control,.body-type-control{font-size:9px;margin-left:0}
+ .body-size-control select,.body-type-control select{font-size:9px;padding:6px;max-width:86px}
+ #paint-screen .paint-tools{max-height:48dvh;overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-height:620px) and (orientation:landscape){
+ .joystick{width:88px;height:88px;bottom:max(7px,env(safe-area-inset-bottom))}
+ #joystick-knob,#look-knob{left:25px;top:25px;width:38px;height:38px}
+ #joystick{left:8px}.look-stick{right:8px}
+ #jump-button{right:8px;bottom:104px;width:48px;height:48px}
+ #crouch-button{right:64px;bottom:104px;width:44px;height:44px}
+ #run-button{right:8px;bottom:160px;width:44px;height:44px}
+ #paint-screen .paint-tools{max-height:43dvh}
+}
