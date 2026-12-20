@@ -564,6 +564,7 @@
     paintCtx.fillStyle=brushMode==='erase'?'#ffffff':$('paint-color').value;
     paintCtx.beginPath();paintCtx.arc(lastPaintPoint.x,lastPaintPoint.y,Number($('brush-size').value)/2,0,Math.PI*2);paintCtx.fill();
     bodyTexture.needsUpdate=true;
+    return true;
   }
   function paintMove(e) {
     if(!paintDrawing)return;
