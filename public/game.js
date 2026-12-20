@@ -16,7 +16,7 @@
   const state = {
     phase: 'title', paused: false, timeLeft: 0, phaseEnd: 0,
     yaw: 0, pitch: 0.16, moveX: 0, moveZ: 0, crouch: false,
-    detection: 0, caught: false, won: false, startedAt: 0, camoScore: 0, moving: false,
+    detection: 0, caught: false, won: false, startedAt: 0, camoScore: 0, moving: false, overlookScore: 0, bodyScale: 1,
     toastTimer: null, pointer: null, lastFrame: 0, mobile: matchMedia('(pointer: coarse)').matches
   };
   let scene, camera, renderer, clock, player, seeker, bodyTexture, bodyMaterial;
@@ -27,7 +27,7 @@
   const colors = ['#536b43','#a4ad72','#8c6846','#d6c49b','#627c88','#f0e6c8','#343a32','#d96e54'];
   const paintTargets=[];
   const savedStage=(localStorage.getItem('camo-stage')||'greenhouse');
-  state.stage=['greenhouse','school','warehouse'].includes(savedStage)?savedStage:'greenhouse';
+  state.stage=['greenhouse','school','warehouse','museum','park'].includes(savedStage)?savedStage:'greenhouse';
   state.painting=false;state.pose='stand';state.nearbyTarget=null;
 
   function showToast(text) {
@@ -174,15 +174,18 @@
     addBox(x, y, z + 0.12, 0.07, h, 0.05, 0x526354, { block: false });
     addBox(x, y, z + 0.12, w, 0.07, 0.05, 0x526354, { block: false });
   }
-  function createFloorTexture() {
+  function createFloorTexture(stageId='greenhouse') {
     const c=document.createElement('canvas'); c.width=512; c.height=512;
-    const g=c.getContext('2d'); g.fillStyle='#747b60'; g.fillRect(0,0,512,512);
+    const g=c.getContext('2d');
+    const base=stageId==='school'?'#918979':stageId==='warehouse'?'#686e6d':stageId==='museum'?'#b3a995':stageId==='park'?'#5c7950':'#747b60';
+    g.fillStyle=base; g.fillRect(0,0,512,512);
     let seed=29; const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     for(let y=0;y<512;y+=64) for(let x=0;x<512;x+=86) {
       const ox=(Math.floor(y/64)%2)*42;
       const xx=(x+ox)%512;
       const shade= Math.floor(108+rand()*32);
-      g.fillStyle='rgb('+shade+','+(shade+5)+','+(shade-18)+')';
+      const variant=stageId==='school'?'rgb('+(shade+4)+','+(shade-2)+','+(shade-13)+')':stageId==='warehouse'?'rgb('+(shade-23)+','+(shade-18)+','+(shade-17)+')':stageId==='museum'?'rgb('+(shade+17)+','+(shade+11)+','+(shade-2)+')':stageId==='park'?'rgb('+(shade-20)+','+(shade+16)+','+(shade-34)+')':'rgb('+shade+','+(shade+5)+','+(shade-18)+')';
+      g.fillStyle=variant;
       g.fillRect(xx+2,y+2,82,58);
       g.strokeStyle='rgba(39,48,34,.25)';g.lineWidth=3;g.strokeRect(xx+2,y+2,82,58);
       g.strokeStyle='rgba(235,224,181,.10)';g.lineWidth=2;g.beginPath();g.moveTo(xx+7,y+6);g.lineTo(xx+76,y+6);g.stroke();
@@ -223,11 +226,14 @@
 
   function buildWorld(stageId = 'greenhouse') {
     state.stage = stageId;
+    blockers.length=0;colliders.length=0;worldObjects.length=0;paintTargets.length=0;seekerPath.length=0;
     scene = new THREE.Scene();
     const themes = {
       greenhouse:{sky:0xa8c3ad,fog:0xa8c3ad,wall:0x566b54,ground:0x747b60,light:0xfff0d8},
       school:{sky:0xaabdc9,fog:0xaabdc9,wall:0x737d80,ground:0x9b927d,light:0xfff3dc},
-      warehouse:{sky:0x87949a,fog:0x87949a,wall:0x4e5a62,ground:0x6b706e,light:0xf0dfbd}
+      warehouse:{sky:0x87949a,fog:0x87949a,wall:0x4e5a62,ground:0x6b706e,light:0xf0dfbd},
+      museum:{sky:0xbfc4c0,fog:0xbfc4c0,wall:0x8c8b81,ground:0xb3a995,light:0xfff2d5},
+      park:{sky:0x9ec7d1,fog:0x9ec7d1,wall:0x58764c,ground:0x5c7950,light:0xfff4d8}
     };
     const theme=themes[stageId]||themes.greenhouse;
     scene.background = new THREE.Color(theme.sky);
@@ -259,10 +265,11 @@
 
     // Large walkable indoor map: 72 x 72 units.
     const wallColor=theme.wall;
-    addBox(0, 5, 36, 72, 10, 0.55, wallColor);
-    addBox(-36, 5, 0, 0.55, 10, 72, wallColor);
-    addBox(36, 5, 0, 0.55, 10, 72, wallColor);
-    addBox(0, 5, -36, 72, 10, 0.55, wallColor);
+    const wallHeight=stageId==='park'?3.4:10,wallY=wallHeight/2;
+    addBox(0, wallY, 36, 72, wallHeight, 0.55, wallColor);
+    addBox(-36, wallY, 0, 0.55, wallHeight, 72, wallColor);
+    addBox(36, wallY, 0, 0.55, wallHeight, 72, wallColor);
+    addBox(0, wallY, -36, 72, wallHeight, 0.55, wallColor);
     for (let x=-32;x<=32;x+=8) {
       addBox(x,5,-35.65,.24,10,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
       addBox(x,5,35.65,.24,10,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
@@ -326,6 +333,53 @@
       const clockFace=new THREE.Mesh(new THREE.CircleGeometry(.72,32),makeMat(0xe9e4d4));clockFace.position.set(12,6.2,-35.35);scene.add(clockFace);
       const clockHand=new THREE.Mesh(new THREE.BoxGeometry(.05,.52,.04),makeMat(0x343b3d));clockHand.position.set(12,6.2,-35.28);scene.add(clockHand);
       for(const x of [-25,-17,20,27]) addBox(x,4.5,-35.25,2.6,3,.14,[0x9b725f,0x70866d,0x7e8ea1,0xb49b66][Math.abs(x)%4],{block:false});
+    } else if (stageId==='museum') {
+      for(let x=-28;x<=28;x+=14) {
+        addCylinder(x,2.2,-25,1.0,1.25,4.4,0x9b9588,16,{block:true,collider:true});
+        addCylinder(x,4.6,-25,.34,.55,.5,0x777e78,14,{block:true});
+        addSphere(x,5.35,-25,.7,.95,.55,[0x8d948f,0xb3a68f,0x6c7a7b][Math.abs(x)%3],{block:true});
+        addCylinder(x,2.2,25,1.0,1.25,4.4,0x9b9588,16,{block:true,collider:true});
+        addCylinder(x,4.6,25,.34,.55,.5,0x777e78,14,{block:true});
+        addSphere(x,5.35,25,.7,.95,.55,[0x8d948f,0xb3a68f,0x6c7a7b][Math.abs(x)%3],{block:true});
+      }
+      for(let x=-30;x<=30;x+=12) {
+        addBox(x,3.4,-35.55,5.2,3.8,.14,[0x86644f,0x617b77,0x8f7e61,0x6f7d91,0x9a8466][Math.abs(x/12)%5],{block:false});
+        addBox(x,3.4,35.55,5.2,3.8,.14,[0x617b77,0x8f7e61,0x6f7d91,0x9a8466,0x86644f][Math.abs(x/12)%5],{block:false});
+      }
+      for(const [x,z] of [[-20,-12],[0,-12],[20,-12],[-20,12],[0,12],[20,12]]) {
+        addBox(x,1.25,z,3.6,2.5,2.2,0x8d8c83,{collider:true});
+        addBox(x,2.65,z,3.3,.14,2,0xb7b4a8,{block:false});
+        addSphere(x,3.15,z,.42,.5,.42,0x8a9b91,{block:true});
+        registerPaintTarget(x,z,'展示ケース','#8d8c83');
+      }
+      for(let x=-30;x<=30;x+=10) {
+        addShelf(x,0,(x%20===0)?0:Math.PI,3.4);
+        addPlant(x,-31,.8,0x63825b);addPlant(x,31,.8,0x63825b);
+      }
+      addBench(-7,0,Math.PI/2);addBench(7,0,Math.PI/2);
+      addCabinet(-31,15,0x7c7b70,Math.PI/2);addCabinet(31,-15,0x7c7b70,-Math.PI/2);
+    } else if (stageId==='park') {
+      for(let x=-28;x<=28;x+=14) {addPlant(x,-30,1.8,0x477346);addPlant(x,30,1.8,0x477346);}
+      for(let z=-24;z<=24;z+=12) {addPlant(-30,z,1.65,0x4c7a42);addPlant(30,z,1.65,0x4c7a42);}
+      for(const [x,z] of [[-22,-16],[-10,-23],[9,-18],[23,-12],[-23,12],[-9,23],[12,20],[25,22]]) {
+        addCylinder(x,1.7,z,.55,.85,3.4,0x76523a,12,{block:true,collider:true});
+        addSphere(x,4.5,z,2.1,2.6,2.1,0x4d824b,{block:true});
+        addSphere(x-1.05,3.8,z+.25,1.5,1.8,1.5,0x5b914d,{block:true});
+        registerPaintTarget(x,z,'木の幹','#76523a');
+      }
+      for(let x=-24;x<=24;x+=8) {
+        addBox(x,.7,0,3.8,1.4,.9,0x547c43,{collider:true});
+        addBox(x,.18,0,4.2,.35,1.2,0x9a7652,{block:false});
+        registerPaintTarget(x,0,'生け垣','#547c43');
+      }
+      for(const [x,z] of [[-18,-4],[0,-4],[18,-4],[-18,17],[0,17],[18,17]]) addBench(x,z,0);
+      const fountain=addCylinder(0,.42,0,3.6,3.9,.84,0xb5b5a6,24,{block:true,collider:true});
+      const water=new THREE.Mesh(new THREE.CylinderGeometry(3.25,3.25,.08,32),new THREE.MeshStandardMaterial({color:0x6ca4b2,roughness:.18,metalness:.25}));
+      water.position.set(0,.9,0);scene.add(water);
+      addCylinder(0,1.25,0,.32,.5,.7,0x9b9889,16,{block:true});
+      for(let a=0;a<Math.PI*2;a+=Math.PI/3){const x=Math.cos(a)*3.7,z=Math.sin(a)*3.7;addPlant(x,z,.8,0x6b8c4d);}
+      for(const [x,z] of [[-28,24],[-22,24],[-28,30],[-22,30]]) addCylinder(x,1.5,z,.13,.16,3,0x72563d,10,{block:true,collider:true});
+      addBox(-25,3.15,27,7.5,.25,7.5,0x806346,{block:false});addBench(-25,27,0);
     } else {
       // Spacious logistics warehouse with high racks, cargo, pallets and containers.
       addBox(0,8,0,68,.3,68,0x505b60,{block:false});
@@ -492,8 +546,8 @@
   }
   let lastPaintPoint=null;
   function paintStart(e) {
-    if(state.phase!=='paint'||!state.painting||e.target.closest('#paint-screen'))return;
-    const hit=getPaintHit(e);if(!hit)return;
+    if(state.phase!=='paint'||!state.painting||e.target.closest('#paint-screen'))return false;
+    const hit=getPaintHit(e);if(!hit)return false;
     e.preventDefault();e.stopPropagation();
     renderer.domElement.setPointerCapture(e.pointerId);
     paintDrawing=true;lastPaintPoint=uvPoint(hit);snapshotPaint();
@@ -559,12 +613,14 @@
     $('paint-clock').textContent=state.nearbyTarget.label;
     $('nearby-title').textContent=state.nearbyTarget.label+'に合わせてペイント中';
     ui.paint.classList.remove('hidden');
+    ui.touch.classList.add('hidden');
     $('paint-prompt').classList.add('hidden');
     state.yaw=0;state.pitch=.10;
     showToast('白い体を直接なぞってペイント！');
   }
   function endDirectPaint() {
     state.painting=false;paintDrawing=false;ui.paint.classList.add('hidden');
+    ui.touch.classList.remove('hidden');
     calculateCamouflage();showToast('ペイントを保存しました');
   }
   function applySelectedPose(name) {
@@ -572,7 +628,7 @@
     document.querySelectorAll('.pose-button').forEach(b=>b.classList.toggle('active',b.dataset.pose===name));
   }
   function collides(x,z) {
-    if (Math.abs(x) > 16.1 || Math.abs(z) > 16.1) return true;
+    if (Math.abs(x) > 34.1 || Math.abs(z) > 34.1) return true;
     for (const c of colliders) {
       const nearestX = Math.max(c.x-c.hw, Math.min(x,c.x+c.hw));
       const nearestZ = Math.max(c.z-c.hd, Math.min(z,c.z+c.hd));
@@ -596,7 +652,12 @@
     const dist = Math.hypot(dx,dz);
     const direction = Math.atan2(dx,dz);
     const stealthRange = 11 * (1 - state.camoScore * 0.34) * (state.crouch ? 0.88 : 1);
-    const sees = dist < stealthRange && Math.abs(THREE.MathUtils.euclideanModulo(direction-seeker.rotation.y+Math.PI,Math.PI*2)-Math.PI) < 1.05 && lineOfSight();
+    const inView = dist < stealthRange && Math.abs(THREE.MathUtils.euclideanModulo(direction-seeker.rotation.y+Math.PI,Math.PI*2)-Math.PI) < 1.05;
+    const clearSight = inView && lineOfSight();
+    if(inView&&!clearSight)state.overlookScore+=dt*8;
+    else if(inView&&clearSight&&state.detection<.75&&state.camoScore>.18)state.overlookScore+=dt*2;
+    $('overlook-points').textContent=Math.floor(state.overlookScore)+' pt';
+    const sees = clearSight;
     if (sees) {
       const stealthRate = Math.max(0.2,1 - state.camoScore*0.78) * (state.crouch ? 0.65 : 1) * (state.moving ? 1.28 : 1);
       state.detection = Math.min(1,state.detection + dt * (dist < 5 ? 0.42 : 0.2) * stealthRate);
@@ -648,7 +709,10 @@
     if (!collides(player.position.x+dx,player.position.z)) player.position.x += dx;
     if (!collides(player.position.x,player.position.z+dz)) player.position.z += dz;
     if (length > 0.08) player.rotation.y = Math.atan2(dx,dz);
-    player.scale.y = THREE.MathUtils.lerp(player.scale.y,state.crouch ? 0.64 : 1,Math.min(1,dt*9));
+    const scale=state.bodyScale||1;
+    player.scale.x=THREE.MathUtils.lerp(player.scale.x,scale,Math.min(1,dt*8));
+    player.scale.z=THREE.MathUtils.lerp(player.scale.z,scale,Math.min(1,dt*8));
+    player.scale.y=THREE.MathUtils.lerp(player.scale.y,scale*(state.crouch?0.64:1),Math.min(1,dt*8));
   }
   function updateCamera(dt) {
     if (!player) return;
@@ -675,14 +739,16 @@
     }
   }
   function startHide() {
-    state.caught = false; state.detection = 0; state.pathIndex = 0;
+    state.caught = false; state.detection = 0; state.overlookScore=0; state.pathIndex = 0;
     state.painting=false;ui.paint.classList.add('hidden');$('paint-prompt').classList.add('hidden');
+    setPhase('hide');
     state.phaseEnd = performance.now() + 25000;
     seeker.position.set(-28,0,-2); seeker.rotation.y = 0; seeker.visible = false;
     setPhase('hide'); showToast('25秒以内に隠れ場所へ！');
   }
   function startHunt() {
     state.huntStart = performance.now();
+    setPhase('hunt');
     state.phaseEnd = state.huntStart + 75000;
     seeker.visible = true;
     setPhase('hunt');
@@ -699,14 +765,15 @@
     $('result-description').textContent = description;
     $('result-time').textContent = formatTime(won ? 75 : Math.max(0,(performance.now()-(state.huntStart || performance.now()))/1000));
     $('result-grade').textContent = won ? (state.detection < 0.2 ? 'S' : 'A') : 'C';
+    $('result-overlook').textContent=Math.floor(state.overlookScore||0);
     ui.result.classList.remove('hidden');
   }
   function enterPaint() {
-    state.phase='paint';state.paused=false;state.painting=false;state.yaw=0;state.pitch=.14;
+    state.paused=false;state.painting=false;state.yaw=0;state.pitch=.14;state.overlookScore=0;state.bodyScale=Number($('body-size').value)||1;
     player.position.set(0,0,8);player.rotation.y=0;player.scale.set(1,1,1);
-    seeker.visible=false;resetPaint();applySelectedPose('stand');
+    seeker.visible=false;resetPaint();applySelectedPose('stand');player.scale.set(state.bodyScale,state.bodyScale,state.bodyScale);
     ui.title.classList.add('hidden');ui.result.classList.add('hidden');ui.pause.classList.add('hidden');
-    ui.paint.classList.add('hidden');ui.hud.classList.remove('hidden');
+    ui.paint.classList.add('hidden');setPhase('paint');
     ui.touch.classList.remove('hidden');ui.top.classList.add('hidden');ui.desk.classList.add('hidden');
     $('paint-prompt').classList.remove('hidden');
     $('repaint-button').textContent='ペイント確認';
@@ -743,7 +810,7 @@
   const canvasHost = $('world');
   let draggingCamera = false, previousPointer = null;
   canvasHost.addEventListener('pointerdown', e => {
-    if(state.painting){paintStart(e);return;}
+    if(state.painting){if(paintStart(e))return;draggingCamera=true;previousPointer={x:e.clientX,y:e.clientY};return;}
     if (state.phase === 'title' || state.phase === 'result' || e.target.closest('button') || e.target.closest('#touch-controls')) return;
     draggingCamera = true; previousPointer = {x:e.clientX,y:e.clientY};
     if (renderer.domElement.setPointerCapture) renderer.domElement.setPointerCapture(e.pointerId);
@@ -777,6 +844,8 @@
   $('crouch-button').addEventListener('pointerdown',e=>{e.preventDefault();setCrouch(!state.crouch)});
 
   $('stage-select').value=state.stage;
+  $('mode-select').value='basic';
+  $('body-size').addEventListener('change',e=>{state.bodyScale=Number(e.target.value)||1;if(player)player.scale.set(state.bodyScale,state.bodyScale,state.bodyScale)});
   $('stage-select').addEventListener('change',e=>{localStorage.setItem('camo-stage',e.target.value);location.reload()});
   $('play-button').addEventListener('click',enterPaint);
   $('start-body-paint').addEventListener('click',beginDirectPaint);
