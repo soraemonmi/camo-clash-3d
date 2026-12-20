@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#17251d">
   <title>CAMO CLASH — Paint & Hide</title>
-  <link rel="stylesheet" href="/styles.css?v=1.6.0">
+  <link rel="stylesheet" href="/styles.css?v=1.7.0">
 </head>
 <body>
   <main id="app">
@@ -47,12 +47,15 @@
       <div class="paint-tools">
         <div class="pose-row">
           <span>ポーズ</span>
-          <button class="pose-button active" data-pose="stand">立つ</button>
-          <button class="pose-button" data-pose="spread">両手を広げる</button>
-          <button class="pose-button" data-pose="wave">手を上げる</button>
-          <button class="pose-button" data-pose="crouch">しゃがむ</button>
-          <button class="pose-button" data-pose="sit">座る</button>
-          <label class="body-size-control">体格 <select id="body-size"><option value="1">標準</option><option value="0.8">小さめ</option><option value="1.2">大きめ</option></select></label>
+          <button class="pose-button active" data-pose="chokkiritsu">ちょくりつ</button>
+          <button class="pose-button" data-pose="osuwari">おすわり</button>
+          <button class="pose-button" data-pose="dainoji">だいのじ</button>
+          <button class="pose-button" data-pose="kousan">こうさん</button>
+          <button class="pose-button" data-pose="saboten">さぼてん</button>
+          <button class="pose-button" data-pose="katamari">かたまり</button>
+          <button class="pose-button" data-pose="nekorobi">ねころび</button>
+          <label class="body-type-control">ボディタイプ <select id="body-type"><option value="normal">通常</option><option value="square">四角い人</option><option value="plump">ふくよかな人</option></select></label>
+          <label class="body-size-control">サイズ <select id="body-size"><option value="0.5">×0.5</option><option value="1" selected>×1.0</option><option value="1.4">×1.4</option><option value="1.7">×1.7</option></select></label>
         </div>
         <div class="tool-row">
           <label class="color-control"><span>カラー</span><input id="paint-color" type="color" value="#7e9a58"></label>
@@ -98,16 +101,18 @@
     </section>
 
     <div id="desktop-help" class="help-strip hidden">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span>
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span><span><kbd>右スティック</kbd> 視点</span>
       <span><kbd>マウスドラッグ</kbd> 視点</span>
-      <span><kbd>Shift</kbd> しゃがむ</span>
-        <span><kbd>Space</kbd> ジャンプ・登る</span><span>2階へ続くスロープあり</span>
+      <span><kbd>Shift</kbd> ダッシュ</span><span><kbd>C</kbd> しゃがむ</span>
+        <span><kbd>Space長押し</kbd> 登る</span><span><kbd>マウスホイール</kbd> ズーム</span>
     </div>
 
     <div id="touch-controls" class="hidden">
-      <div id="joystick" class="joystick"><div id="joystick-knob"></div></div>
+      <div id="joystick" class="joystick" aria-label="移動スティック"><div id="joystick-knob"></div><small>MOVE</small></div>
+      <div id="look-stick" class="joystick look-stick" aria-label="視点スティック"><div id="look-knob"></div><small>LOOK</small></div>
       <button id="crouch-button" class="touch-action">しゃがむ</button>
-      <button id="jump-button" class="touch-action jump-action">ジャンプ</button>
+      <button id="jump-button" class="touch-action jump-action">ジャンプ／登る</button>
+      <button id="run-button" class="touch-action run-action">ダッシュ</button>
     </div>
 
     <div id="crosshair" class="hidden"><span></span></div>
@@ -149,10 +154,10 @@
         <ol>
           <li><b>物に近づく</b><br>植物・棚・机・木箱などのそばまで移動。</li>
           <li><b>直接ペイント</b><br>3Dキャラクターの頭・胴体・手足を指やマウスでなぞろう。</li>
-          <li><b>ポーズを選ぶ</b><br>立つ・手を広げる・しゃがむ・座るなどを切り替えよう。</li>
+          <li><b>ポーズ・体型を選ぶ</b><br>7種類のポーズ、3種類のボディタイプ、4段階のサイズを切り替えよう。</li>
           <li><b>隠れる</b><br>準備ができたら75秒間、鬼の視線を避けよう。</li>
           <li><b>やり過ごす</b><br>鬼の視線を避け、見つからなければ成功。</li>
-          <li><b>ジャンプ・登る</b><br>Spaceキーまたはジャンプボタンで木箱・机・ベンチの上へ登れます。広いスロープから2階にも上がれます。</li>
+          <li><b>ジャンプ・登る</b><br>ジャンプボタンやSpaceキーを長押しして、近くの棚・机・台に沿って登れます。全ステージに2階とスロープがあります。</li>
           <li><b>3Dスポイト</b><br>ペイント画面でスポイトを押し、床・壁・家具をタップして色を取ります。</li>
           <li><b>しゃがむ</b><br>姿勢を低くして、物陰に隠れやすくしよう。</li>
         </ol>
@@ -162,6 +167,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="/game.js?v=1.6.0"></script>
+  <script src="/game.js?v=1.7.0"></script>
 </body>
 </html>
