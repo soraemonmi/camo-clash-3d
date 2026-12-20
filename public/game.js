@@ -357,12 +357,12 @@
   }
   function paintEnd() {
     if (!paintDrawing) return;
-    paintDrawing = false; lastPaintPoint = null; bodyTexture.needsUpdate = true;
+    paintDrawing = false; lastPaintPoint = null; bodyTexture.needsUpdate = true; calculateCamouflage();
   }
   function clearPaint() {
     snapshotPaint();
     paintCtx.fillStyle = '#f5f4ed'; paintCtx.fillRect(0,0,1024,512);
-    bodyTexture.needsUpdate = true;
+    bodyTexture.needsUpdate = true; calculateCamouflage();
   }
   function undoPaint() {
     if (paintHistory.length < 2) return;
