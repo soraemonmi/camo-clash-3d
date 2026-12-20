@@ -64,7 +64,7 @@
     scene.add(mesh);
     worldObjects.push(mesh);
     if (options.block !== false) blockers.push(mesh);
-    if (options.collider) colliders.push({ x, z, hw: w / 2, hd: d / 2, baseY: y - h / 2, topY: options.platformTop || (y + h / 2) });
+    if(options.collider)colliders.push({x,z,hw:w/2,hd:d/2,baseY:y-h/2,topY:options.platformTop||(y+h/2),angle:options.rotation?options.rotation[1]:0});
     if (options.platformTop) platforms.push({x,z,hw:w/2,hd:d/2,topY:options.platformTop,angle:0});
     return mesh;
   }
@@ -133,7 +133,7 @@
     board.position.set(0, 1.48, -0.28); board.castShadow = true; g.add(board);
     g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g); worldObjects.push(g);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; blockers.push(o); } });
-    colliders.push({ x, z, hw: 1.22, hd: 0.48, topY: 0.81 });
+    colliders.push({x,z,hw:1.22,hd:.48,baseY:0,topY:.81,angle});
     platforms.push({x,z,hw:1.2,hd:0.36,topY:0.81,angle});
   }
   function addShelf(x, z, angle = 0, width = 2.6) {
@@ -157,7 +157,7 @@
     }
     g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g); worldObjects.push(g);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; blockers.push(o); } });
-    colliders.push({x,z,hw:width/2+.12,hd:.42,baseY:0,topY:2.9});
+    colliders.push({x,z,hw:width/2+.12,hd:.42,baseY:0,topY:2.9,angle});
     platforms.push({x,z,hw:width/2,hd:.34,topY:2.9,angle});
   }
   function addCabinet(x, z, color = 0x687b6c, angle = 0) {
@@ -170,7 +170,7 @@
     }
     g.position.set(x, 0, z); g.rotation.y = angle; scene.add(g); worldObjects.push(g);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; blockers.push(o); } });
-    colliders.push({x,z,hw:.9,hd:.42,baseY:0,topY:2.2});
+    colliders.push({x,z,hw:.9,hd:.42,baseY:0,topY:2.2,angle});
     platforms.push({x,z,hw:.78,hd:.32,topY:2.2,angle});
   }
   function addWindow(x, y, z, w, h) {
@@ -533,9 +533,12 @@
     worldObjects.push(deck);blockers.push(deck);
     platforms.push({x:deckX,z:deckZ,hw:deckW/2,hd:deckD/2,topY:deckY,angle:0});
     for(const x of [deckX-deckW/2+.2,deckX+deckW/2-.2])for(const z of [deckZ-deckD/2+1,deckZ+deckD/2-1])addBox(x,deckY/2,z,.45,deckY,.45,0x4e564b,{collider:true});
-    for(const z of [deckZ-deckD/2,deckZ+deckD/2])addBox(deckX,deckY+.55,z,deckW,.14,.18,0x4d594c,{block:false});
-    addBox(deckX-deckW/2,deckY+.55,deckZ,.14,.14,deckD,0x4d594c,{block:false});
-    addBox(deckX+deckW/2,deckY+.55,deckZ,.14,.14,deckD,0x4d594c,{block:false});
+    const rampEntryZ=deckZ-deckD/2,railGap=8.5,railSideW=(deckW-railGap)/2;
+    addBox(deckX-deckW/2+railSideW/2,deckY+.55,rampEntryZ,railSideW,.14,.18,0x4d594c,{block:false,collider:true});
+    addBox(deckX+deckW/2-railSideW/2,deckY+.55,rampEntryZ,railSideW,.14,.18,0x4d594c,{block:false,collider:true});
+    addBox(deckX,deckY+.55,deckZ+deckD/2,deckW,.14,.18,0x4d594c,{block:false,collider:true});
+    addBox(deckX-deckW/2,deckY+.55,deckZ,.14,.14,deckD,0x4d594c,{block:false,collider:true});
+    addBox(deckX+deckW/2,deckY+.55,deckZ,.14,.14,deckD,0x4d594c,{block:false,collider:true});
     addRampZ(deckX,-82,-35,7,0,deckY,stageId==='school'?0x8f7658:0x806b4e);
     for(const [x,z,c] of [[-66,-20,0x98734d],[-46,-20,0x6b7d6d],[-66,12,0x7d6952],[-46,12,0x8c806d]]){
       addBox(x,deckY+.75,z,3,1.5,2.4,c,{collider:true,platformTop:deckY+1.5});
@@ -623,7 +626,7 @@
     const back=new THREE.Mesh(new THREE.BoxGeometry(1.05,.82,.13),makeMat(0x70665a));back.position.set(0,.89,1.55);g.add(back);
     g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);
     g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;blockers.push(o)}});
-    colliders.push({x,z,hw:1.05,hd:1.25,baseY:0,topY:.99});platforms.push({x,z,hw:.95,hd:.62,topY:.99,angle});worldObjects.push(g);registerPaintTarget(x,z,'学校の机','#b39a70');
+    colliders.push({x,z,hw:1.05,hd:1.25,baseY:0,topY:.99,angle});platforms.push({x,z,hw:.95,hd:.62,topY:.99,angle});worldObjects.push(g);registerPaintTarget(x,z,'学校の机','#b39a70');
   }
 
   function initPaint() {
@@ -792,8 +795,11 @@
     for(const c of colliders){
       if(c.baseY!==undefined&&py+ph<c.baseY+.04)continue;
       if(c.topY&&py>=c.topY-.48)continue;
-      const nx=Math.max(c.x-c.hw,Math.min(x,c.x+c.hw)),nz=Math.max(c.z-c.hd,Math.min(z,c.z+c.hd));
-      if((x-nx)*(x-nx)+(z-nz)*(z-nz)<.42*.42)return true;
+      const dx=x-c.x,dz=z-c.z,a=c.angle||0;
+      const lx=Math.cos(a)*dx-Math.sin(a)*dz,lz=Math.sin(a)*dx+Math.cos(a)*dz;
+      const nx=Math.max(-c.hw,Math.min(lx,c.hw)),nz=Math.max(-c.hd,Math.min(lz,c.hd));
+      const radius=.42*(state.bodyScale||1);
+      if((lx-nx)*(lx-nx)+(lz-nz)*(lz-nz)<radius*radius)return true;
     }
     return false;
   }
