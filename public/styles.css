@@ -150,3 +150,18 @@ html,body,#app{height:100%;height:100dvh;overscroll-behavior:none}
  #run-button{right:8px;bottom:160px;width:44px;height:44px}
  #paint-screen .paint-tools{max-height:43dvh}
 }
+
+
+/* v1.7.1: keep mobile paint prompt clear of both sticks and action buttons */
+@media(max-width:700px){
+  #paint-prompt{
+    top:calc(env(safe-area-inset-top) + 66px);
+    bottom:auto;
+    width:calc(100vw - 18px);
+    z-index:6;
+  }
+  #game-hud{z-index:5}
+  #touch-controls{z-index:4}
+  #paint-prompt .prompt-copy{min-width:0}
+  #paint-prompt #start-body-paint,#paint-prompt #begin-hide{flex-shrink:0}
+}
