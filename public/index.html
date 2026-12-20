@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#17251d">
   <title>CAMO CLASH — Paint & Hide</title>
-  <link rel="stylesheet" href="/styles.css?v=1.5.0">
+  <link rel="stylesheet" href="/styles.css?v=1.6.0">
 </head>
 <body>
   <main id="app">
@@ -16,7 +16,7 @@
         <div class="eyebrow">A PAINT & HIDE ADVENTURE</div>
         <h1>CAMO <span>CLASH</span></h1>
         <p class="lead">描いて、隠れて、見つからない。</p>
-        <p class="sub">ステージの物に近づいて、体を直接ペイント。模様とポーズで景色に溶け込もう。</p>
+        <p class="sub">顔のない丸い人形にペイント。広い二階建てステージを移動して、家具や段差に隠れよう。</p>
         <label class="stage-picker"><span>ステージを選ぶ</span>
           <select id="stage-select">
             <option value="greenhouse">温室 — GREENHOUSE</option>
@@ -101,7 +101,7 @@
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span>
       <span><kbd>マウスドラッグ</kbd> 視点</span>
       <span><kbd>Shift</kbd> しゃがむ</span>
-        <span><kbd>Space</kbd> ジャンプ・登る</span>
+        <span><kbd>Space</kbd> ジャンプ・登る</span><span>2階へ続くスロープあり</span>
     </div>
 
     <div id="touch-controls" class="hidden">
@@ -152,7 +152,7 @@
           <li><b>ポーズを選ぶ</b><br>立つ・手を広げる・しゃがむ・座るなどを切り替えよう。</li>
           <li><b>隠れる</b><br>準備ができたら75秒間、鬼の視線を避けよう。</li>
           <li><b>やり過ごす</b><br>鬼の視線を避け、見つからなければ成功。</li>
-          <li><b>ジャンプ・登る</b><br>Spaceキーまたはジャンプボタンで木箱・机・ベンチの上へ登れます。</li>
+          <li><b>ジャンプ・登る</b><br>Spaceキーまたはジャンプボタンで木箱・机・ベンチの上へ登れます。広いスロープから2階にも上がれます。</li>
           <li><b>3Dスポイト</b><br>ペイント画面でスポイトを押し、床・壁・家具をタップして色を取ります。</li>
           <li><b>しゃがむ</b><br>姿勢を低くして、物陰に隠れやすくしよう。</li>
         </ol>
@@ -162,6 +162,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="/game.js?v=1.5.0"></script>
+  <script src="/game.js?v=1.6.0"></script>
 </body>
 </html>
