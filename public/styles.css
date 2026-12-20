@@ -77,3 +77,10 @@ h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(58px,10vw,104px);li
  .result-stats{gap:6px}.result-stats>div{padding:9px 5px}.result-stats small{font-size:9px}.result-stats strong{font-size:20px}
 }
 @media(max-height:620px) and (orientation:landscape){#paint-screen .paint-tools{max-height:54vh;overflow-y:auto}}
+
+/* v1.5: jump and 3D eyedropper */
+#jump-button{right:104px;bottom:max(38px,env(safe-area-inset-bottom))}
+#eyedropper-button.active{background:var(--lime);border-color:var(--lime);color:#1d2b1d}
+@media(max-width:700px){
+  #jump-button{right:96px;bottom:36px;width:68px;height:68px;font-size:11px}
+}
