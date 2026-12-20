@@ -428,7 +428,7 @@
       }
     }
     // Added outer lanes with climbable objects and hiding spots.
-    for (const [x,z,size,color] of [[-48,-46,2.0,0x946c47],[-28,-50,1.7,0x8b704e],[0,-50,2.2,0x98724b],[28,-50,1.7,0x8b704e],[48,-46,2.0,0x946c47],[-48,0,2.0,0x946c47],[48,0,2.0,0x946c47],[-48,46,2.0,0x946c47],[-28,50,1.7,0x8b704e],[0,50,2.2,0x98724b],[28,50,1.7,0x8b704e],[48,46,2.0,0x946c47]]) addCrate(x,z,size,color);
+    for (const [x,z,size,color] of [[-48,-46,1.8,0x946c47],[-28,-50,1.7,0x8b704e],[0,-50,1.8,0x98724b],[28,-50,1.7,0x8b704e],[48,-46,1.8,0x946c47],[-48,0,1.8,0x946c47],[48,0,1.8,0x946c47],[-48,46,1.8,0x946c47],[-28,50,1.7,0x8b704e],[0,50,1.8,0x98724b],[28,50,1.7,0x8b704e],[48,46,1.8,0x946c47]]) addCrate(x,z,size,color);
     for (const x of [-53,53]) for (const z of [-32,-12,12,32]) addPlant(x,z,1.2,stageId==='park'?0x4d7c42:0x55784d);
     for (const z of [-53,53]) for (const x of [-32,-12,12,32]) addBench(x,z,0);
     seekerPath.push(new THREE.Vector3(-52,0,-4),new THREE.Vector3(-42,0,42),new THREE.Vector3(0,0,52),new THREE.Vector3(45,0,42),new THREE.Vector3(52,0,-20),new THREE.Vector3(8,0,-52),new THREE.Vector3(-48,0,-42),new THREE.Vector3(0,0,0));
@@ -683,7 +683,7 @@
   }
   function jumpPlayer() {
     if(!player||state.painting||!['paint','hide','hunt'].includes(state.phase)||!state.grounded)return;
-    state.jumpVelocity=6.3;state.grounded=false;showToast('ジャンプ！');
+    state.jumpVelocity=6.9;state.grounded=false;showToast('ジャンプ！');
   }
   function updateVertical(dt) {
     if(!player)return;
