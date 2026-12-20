@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#17251d">
+  <title>CAMO CLASH — Paint & Hide</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main id="app">
+    <div id="world" aria-label="3Dゲームステージ"></div>
+
+    <section id="title-screen" class="screen">
+      <div class="title-card">
+        <div class="eyebrow">A PAINT & HIDE ADVENTURE</div>
+        <h1>CAMO <span>CLASH</span></h1>
+        <p class="lead">描いて、隠れて、見つからない。</p>
+        <p class="sub">真っ白な自分の体をステージに溶け込ませよう。</p>
+        <button id="play-button" class="primary-button">ひとりで練習を始める <span>→</span></button>
+        <div class="title-meta">
+          <span>3D CAMOUFLAGE</span><i></i><span>SOLO PRACTICE</span><i></i><span>スマホ対応</span>
+        </div>
+      </div>
+      <div class="title-tip">画面をドラッグして周囲を見回せます</div>
+    </section>
+
+    <section id="paint-screen" class="screen hidden">
+      <div class="paint-heading">
+        <div>
+          <div class="eyebrow">PHASE 01 / CUSTOMIZE</div>
+          <h2>自分の体にペイント！</h2>
+          <p>背景にある色や模様を参考に、ステージに溶け込む姿を作ろう。</p>
+        </div>
+        <div class="paint-time"><small>準備フェーズ</small><strong id="paint-clock">自由に描ける</strong></div>
+      </div>
+      <div class="paint-tools">
+        <div class="tool-row">
+          <label class="color-control"><span>カラー</span><input id="paint-color" type="color" value="#7e9a58"></label>
+          <div class="swatches" id="swatches">
+            <button style="--swatch:#536b43" data-color="#536b43" aria-label="深緑"></button>
+            <button style="--swatch:#a4ad72" data-color="#a4ad72" aria-label="草色"></button>
+            <button style="--swatch:#8c6846" data-color="#8c6846" aria-label="木の色"></button>
+            <button style="--swatch:#d6c49b" data-color="#d6c49b" aria-label="砂色"></button>
+            <button style="--swatch:#627c88" data-color="#627c88" aria-label="青灰色"></button>
+            <button style="--swatch:#f0e6c8" data-color="#f0e6c8" aria-label="クリーム色"></button>
+            <button style="--swatch:#343a32" data-color="#343a32" aria-label="濃い色"></button>
+            <button style="--swatch:#d96e54" data-color="#d96e54" aria-label="赤茶"></button>
+          </div>
+        </div>
+        <div class="tool-row tool-row-bottom">
+          <label class="brush-control"><span>ペンの太さ</span><input id="brush-size" type="range" min="3" max="54" value="18"></label>
+          <button id="eraser-button" class="tool-button">消しゴム</button>
+          <button id="undo-button" class="tool-button">1つ戻す</button>
+          <button id="clear-button" class="tool-button">全消去</button>
+        </div>
+        <div class="paint-hint">下の3Dキャラクターを回して模様を確認できます。ペイントは体全体に反映されます。</div>
+        <button id="finish-paint" class="primary-button">ペイント完了・隠れ場所へ <span>→</span></button>
+      </div>
+    </section>
+
+    <section id="game-hud" class="hidden">
+      <div class="hud-left">
+        <div class="phase-pill"><span class="live-dot"></span><span id="phase-label">HIDE</span></div>
+        <div class="timer-card"><small>REMAINING</small><strong id="game-clock">00:25</strong></div>
+      </div>
+      <div class="hud-right">
+        <div class="mission-card"><small>MISSION</small><strong id="mission-text">鬼が来る前に隠れよう</strong></div>
+        <button id="help-button" class="round-icon" aria-label="操作説明">?</button>
+      </div>
+    </section>
+
+    <div id="desktop-help" class="help-strip hidden">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span>
+      <span><kbd>マウスドラッグ</kbd> 視点</span>
+      <span><kbd>Shift</kbd> しゃがむ</span>
+    </div>
+
+    <div id="touch-controls" class="hidden">
+      <div id="joystick" class="joystick"><div id="joystick-knob"></div></div>
+      <button id="crouch-button" class="touch-action">しゃがむ</button>
+    </div>
+
+    <div id="crosshair" class="hidden"><span></span></div>
+    <div id="toast" class="toast hidden"></div>
+
+    <section id="result-screen" class="screen hidden">
+      <div class="result-card">
+        <div class="eyebrow">ROUND COMPLETE</div>
+        <div id="result-mark" class="result-mark">★</div>
+        <h2 id="result-title">見つからなかった！</h2>
+        <p id="result-description">最後まで隠れきった！</p>
+        <div class="result-stats">
+          <div><small>生存時間</small><strong id="result-time">00:00</strong></div>
+          <div><small>評価</small><strong id="result-grade">S</strong></div>
+        </div>
+        <button id="retry-button" class="primary-button">もう一度遊ぶ <span>↻</span></button>
+        <button id="back-title" class="text-button">タイトルへ戻る</button>
+      </div>
+    </section>
+
+    <section id="pause-screen" class="screen hidden">
+      <div class="pause-card">
+        <div class="eyebrow">PAUSED</div><h2>一時停止</h2>
+        <button id="resume-button" class="primary-button">ゲームに戻る</button>
+        <button id="pause-title" class="text-button">タイトルへ戻る</button>
+      </div>
+    </section>
+
+    <div id="top-actions" class="hidden">
+      <button id="pause-button" class="round-icon" aria-label="一時停止">Ⅱ</button>
+      <button id="repaint-button" class="small-glass">ペイント確認</button>
+    </div>
+
+    <aside id="help-modal" class="modal hidden">
+      <div class="modal-card">
+        <button class="modal-close" id="close-help">×</button>
+        <div class="eyebrow">HOW TO PLAY</div><h2>遊び方</h2>
+        <ol>
+          <li><b>ペイント</b><br>白いキャラクターにステージの色や模様を描こう。</li>
+          <li><b>隠れる</b><br>25秒の間に家具や植物の陰へ移動しよう。</li>
+          <li><b>やり過ごす</b><br>鬼の視線を避け、75秒間見つからなければ成功。</li>
+          <li><b>しゃがむ</b><br>姿勢を低くして、物陰に隠れやすくしよう。</li>
+        </ol>
+        <button id="close-help-bottom" class="primary-button">わかった</button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>
