@@ -65,7 +65,7 @@
     worldObjects.push(mesh);
     if (options.block !== false) blockers.push(mesh);
     if(options.collider)colliders.push({x,z,hw:w/2,hd:d/2,baseY:y-h/2,topY:options.platformTop||(y+h/2),angle:options.rotation?options.rotation[1]:0});
-    if (options.platformTop) platforms.push({x,z,hw:w/2,hd:d/2,topY:options.platformTop,angle:0});
+    if(options.platformTop)platforms.push({x,z,hw:w/2,hd:d/2,topY:options.platformTop,angle:options.rotation?options.rotation[1]:0});
     return mesh;
   }
   function addCylinder(x, y, z, rt, rb, h, color, sides = 12, options = {}) {
@@ -76,7 +76,8 @@
     scene.add(mesh);
     worldObjects.push(mesh);
     if (options.block) blockers.push(mesh);
-    if (options.collider) colliders.push({ x, z, hw: Math.max(rt, rb), hd: Math.max(rt, rb), baseY: y - h / 2, topY: y + h / 2 });
+    if(options.collider)colliders.push({x,z,hw:Math.max(rt,rb),hd:Math.max(rt,rb),baseY:y-h/2,topY:y+h/2});
+    if(options.platformTop)platforms.push({x,z,hw:Math.max(rt,rb),hd:Math.max(rt,rb),topY:options.platformTop,angle:0});
     return mesh;
   }
   function addSphere(x, y, z, sx, sy, sz, color, options = {}) {
@@ -92,7 +93,7 @@
   }
   function addPlant(x, z, scale = 1, leafColor = 0x567c4b) {
     registerPaintTarget(x,z,'植物','#'+leafColor.toString(16).padStart(6,'0'));
-    const pot = addCylinder(x, 0.36 * scale, z, 0.42 * scale, 0.31 * scale, 0.72 * scale, 0x9a6948, 12, { block: true, collider: true });
+    const pot=addCylinder(x,.36*scale,z,.42*scale,.31*scale,.72*scale,0x9a6948,12,{block:true,collider:true,platformTop:.72*scale});
     pot.material = makeMat(0x9a6948);
     addCylinder(x, 0.78 * scale, z, 0.32 * scale, 0.32 * scale, 0.12 * scale, 0x3f3425, 12);
     for (let i = 0; i < 5; i++) {
@@ -945,6 +946,10 @@
   }
   function updateCamera(dt){
     if(!player)return;
+    if(state.lookX||state.lookY){
+      state.yaw+=state.lookX*dt*2.5;
+      state.pitch=THREE.MathUtils.clamp(state.pitch+state.lookY*dt*1.6,-.14,.62);
+    }
     const distance=state.painting?3.15:THREE.MathUtils.clamp(state.cameraDistance||7.4,4.6,12);
     const height=(state.painting?2.0:(state.crouch?2.55:3.05))*(state.bodyScale||1)+state.pitch*2.5;
     const side=state.painting?1:-1;
@@ -956,10 +961,6 @@
     camera.position.lerp(target,Math.min(1,dt*7));
     const look=player.position.clone().add(new THREE.Vector3(0,1.1*(state.bodyScale||1),0));
     camera.lookAt(look);
-    if(state.lookX||state.lookY){
-      state.yaw+=state.lookX*dt*2.5;
-      state.pitch=THREE.MathUtils.clamp(state.pitch+state.lookY*dt*1.6,-.14,.62);
-    }
   }
   function updateTimer() {
     if (!state.phaseEnd || state.paused) return;
