@@ -26,3 +26,35 @@ h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(58px,10vw,104px);li
 .paint-surface-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;color:#465443;font:800 10px 'Barlow Condensed',sans-serif;letter-spacing:.12em}
 #paint-canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:6px;background:#f5f4ed;touch-action:none;cursor:crosshair;box-shadow:0 1px 4px #17251d33}
 @media(max-width:700px){.paint-surface{width:min(270px,100%);padding:7px 8px 8px;margin-bottom:7px}.paint-surface-head{font-size:9px}}
+
+/* v1.2: stage picker, proximity prompt and direct 3D paint controls */
+.stage-picker{display:grid;gap:7px;margin:0 0 16px;text-align:left;color:#dce7d4;font-size:12px;font-weight:700}
+.stage-picker select{width:100%;height:48px;border:1px solid #ffffff40;border-radius:11px;padding:0 13px;background:#eef2e8;color:#1b2a1d;font-weight:750;outline:none}
+.paint-prompt{position:fixed;z-index:4;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:min(600px,94vw);padding:12px 14px;border:1px solid #ffffff35;border-radius:16px;background:rgba(18,31,23,.92);box-shadow:0 12px 35px #0007;backdrop-filter:blur(14px)}
+.prompt-copy{display:grid;gap:3px;flex:1;min-width:0}.prompt-copy strong{font-size:13px;color:#eaf3e2}.prompt-copy span{font-size:10px;color:#b7c5b2}
+#start-body-paint{padding:11px 13px;min-height:42px;white-space:nowrap;font-size:12px}#start-body-paint:disabled{background:#65745f;color:#d4ddd0;box-shadow:none}
+#begin-hide{min-height:42px;white-space:nowrap}
+.paint-tools{width:min(740px,96vw)}
+.paint-tools .pose-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #ffffff20}
+.pose-row>span{font-size:12px;color:#c6d4bf;margin-right:3px}.pose-button{border:1px solid #ffffff33;border-radius:9px;background:#ffffff10;color:#eff5ea;padding:8px 10px;font-size:11px;font-weight:700}.pose-button.active{background:var(--lime);border-color:var(--lime);color:#1d2b1d}
+.paint-heading{pointer-events:none}.paint-tools{pointer-events:auto}
+#paint-screen{pointer-events:none;background:linear-gradient(180deg,rgba(8,17,11,.05),rgba(8,17,11,.03) 30%,rgba(8,17,11,.78) 100%)}
+#paint-screen .paint-tools{pointer-events:auto}
+@media(max-width:700px){
+ .stage-picker{margin-bottom:12px}.stage-picker select{height:43px}
+ .paint-prompt{bottom:max(10px,env(safe-area-inset-bottom));width:calc(100vw - 16px);gap:6px;padding:9px 8px;border-radius:13px}
+ .prompt-copy strong{font-size:11px}.prompt-copy span{font-size:9px}
+ #start-body-paint,#begin-hide{font-size:10px;padding:9px 8px;min-height:38px}
+ .paint-tools{padding:10px;margin-bottom:max(8px,env(safe-area-inset-bottom))}
+ .pose-row{gap:4px!important;margin-bottom:7px!important;padding-bottom:7px!important}
+ .pose-row>span{width:100%;font-size:10px}.pose-button{padding:7px 8px;font-size:9px}
+ .paint-tools .tool-row{gap:6px}.paint-tools .tool-row-bottom{margin-top:8px}
+ .paint-tools .paint-hint{font-size:9px;margin:7px 0}
+ .paint-tools>.primary-button{min-height:39px;padding:9px;font-size:11px}
+}
+@media(max-height:620px) and (orientation:landscape){
+ .paint-tools{max-height:52vh;overflow-y:auto;padding:8px 11px}
+ .paint-heading{top:8px}.paint-heading h2{font-size:20px}
+ .paint-tools .paint-hint{margin:5px 0}
+ .paint-prompt{bottom:8px}
+}
