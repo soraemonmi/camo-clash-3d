@@ -310,7 +310,7 @@
     paintHistory = [paintCtx.getImageData(0,0,c.width,c.height)];
     c.addEventListener('pointerdown', paintStart);
     c.addEventListener('pointermove', paintMove);
-    ['pointerup','pointercancel','pointerleave'].forEach(ev => c.addEventListener(ev, paintEnd));
+    ['pointerup','pointercancel','lostpointercapture'].forEach(ev => c.addEventListener(ev, paintEnd));
   }
   function snapshotPaint() {
     if (!paintCtx) return;
@@ -438,7 +438,7 @@
   function updateCamera(dt) {
     if (!player) return;
     const distance = state.phase === 'paint' ? 5.9 : 7.4;
-    const height = state.phase === 'paint' ? 2.55 : (state.crouch ? 2.6 : 3.35);
+    const height = (state.phase === 'paint' ? 2.55 : (state.crouch ? 2.6 : 3.35)) + state.pitch * 2.5;
     const target = new THREE.Vector3(
       player.position.x - Math.sin(state.yaw)*distance,
       player.position.y + height,
@@ -465,7 +465,8 @@
     setPhase('hide'); showToast('25秒以内に隠れ場所へ！');
   }
   function startHunt() {
-    state.phaseEnd = performance.now() + 75000;
+    state.huntStart = performance.now();
+    state.phaseEnd = state.huntStart + 75000;
     seeker.visible = true;
     setPhase('hunt');
     showToast('鬼が探し始めた！物陰でやり過ごそう');
@@ -479,8 +480,7 @@
     $('result-mark').textContent = won ? '★' : '×';
     $('result-title').textContent = title;
     $('result-description').textContent = description;
-    const elapsed = 75 - Math.max(0,(state.phaseEnd-performance.now())/1000);
-    $('result-time').textContent = formatTime(won ? 75 : Math.max(0,(performance.now()-state.huntStart)/1000));
+    $('result-time').textContent = formatTime(won ? 75 : Math.max(0,(performance.now()-(state.huntStart || performance.now()))/1000));
     $('result-grade').textContent = won ? (state.detection < 0.2 ? 'S' : 'A') : 'C';
     ui.result.classList.remove('hidden');
   }
@@ -491,7 +491,7 @@
     resetPaint();
     ui.title.classList.add('hidden'); ui.result.classList.add('hidden'); ui.pause.classList.add('hidden');
     ui.paint.classList.remove('hidden'); ui.hud.classList.add('hidden');
-    ui.touch.classList.add('hidden'); ui.top.classList.remove('hidden');
+    ui.touch.classList.add('hidden'); ui.top.classList.add('hidden');
     ui.desk.classList.add('hidden');
     $('repaint-button').textContent = 'ペイント確認';
     showToast('背景を見て、体に模様を描いてみよう');
