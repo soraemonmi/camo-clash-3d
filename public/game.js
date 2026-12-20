@@ -271,8 +271,8 @@
     addBox(36, wallY, 0, 0.55, wallHeight, 72, wallColor);
     addBox(0, wallY, -36, 72, wallHeight, 0.55, wallColor);
     for (let x=-32;x<=32;x+=8) {
-      addBox(x,5,-35.65,.24,10,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
-      addBox(x,5,35.65,.24,10,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
+      addBox(x,wallY,-35.65,.24,wallHeight,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
+      addBox(x,wallY,35.65,.24,wallHeight,.32,stageId==='school'?0x48565d:0x3d5343,{block:false});
     }
     if (stageId==='greenhouse') {
       addWindow(-13,5.1,-35.68,10,4);
@@ -343,8 +343,9 @@
         addSphere(x,5.35,25,.7,.95,.55,[0x8d948f,0xb3a68f,0x6c7a7b][Math.abs(x)%3],{block:true});
       }
       for(let x=-30;x<=30;x+=12) {
-        addBox(x,3.4,-35.55,5.2,3.8,.14,[0x86644f,0x617b77,0x8f7e61,0x6f7d91,0x9a8466][Math.abs(x/12)%5],{block:false});
-        addBox(x,3.4,35.55,5.2,3.8,.14,[0x617b77,0x8f7e61,0x6f7d91,0x9a8466,0x86644f][Math.abs(x/12)%5],{block:false});
+        const frameIndex=Math.abs(Math.round(x/12))%5;
+        addBox(x,3.4,-35.55,5.2,3.8,.14,[0x86644f,0x617b77,0x8f7e61,0x6f7d91,0x9a8466][frameIndex],{block:false});
+        addBox(x,3.4,35.55,5.2,3.8,.14,[0x617b77,0x8f7e61,0x6f7d91,0x9a8466,0x86644f][frameIndex],{block:false});
       }
       for(const [x,z] of [[-20,-12],[0,-12],[20,-12],[-20,12],[0,12],[20,12]]) {
         addBox(x,1.25,z,3.6,2.5,2.2,0x8d8c83,{collider:true});
@@ -409,10 +410,19 @@
       }
     }
     // Lighting fixtures and signs are shared by every hall.
-    for(let x=-24;x<=24;x+=16) for(let z=-24;z<=24;z+=16) {
-      addCylinder(x,8.8,z,.055,.055,1.1,0x394638,8);
-      const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.2,.16,.65),new THREE.MeshStandardMaterial({color:0xfff3d2,emissive:0xffedc2,emissiveIntensity:.3}));
-      lamp.position.set(x,8.15,z);scene.add(lamp);
+    if(stageId!=='park') {
+      for(let x=-24;x<=24;x+=16) for(let z=-24;z<=24;z+=16) {
+        addCylinder(x,8.8,z,.055,.055,1.1,0x394638,8);
+        const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.2,.16,.65),new THREE.MeshStandardMaterial({color:0xfff3d2,emissive:0xffedc2,emissiveIntensity:.3}));
+        lamp.position.set(x,8.15,z);scene.add(lamp);
+      }
+    } else {
+      for(const [x,z] of [[-30,-28],[30,-28],[-30,28],[30,28]]) {
+        addCylinder(x,2.2,z,.09,.12,4.4,0x414b39,10,{block:true,collider:true});
+        const lamp=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),new THREE.MeshStandardMaterial({color:0xffedc4,emissive:0xffd98c,emissiveIntensity:.45}));
+        lamp.position.set(x,4.55,z);scene.add(lamp);
+        const glow=new THREE.PointLight(0xffe6ad,.35,12);glow.position.set(x,4.35,z);scene.add(glow);
+      }
     }
     seekerPath.push(new THREE.Vector3(-28,0,-2),new THREE.Vector3(-22,0,25),new THREE.Vector3(0,0,28),new THREE.Vector3(26,0,20),new THREE.Vector3(29,0,-14),new THREE.Vector3(4,0,-29),new THREE.Vector3(-28,0,-23),new THREE.Vector3(0,0,0));
   }
