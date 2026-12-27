@@ -538,7 +538,7 @@ io.on('connection', socket => {
     const dy = y - player.position.y;
     const dz = z - player.position.z;
     const horizontalDistance = Math.hypot(dx, dz);
-    const allowedPoses = new Set(['stand','crouch','lie','sit','tpose','curl','backbend','slant','wave','arms','squat','bow','scan','climb']);
+    const allowedPoses = new Set(['stand','crouch','lie','sit','tpose','curl','backbend','slant','wave','arms','squat','bow','raise','kneel','fold','hands','scan','climb']);
     const nextPose = allowedPoses.has(payload.pose) ? payload.pose : player.pose;
     const maxHorizontal = nextPose === 'climb' && player.climbPermit?.ladder ? 2.5 : 6.5 * elapsed + 0.34;
     const maxVertical = 7.0 * elapsed + 0.34;
