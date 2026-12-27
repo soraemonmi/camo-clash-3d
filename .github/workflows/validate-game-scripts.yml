@@ -25,7 +25,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('public/index.html', 'utf8');
-          const modules = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+          const modules = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
           if (modules.length !== 1) {
             throw new Error(`Expected one game module, found ${modules.length}`);
           }
