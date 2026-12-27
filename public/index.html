@@ -1947,7 +1947,7 @@
       const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting ? .72 : .46):0;
       if(avatar.poseFrom&&avatar.poseBlend<1)avatar.poseBlend=Math.min(1,avatar.poseBlend+dt*5.5);
       const raw=avatar.poseBlend??1, t=raw*raw*(3-2*raw), from=avatar.poseFrom||base;
-      const mix=(key,target)=>from[key]+(target-from[key])*t;
+      const mix=(key,target)=>avatar.poseFrom?avatar.poseFrom[key]+(target-avatar.poseFrom[key])*t:target;
       const idle=Math.sin(phase*.72);
       const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .058 : .028):idle*.008;
       const targetScale=(avatar.bodyScale||1)*(avatar.roleScale||1)*.82;
