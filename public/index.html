@@ -288,7 +288,7 @@
           <h1>カメレオン<br>ハイド</h1>
           <p>白いからだに色を塗って、部屋の景色にとけこもう。見つける側は、制限時間内に全員を探し出せ！</p>
           <div class="feature-pills">
-            <span class="pill">最大10人</span><span class="pill">リアルタイム通信</span><span class="pill">自由にペイント</span><span class="pill">2階建て3Dステージ</span><span class="pill">屋根付き</span><span class="pill">3体型・3サイズ</span><span class="pill">12ポーズ</span>
+            <span class="pill">最大10人</span><span class="pill">リアルタイム通信</span><span class="pill">自由にペイント</span><span class="pill">2階建て3Dステージ</span><span class="pill">屋根付き</span><span class="pill">3体型・3サイズ</span><span class="pill">16ポーズ</span>
           </div>
         </div>
         <div class="hero-foot">ブラウザでプレイ · PC / スマートフォン対応</div>
@@ -401,6 +401,10 @@
         <button id="poseArmsFolded" class="pose-btn">腕組み</button>
         <button id="poseSquat" class="pose-btn">深くしゃがむ</button>
         <button id="poseBow" class="pose-btn">おじぎ</button>
+        <button id="poseRaise" class="pose-btn">両手を上げる</button>
+        <button id="poseKneel" class="pose-btn">正座</button>
+        <button id="poseFold" class="pose-btn">前屈</button>
+        <button id="poseHands" class="pose-btn">腰に手</button>
       </div>
       <div id="paintOptions">
         <label>色 <input id="paintColor" type="color" value="#8ca76e" /></label>
@@ -1725,7 +1729,7 @@
       const base = {
         bodyY: .72, bodyLean: 0,
         armLX: 0, armRX: 0, armLZ: .045, armRZ: -.045,
-        legLX: 0, legRX: 0, kneeLX: 0, kneeRX: 0
+        legLX: 0, legRX: 0, legLZ: 0, legRZ: 0, kneeLX: 0, kneeRX: 0
       };
       if (avatar.team === 'seeker' && pose === 'stand') {
         // Relaxed two-handed carry: right hand presents the scanner, left hand supports it.
@@ -1776,6 +1780,23 @@
       } else if (pose === 'bow') {
         base.bodyY = .70; base.bodyLean = .78;
         base.armLX = .22; base.armRX = .22;
+      } else if (pose === 'raise') {
+        // Symmetrical celebratory pose with both arms raised and both legs equally splayed.
+        base.armLZ = -2.55; base.armRZ = 2.55;
+        base.armLX = -.08; base.armRX = -.08;
+        base.legLZ = -.22; base.legRZ = .22;
+      } else if (pose === 'kneel') {
+        base.bodyY = .59; base.bodyLean = .04;
+        base.legLX = -1.45; base.legRX = -1.45;
+        base.kneeLX = 1.52; base.kneeRX = 1.52;
+        base.armLX = .12; base.armRX = .12;
+      } else if (pose === 'fold') {
+        base.bodyY = .66; base.bodyLean = 1.05;
+        base.armLX = .35; base.armRX = .35;
+        base.legLX = -.10; base.legRX = -.10;
+      } else if (pose === 'hands') {
+        base.armLX = -.55; base.armRX = -.55;
+        base.armLZ = 1.10; base.armRZ = -1.10;
       } else if (pose === 'scan') {
         // Two-handed scan pose, aimed forward with the ring emitter visible.
         base.bodyY = .75; base.bodyLean = .045;
@@ -1810,8 +1831,8 @@
       const climbSwing = avatar.pose === 'climb' ? Math.sin(phase) * .28 : 0;
       if (armL) armL.rotation.set(base.armLX - swing * .72 + climbSwing, 0, base.armLZ);
       if (armR) armR.rotation.set(base.armRX + swing * .72 - climbSwing, 0, base.armRZ);
-      if (legL) legL.rotation.set(base.legLX + swing, 0, 0);
-      if (legR) legR.rotation.set(base.legRX - swing, 0, 0);
+      if (legL) legL.rotation.set(base.legLX + swing, 0, base.legLZ || 0);
+      if (legR) legR.rotation.set(base.legRX - swing, 0, base.legRZ || 0);
       if (kneeLPivot) kneeLPivot.rotation.set(base.kneeLX + kneeL, 0, 0);
       if (kneeRPivot) kneeRPivot.rotation.set(base.kneeRX + kneeR, 0, 0);
       if (avatar.scannerPulseRing && avatar.scannerPulseAt) {
@@ -1930,7 +1951,7 @@
       $('teamTag').style.color = me?.team === 'seeker' ? '#ffad9b' : isSpectator ? 'var(--accent2)' : 'var(--accent)';
       $('paintBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
       $('eyedropBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
-      for (const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
+      for (const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow','poseRaise','poseKneel','poseFold','poseHands']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
       $('climbBtn').disabled = isSpectator || !(me?.team === 'hider' && (phase === 'prep' || phase === 'search'));
       $('scanBtn').disabled = isSpectator || !(me?.team === 'seeker' && phase === 'search');
       const canWhistle = !isSpectator && !me?.found && me?.team === 'hider' && phase === 'search';
@@ -2040,7 +2061,7 @@
       const self = room.players.find(p => p.id === localId);
       if (self) {
         updateLocalAvatarData(self);
-        for (const [id, pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow']]) {
+        for (const [id, pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow'],['poseRaise','raise'],['poseKneel','kneel'],['poseFold','fold'],['poseHands','hands']]) {
           $(id).classList.toggle('active', pose === (self.pose || 'stand'));
         }
       }
@@ -2269,7 +2290,7 @@
       let pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(self.pose||'stand'));
       if(!climbingNow && moving && !['stand','crouch'].includes(pose)){
         pose='stand'; self.pose='stand';
-        for(const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow']) $(id).classList.toggle('active',id==='poseStand');
+        for(const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow','poseRaise','poseKneel','poseFold','poseHands']) $(id).classList.toggle('active',id==='poseStand');
       }
       if(localAvatar.pose!==pose)setPose(localAvatar,pose);
       localAvatar.moving=moving; localAvatar.sprinting=sprinting;
@@ -2618,13 +2639,13 @@
         if (!response?.ok) showToast(response?.error || '元に戻せませんでした');
       });
     });
-    for (const [id,pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow']]) {
+    for (const [id,pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow'],['poseRaise','raise'],['poseKneel','kneel'],['poseFold','fold'],['poseHands','hands']]) {
       $(id).addEventListener('click',()=>{
         if(!localAvatar||!currentRoom)return;
         setPose(localAvatar,pose);
         const p=currentRoom.players.find(p=>p.id===localId);if(p)p.pose=pose;
         socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving:false,sprinting:false});
-        for(const other of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow']) $(other).classList.toggle('active',other===id);
+        for(const other of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow','poseRaise','poseKneel','poseFold','poseHands']) $(other).classList.toggle('active',other===id);
       });
     }
 
