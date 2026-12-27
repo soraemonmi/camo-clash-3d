@@ -65,7 +65,7 @@ function validCollider(raw) {
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
 function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.34:1; return size*teamScale; }
-function heightOf(p) { const pose=p.pose; const height=['crouch','squat','curl'].includes(pose)?1.18:pose==='lie'?.82:['sit','crossSit','bridge'].includes(pose)?1.42:1.78; return height*scaleOf(p); }
+function heightOf(p) { const pose=p.pose; const height=['crouch','squat','curl'].includes(pose)?1.36:pose==='lie'?.92:['sit','crossSit','bridge'].includes(pose)?1.58:2.08; return height*scaleOf(p); }
 function groundAt(room,x,z) { let y=0; for(const b of room.colliders||[]) if(b.platform&&insideRect(x,z,b)&&b.top<=3.2)y=Math.max(y,b.top); return y; }
 function boxBlocks(box,x,z,feet,height,radius,permitBox) {
   if(permitBox===box||!insideRect(x,z,box,radius))return false;
@@ -95,7 +95,7 @@ function findClimbPermit(room,player,payload) {
   return null;
 }
 function movementBlocked(room,player,from,to,pose) {
-  const scale=scaleOf(player),radius=.22*scale,height=heightOf({...player,pose}),dist=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(dist/.16));
+  const scale=scaleOf(player),radius=.31*scale,height=heightOf({...player,pose}),dist=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(dist/.16));
   const permit=player.climbPermit&&player.climbPermit.expiresAt>=Date.now()?player.climbPermit:null;
   if(pose==='climb'&&permit){const top=permit.box?.top??permit.ladder?.top??3.2;if(to.y>top+.95||to.y<-.05)return true;if(permit.box&&!insideRect(to.x,to.z,permit.box,1.15))return true;if(permit.ladder&&Math.hypot(to.x-permit.ladder.x,to.z-permit.ladder.z)>2.2)return true;}
   for(let i=1;i<=steps;i++){const t=i/steps,x=from.x+(to.x-from.x)*t,y=from.y+(to.y-from.y)*t,z=from.z+(to.z-from.z)*t;for(const b of room.colliders||[])if(boxBlocks(b,x,z,y,height,radius,pose==='climb'&&permit?.box===b?b:null))return true;}
