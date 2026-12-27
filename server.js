@@ -64,7 +64,7 @@ function validCollider(raw) {
   return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48)};
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
-function scaleOf(p) { return 1; }
+function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.34:1; return size*teamScale; }
 function heightOf(p) { const pose=p.pose; const height=['crouch','squat','curl'].includes(pose)?1.18:pose==='lie'?.82:['sit','crossSit','bridge'].includes(pose)?1.42:1.78; return height*scaleOf(p); }
 function groundAt(room,x,z) { let y=0; for(const b of room.colliders||[]) if(b.platform&&insideRect(x,z,b)&&b.top<=3.2)y=Math.max(y,b.top); return y; }
 function boxBlocks(box,x,z,feet,height,radius,permitBox) {
