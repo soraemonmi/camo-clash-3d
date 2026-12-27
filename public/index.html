@@ -852,7 +852,14 @@
       const ladderX=cx<0?-25.2:25.2;
       addLadder(name+' 2階階段',ladderX,0,2.8,cx<0?cx+2.3:cx-2.3,0,'x');
 
-      if(mapId==='school') {
+      if(mapId==='alley') {
+        addBox(name+' 2階住居 畳',cx-2.4,3.02,-2.0,3.7,.08,3.7,'#a99b78',{solid:true,platform:true});
+        addBox(name+' 2階住居 ちゃぶ台',cx-2.4,3.42,-2.0,1.5,.22,1.1,'#8d6d4d',{solid:true,platform:true});
+        addBox(name+' 2階住居 押入れ',cx+3.0,3.02,-2.5,1.1,2.1,1.5,'#80654e',{solid:true});
+        addBox(name+' 2階住居 テレビ',cx+3.0,4.0,2.7,1.5,1.0,.08,'#27353a');
+        addPlant(cx-4.2,4.4,.55,'#90775f','#597c56');
+        addBox(name+' 2階住居 障子',cx,4.0,6.12,2.4,1.6,.06,'#dfd9c7');
+      } else if(mapId==='school') {
         addUpperShelf(name+' 図書室の本棚',cx-2.7,-2.3,3.02,'#70523d');
         addBox(name+' 学習机',cx+2.2,3.02,-2.0,2.7,.78,1.25,'#a57d51',{solid:true,platform:true});
         addBox(name+' 黒板',cx+2.2,4.02,-2.64,2.4,1.25,.12,'#294a43');
@@ -1127,9 +1134,9 @@
         addBox('海洋展示カフェ',-36,0,36,13,3.8,10,'#739296',{solid:true});
         addCafeTable('水族館カフェ',-39,34,'#8d8a78');
         addCafeTable('水族館カフェ',-33,39,'#8d8a78');
-        addBox('クラゲ展示水槽',36,0,37,5.0,3.2,3.2,'#4f8290',{solid:true,material:{transparent:true,opacity:.55}});
-        addSphere('クラゲ',35,2.2,37,.36,.52,.36,'#b7c9d8');
-        addSphere('クラゲ',36.8,2.0,36.5,.32,.46,.32,'#c4b4cf');
+        addDisplayStand('クラゲ標本展示',36,37,'#557d82','#738ca0');
+        addSphere('クラゲ展示模型',36,1.9,37,.42,.58,.42,'#b7c9d8');
+        addSphere('クラゲ展示模型',37.2,1.7,36.3,.30,.42,.30,'#c4b4cf');
         addBox('海洋生物展示台',-36,0,45,5.0,.65,2.8,'#547d83',{solid:true,platform:true});
         addBox('海洋展示案内',-36,1.2,43.5,3.8,1.0,.10,'#315e69');
       }
