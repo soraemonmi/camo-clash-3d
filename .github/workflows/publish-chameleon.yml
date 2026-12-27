@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".publish/chameleon-hide-v1.8.2.zip"
+      - ".publish/parts/**"
       - ".github/workflows/publish-chameleon.yml"
 
 permissions:
@@ -24,7 +24,8 @@ jobs:
         run: |
           rm -rf /tmp/chameleon-package public
           mkdir -p /tmp/chameleon-package
-          unzip -q .publish/chameleon-hide-v1.8.2.zip -d /tmp/chameleon-package
+          cat .publish/parts/part-*.b64 | base64 --decode > /tmp/chameleon-hide.zip
+          unzip -q /tmp/chameleon-hide.zip -d /tmp/chameleon-package
           test -f /tmp/chameleon-package/chameleon-hide/server.js
           cp -a /tmp/chameleon-package/chameleon-hide/. .
           rm -rf .publish
