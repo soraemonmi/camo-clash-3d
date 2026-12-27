@@ -1476,14 +1476,14 @@
         for(const [x,z,c] of [[23.5,-32,'#e28b68'],[27,-25,'#84b6a5'],[32,-34,'#d0a66b'],[36,-27,'#9da7ca'],[39,-33,'#c57a78']]) {
           addSphere('水槽内の岩',x,.35,z,.85,.46,.72,'#4d7271');
           for(let i=0;i<3;i++) addCylinder('サンゴ',x+(i-1)*.25,.6,z,.08,.14,.75,['#d57b68','#d6ad69','#82a99b'][i%3],8);
-          const fish=addSphere('水槽の魚',x+((x%2)*.45),2.2+(iSafe(x)%1)*.2,z+.7,.62,.23,.24,c); fish.rotation.y=Math.PI/2;
+          const fish=addSphere('水槽の魚',x+((x%2)*.45),2.2+(Math.abs(Math.floor(x*10))%3)*.15,z+.7,.62,.23,.24,c); fish.rotation.y=Math.PI/2;
         }
         // A spacious visitor promenade faces the glass from outside.
         addBox('水槽前の観覧通路',11.0,-.025,-29,7.0,.12,22,'#a2b2ac',{platform:true});
         addBox('大水槽案内台',13.6,0,-29,1.2,1.05,2.1,'#587b83',{solid:true});
         addBox('大水槽案内モニター',13.0,1.25,-29, .12,1.25,1.6,'#213e47');
-        addBench('水槽前ベンチ',11.2,0,-20,'#527b84');
-        addBench('水槽前ベンチ',11.2,0,-38,'#527b84');
+        addBench('水槽前ベンチ',11.2,-20,'#527b84');
+        addBench('水槽前ベンチ',11.2,-38,'#527b84');
         addBox('タッチプール台',-14,0,-26,4.0,.82,4.0,'#6fa5a9',{solid:true,climbable:true});
         addBox('タッチプール水面',-14,.84,-26,3.65,.04,3.65,'#8ac2c7',{material:{transparent:true,opacity:.68,roughness:.2}});
         addSphere('タッチプールの岩',-14,.98,-26,.5,.24,.5,'#6c9692');
