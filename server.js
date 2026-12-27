@@ -60,7 +60,7 @@ function validCollider(raw) {
   const minX=finite(raw.minX,NaN), maxX=finite(raw.maxX,NaN), minZ=finite(raw.minZ,NaN), maxZ=finite(raw.maxZ,NaN);
   const minY=finite(raw.minY,0), top=finite(raw.top,NaN);
   if (![minX,maxX,minZ,maxZ,minY,top].every(Number.isFinite)) return null;
-  if (minX < -21 || maxX > 21 || minZ < -21 || maxZ > 21 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
+  if (minX < -29 || maxX > 29 || minZ < -29 || maxZ > 29 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
   return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48)};
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
@@ -101,6 +101,21 @@ function movementBlocked(room,player,from,to,pose) {
   for(let i=1;i<=steps;i++){const t=i/steps,x=from.x+(to.x-from.x)*t,y=from.y+(to.y-from.y)*t,z=from.z+(to.z-from.z)*t;for(const b of room.colliders||[])if(boxBlocks(b,x,z,y,height,radius,pose==='climb'&&permit?.box===b?b:null))return true;}
   const support=groundAt(room,to.x,to.z);if(pose!=='climb'&&to.y>support+1.8*scale)return true;
   return false;
+}
+
+function pickSpawnPosition(room, player, reserved = []) {
+  for (let attempt = 0; attempt < 160; attempt++) {
+    const candidate = {
+      x: (Math.random() - 0.5) * 48,
+      y: 0,
+      z: (Math.random() - 0.5) * 48
+    };
+    if (Math.hypot(candidate.x, candidate.z - 9) < 5.5) continue;
+    if (reserved.some(p => Math.hypot(candidate.x - p.x, candidate.z - p.z) < 3.4)) continue;
+    if (movementBlocked(room, player, candidate, candidate, 'stand')) continue;
+    return candidate;
+  }
+  return { x: (Math.random() - 0.5) * 14, y: 0, z: (Math.random() - 0.5) * 14 };
 }
 
 function activePlayerCount(room) { return [...room.players.values()].filter(p => !p.spectator).length; }
@@ -438,11 +453,17 @@ io.on('connection', socket => {
     const players = [...room.players.values()];
     const playingPlayers = players.filter(player => !player.spectator);
     const seekerIndex = Math.floor(Math.random() * playingPlayers.length);
+    const reservedSpawns = [{ x: 0, z: 9 }];
     playingPlayers.forEach((player, index) => {
       player.team = index === seekerIndex ? 'seeker' : 'hider';
       player.found = false; player.score = 0; player.strokes = [];
       player.pose = 'stand'; player.moving = false; player.sprinting = false; player.climbPermit = null;
-      player.position = index === seekerIndex ? { x: 0, y: 0, z: 9 } : { x: (Math.random() - 0.5) * 12, y: 0, z: (Math.random() - 0.5) * 12 };
+      if (index === seekerIndex) {
+        player.position = { x: 0, y: 0, z: 9 };
+      } else {
+        player.position = pickSpawnPosition(room, player, reservedSpawns);
+        reservedSpawns.push(player.position);
+      }
       player.yaw = Math.random() * Math.PI * 2; player.viewYaw = player.yaw;
     });
     for (const p of players.filter(player => player.spectator)) { p.team='spectator'; p.found=false; p.moving=false; p.sprinting=false; }
@@ -485,7 +506,7 @@ io.on('connection', socket => {
     if (!Array.isArray(payload.boxes) || payload.boxes.length > 700) return ack({ ok:false, error:'当たり判定データが不正です。' });
     const boxes = payload.boxes.map(validCollider).filter(Boolean);
     if (boxes.length < 4) return ack({ ok:false, error:'当たり判定データが不足しています。' });
-    const ladders = Array.isArray(payload.ladders) ? payload.ladders.slice(0,30).map(raw=>({x:clamp(finite(raw?.x),-19,19),z:clamp(finite(raw?.z),-19,19),top:clamp(finite(raw?.top,2.5),.5,6),radius:clamp(finite(raw?.radius,1.7),.5,3)})) : [];
+    const ladders = Array.isArray(payload.ladders) ? payload.ladders.slice(0,30).map(raw=>({x:clamp(finite(raw?.x),-27,27),z:clamp(finite(raw?.z),-27,27),top:clamp(finite(raw?.top,2.5),.5,6),radius:clamp(finite(raw?.radius,1.7),.5,3)})) : [];
     room.colliders=boxes; room.ladders=ladders; room.collidersReady=true;
     io.to(room.code).emit('map:colliders-ready',{code:room.code,mapId:room.mapId,count:boxes.length});
     ack({ok:true,count:boxes.length});
@@ -506,9 +527,9 @@ io.on('connection', socket => {
     if (room.phase === 'search' && player.team === 'hider' && player.found) return;
     if (room.phase === 'prep' && player.team === 'seeker') return;
     if (room.phase === 'ended') return;
-    const x = clamp(finite(payload.x, player.position.x), -19, 19);
+    const x = clamp(finite(payload.x, player.position.x), -27, 27);
     const y = clamp(finite(payload.y, player.position.y), 0, 4.5);
-    const z = clamp(finite(payload.z, player.position.z), -19, 19);
+    const z = clamp(finite(payload.z, player.position.z), -27, 27);
     const now = Date.now();
     const elapsed = clamp((now - (player.lastMoveAt || now)) / 1000, 0.04, 0.4);
     const dx = x - player.position.x;
