@@ -256,6 +256,26 @@
     .room-item .room-actions button.watch { background:rgba(231,198,107,.17); color:var(--accent2); }
     #sidePanel select, #sidePanel button { min-height:34px; }
     @media (max-width:560px) { .settings-card { padding:14px; } .setting-row { grid-template-columns:1fr 1.2fr 42px; gap:7px; } }
+  
+    .touch-ui #game > #paintOptions.show {
+      position: absolute; top: max(54px, calc(env(safe-area-inset-top) + 46px)); left: 50%;
+      transform: translateX(-50%); z-index: 14; width: min(96vw, 590px); max-height: 46px;
+      min-height: 44px; margin: 0; padding: 5px 7px; border: 1px solid var(--line);
+      border-radius: 12px; background: rgba(10,17,18,.9); backdrop-filter: blur(12px);
+      flex-wrap: nowrap; justify-content: flex-start; gap: 6px; overflow-x: auto; overflow-y: hidden;
+      overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap;
+    }
+    .touch-ui #game > #paintOptions.show::-webkit-scrollbar { display: none; }
+    .touch-ui #game > #paintOptions.show label:has(#brushSize),
+    .touch-ui #game > #paintOptions.show label:has(#metalnessSlider),
+    .touch-ui #game > #paintOptions.show label:has(#roughnessSlider),
+    .touch-ui #game > #paintOptions.show #paintHelp { display: none; }
+    .touch-ui #game > #paintOptions.show label { flex: 0 0 auto; }
+    .touch-ui #game > #paintOptions.show #paintColor { width: 32px; height: 30px; }
+    .touch-ui #game > #paintOptions.show #paintSwatches { flex: 0 0 auto; gap: 5px; }
+    .touch-ui #game > #paintOptions.show .swatch { width: 26px; height: 26px; }
+    .touch-ui #game > #paintOptions.show .paint-action { flex: 0 0 auto; min-height: 32px; padding: 5px 8px; font-size: 10px; }
+    .touch-ui.painting #roomTag, .touch-ui.painting #hint { display: none; }
   </style>
 </head>
 <body>
@@ -429,6 +449,10 @@
     const coarsePointer = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
     document.body.classList.toggle('touch-ui', coarsePointer);
     const mobilePerformance = coarsePointer || window.innerWidth <= 760;
+    if (coarsePointer) {
+      const mobilePaintTray = $('paintOptions');
+      if (mobilePaintTray) $('game').append(mobilePaintTray);
+    }
     const socket = io({ transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
     let currentRoom = null;
     let localId = null;
@@ -552,7 +576,7 @@
     sun.position.set(-8, 17, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(mobilePerformance ? 768 : 1536, mobilePerformance ? 768 : 1536);
-    sun.shadow.camera.left = -25; sun.shadow.camera.right = 25; sun.shadow.camera.top = 25; sun.shadow.camera.bottom = -25;
+    sun.shadow.camera.left = -34; sun.shadow.camera.right = 34; sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
     scene.add(sun);
     const fill = new THREE.DirectionalLight('#dce7e7', 0.8);
     fill.position.set(12, 8, -10);
@@ -645,18 +669,18 @@
         ctx.fillStyle=((Math.floor(x/cell)+Math.floor(y/cell))%2)?alt:base;
         ctx.fillRect(x,y,cell,cell); ctx.strokeStyle='rgba(35,35,30,.08)'; ctx.strokeRect(x,y,cell,cell);
       }
-      const tex=new THREE.CanvasTexture(floorTextureCanvas); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(4,4); tex.colorSpace=THREE.SRGBColorSpace;
-      const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
+      const tex=new THREE.CanvasTexture(floorTextureCanvas); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(5.6,5.6); tex.colorSpace=THREE.SRGBColorSpace;
+      const ground=new THREE.Mesh(new THREE.PlaneGeometry(56,56),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
       ground.rotation.x=-Math.PI/2; ground.position.y=-.04; ground.receiveShadow=true; ground.name='床'; ground.userData.sampleColor=base;
       scene.add(ground); worldMeshes.push(ground);
     }
     function addPerimeter(wallColor='#d4d2c7', trimColor='#77766e') {
-      addWall('北側外壁',0,-19.8,40,.35*0+5.3,.45,wallColor);
-      addWall('南側外壁',0,19.8,40,5.3,.45,wallColor);
-      addWall('西側外壁',-19.8,0,.45,5.3,40,wallColor);
-      addWall('東側外壁',19.8,0,.45,5.3,40,wallColor);
-      addBox('北側巾木',0,.05,-19.5,39.5,.18,.12,trimColor);
-      addBox('南側巾木',0,.05,19.5,39.5,.18,.12,trimColor);
+      addWall('北側外壁',0,-27.8,56,5.3,.45,wallColor);
+      addWall('南側外壁',0,27.8,56,5.3,.45,wallColor);
+      addWall('西側外壁',-27.8,0,.45,5.3,56,wallColor);
+      addWall('東側外壁',27.8,0,.45,5.3,56,wallColor);
+      addBox('北側巾木',0,.05,-27.48,55.5,.18,.12,trimColor);
+      addBox('南側巾木',0,.05,27.48,55.5,.18,.12,trimColor);
     }
     function addDeskSet(x,z,turn=0,wood='#b38b5d') {
       const desk=new THREE.Group();
@@ -671,6 +695,224 @@
       addBox('椅子座面',x,.52,z,.7,.14,.7,color,{solid:true});
       addBox('椅子背',x,.85,z+.28,.7,.58,.14,color,{solid:true});
       for(const dx of [-.26,.26]) for(const dz of [-.25,.25]) addBox('椅子脚',x+dx,.04,z+dz,.055,.4,.055,'#777b7d');
+    }
+    function addBench(name,x,z,color='#8b795f') {
+      addBox(name+' 座面',x,.48,z,2.0,.16,.62,color,{solid:true,platform:true});
+      for(const dx of [-.78,.78]) addBox(name+' 脚',x+dx,.08,z,.12,.42,.5,'#565b58',{solid:true});
+      addBox(name+' 背もたれ',x,.76,z-.24,2.0,.48,.12,color,{solid:true});
+    }
+    function addShelfUnit(name,x,z,wood='#755b43',itemPalette=['#b56d50','#718b76','#d0b16d','#7789a5']) {
+      addBox(name+' 本体',x,0,z,2.35,2.35,.56,wood,{solid:true});
+      for(const y of [.38,1.08,1.78]) {
+        addBox(name+' 棚板',x,y,z+.15,2.42,.1,.72,'#92795e',{solid:true,platform:true});
+        for(let i=0;i<5;i++) addBox(name+' 収納物',x-.91+i*.455,y+.11,z-.08,.28,.43,.28,itemPalette[i%itemPalette.length]);
+      }
+    }
+    function addCrateStack(name,x,z,count=4,palette=['#9a7953','#b18d61','#7d8c7e']) {
+      for(let i=0;i<count;i++) {
+        const col=i%2, row=Math.floor(i/2), w=.92-(row%2)*.12;
+        addBox(name+' '+(i+1),x+(col-.5)*1.02,.02+row*.73,z+(i%3)*.08,w,.72,.88,palette[i%palette.length],{solid:true,climbable:row===0});
+        addBox(name+' 留め板 '+(i+1),x+(col-.5)*1.02,.26+row*.73,z+(i%3)*.08,w*.92,.045,.08,'#6e604e');
+      }
+    }
+    function addCafeTable(name,x,z,color='#9b8061') {
+      addCylinder(name+' 脚',x,.08,z,.09,.09,.72,'#656c6b',12);
+      addCylinder(name+' 天板',x,.8,z,.78,.78,.13,color,20);
+      for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) {
+        const chair=addBox(name+' 椅子',x+Math.cos(a)*1.08,.42,z+Math.sin(a)*1.08,.62,.14,.62,'#71807a',{solid:true});
+        chair.rotation.y=-a;
+      }
+      addCylinder(name+' カップ',x-.22,.94,z-.12,.07,.065,.12,'#e6e0d4',14);
+      addBox(name+' メニュー',x+.2,.96,z+.12,.22,.035,.3,'#e0d6bd');
+    }
+    function addArcadeCabinet(name,x,z,body='#526d75') {
+      addBox(name+' 本体',x,0,z,.92,1.95,.8,body,{solid:true});
+      addBox(name+' 画面',x,.98,z-.414,.66,.58,.035,'#25343b',{material:{emissive:'#193d46',emissiveIntensity:.28,roughness:.35}});
+      addBox(name+' 操作パネル',x,.63,z-.46,.68,.07,.22,'#b6a26f');
+      for(const dx of [-.16,.16]) addSphere(name+' ボタン',x+dx,.72,z-.53,.055,.04,.055,dx<0?'#c45a4c':'#6e9b67');
+    }
+    function addDisplayStand(name,x,z,color='#a58f72',objectColor='#7e988d') {
+      addBox(name+' 台座',x,0,z,1.55,.78,1.55,color,{solid:true,platform:true,climbable:true});
+      addBox(name+' 展示物',x,.82,z,.62,.92,.62,objectColor);
+      addBox(name+' 説明プレート',x,.08,z+.82,.72,.035,.22,'#d7d0bc');
+    }
+    function addVehicle(name,x,z) {
+      addBox(name+' 車体',x,.32,z,3.7,.66,1.75,'#687b82',{solid:true});
+      addBox(name+' キャビン',x,.91,z,2.0,.78,1.42,'#50636a');
+      addBox(name+' フロントガラス',x,.98,z-.73,1.45,.5,.045,'#a9c6cb',{material:{transparent:true,opacity:.72,roughness:.2}});
+      addBox(name+' リアガラス',x,.98,z+.73,1.45,.5,.045,'#a9c6cb',{material:{transparent:true,opacity:.72,roughness:.2}});
+      for(const dx of [-1.18,1.18]) for(const dz of [-.83,.83]) addSphere(name+' タイヤ',x+dx,.3,z+dz,.34,.34,.16,'#262a2b');
+      for(const dx of [-1.45,1.45]) addBox(name+' ライト',x+dx,.48,z-.89,.22,.16,.035,'#e5d59a',{material:{emissive:'#d3bd78',emissiveIntensity:.18}});
+    }
+    function addClock(name,x,y,z,color='#6c7773') {
+      const face=addCylinder(name+' 文字盤',x,y,z,.36,.36,.09,'#e2dfd1',24); face.rotation.x=Math.PI/2;
+      const rim=addCylinder(name+' 枠',x,y,z-.055,.4,.4,.07,color,24); rim.rotation.x=Math.PI/2;
+      addBox(name+' 長針',x,y+.12,z-.105,.035,.24,.025,'#3e4a46');
+      addBox(name+' 短針',x+.07,y,z-.11,.16,.035,.025,'#3e4a46');
+    }
+    function addStageExtensions(mapId,cfg) {
+      // A continuous outer circulation ring expands every venue beyond the original 40x40 core.
+      for(const x of [-18,-9,0,9,18]) {
+        addBox('外周フロア誘導ライン',x,.006,-20.35,3.4,.018,.08,cfg.trim);
+        addBox('外周フロア誘導ライン',x,.006,20.35,3.4,.018,.08,cfg.trim);
+      }
+      for(const z of [-15,-5,5,15]) {
+        addBox('外周フロア誘導ライン',-20.35,.006,z,.08,.018,3.4,cfg.trim);
+        addBox('外周フロア誘導ライン',20.35,.006,z,.08,.018,3.4,cfg.trim);
+      }
+
+      if(mapId==='school') {
+        for(const x of [-17,-10,-3,4,11,18]) addShelfUnit('図書室 本棚',x,-24.65,'#765842',['#a85f4e','#6e8d78','#d1b36b','#667fa0']);
+        for(const x of [-18,-9,0,9,18]) {
+          addBench('体育館 ベンチ',x,24.9,'#8b7358');
+          addBox('体育館 マット',x,.02,22.35,2.8,.12,1.1,'#718f91',{solid:true});
+          addSphere('体育館 ボール',x-.55,.34,22.2,.2,.2,.2,'#d78c4c');
+          addSphere('体育館 ボール',x+.5,.34,22.5,.2,.2,.2,'#d8bd55');
+        }
+        for(const z of [-15,-6,3,12,18]) {
+          addBox('下駄箱 左',-24.7,0,z,1.05,1.95,2.4,'#87979b',{solid:true});
+          addBox('下駄箱 右',24.7,0,z,1.05,1.95,2.4,'#87979b',{solid:true});
+          addBox('下駄箱 表示札',-24.14,1.25,z,1.2,.16,.04,'#d5d8d0');
+          addBox('下駄箱 表示札',24.14,1.25,z,1.2,.16,.04,'#d5d8d0');
+        }
+        addClock('体育館 時計',0,4.1,27.45,'#667772');
+        addBox('体育館 用具庫',-20.8,0,24.5,1.3,2.1,2.8,'#6d776f',{solid:true});
+        addBox('体育館 掃除用具',20.8,0,24.5,.55,1.45,.65,'#8e9a89',{solid:true});
+      } else if(mapId==='home') {
+        addVehicle('ガレージの車',-23.35,-23.5);
+        addShelfUnit('ガレージ 工具棚',23.4,-24.55,'#75634d',['#9e8a62','#7b8c86','#a56b50','#657b8e']);
+        addCrateStack('ガレージ 工具箱',20.9,-20.8,4,['#7b6952','#9b805d','#6e7d75']);
+        for(const x of [-17,-8,1,10,18]) {
+          addPlant(x,24.5,.85,'#9c765d','#567c4f');
+          addBench('庭 ベンチ',x,21.5,'#8f775b');
+        }
+        for(const z of [-14,-4,6,16]) {
+          addBox('ランドリー 洗濯機',24,0,z,1.45,1.25,1.25,'#d5d9d7',{solid:true});
+          addCylinder('ランドリー 操作ダイヤル',23.25,1.05,z-.65,.12,.12,.08,'#52666a',16);
+          addBox('収納 キャビネット',-24.2,0,z,1.4,2.15,1.2,'#92765a',{solid:true});
+        }
+        addCafeTable('テラス テーブル',0,24.8,'#967d5c');
+        addBox('テラス パラソル支柱',0,1.0,24.8,.08,2.2,.08,'#77736a');
+        addBox('テラス パラソル',0,2.1,24.8,2.8,.12,2.8,'#b9a58c');
+      } else if(mapId==='mall') {
+        for(const z of [-15,-7,1,9,17]) {
+          addArcadeCabinet('ゲームコーナー',-24.2,z,'#536d78');
+          addArcadeCabinet('ゲームコーナー',24.2,z,'#806b7d');
+          addBox('店舗 商品棚',-20.7,0,z,1.0,1.8,2.0,'#9d8669',{solid:true});
+          addBox('店舗 商品棚',20.7,0,z,1.0,1.8,2.0,'#9d8669',{solid:true});
+        }
+        for(const x of [-17,-9,0,9,17]) {
+          addCafeTable('フードコート',x,-24.8,'#a58a69');
+          addBox('店舗 ディスプレイ台',x,0,24.1,2.5,.82,1.0,'#8e9a91',{solid:true,platform:true});
+          addBox('店舗 看板',x,1.05,24.1,1.6,.42,.08,'#5b7477');
+        }
+        addPlant(-24,22,.95,'#8e7966','#527d64');
+        addPlant(24,22,.95,'#8e7966','#527d64');
+        addBox('モール 自動販売機',0,0,27.0,1.2,2.15,.8,'#5b7e83',{solid:true});
+      } else if(mapId==='sewer') {
+        for(const x of [-23.5,23.5]) {
+          const pipe=addCylinder('外周 大口径配管',x,-19.4,0,.48,.48,44,'#536e69',20); pipe.rotation.x=Math.PI/2;
+          const lower=addCylinder('外周 下部配管',x,-20.1,0,.24,.24,44,'#89948b',16); lower.rotation.x=Math.PI/2;
+          for(const z of [-17,-8,1,10,19]) {
+            addBox('外周 点検台',x,0,z,2.4,.35,2.2,'#65736d',{solid:true,platform:true});
+            addCylinder('外周 バルブ',x,1.0,z,.34,.34,.16,'#b68d58',18);
+            addBox('外周 制御盤',x+(x<0?1.6:-1.6),0,z,.75,1.65,.65,'#536a67',{solid:true});
+          }
+        }
+        for(const z of [-21,0,21]) {
+          addCrateStack('排水設備 資材',-20.7,z,4,['#66766d','#8b8f80','#9b815c']);
+          addCrateStack('排水設備 資材',20.7,z,4,['#66766d','#8b8f80','#9b815c']);
+        }
+        addBox('ポンプ室 大型ポンプ',0,0,24.2,4.6,2.3,2.8,'#586a65',{solid:true});
+        addBox('ポンプ室 制御パネル',0,1.55,22.72,2.6,.82,.12,'#344d4d');
+        for(const x of [-.8,0,.8]) addSphere('ポンプ室 警告灯',x,2.65,22.7,.12,.12,.12,'#d9a75c');
+      } else if(mapId==='museum') {
+        for(const x of [-17,-9,0,9,17]) {
+          addDisplayStand('彫刻ギャラリー',x,-24.5,'#a79b87',['#829b91','#9a806d','#817f9a'][Math.abs(x)%3]);
+          addFrame('企画展パネル',x,1.45,-27.45,2.1,1.65,'#8e806a');
+          addDisplayStand('特別展示',x,24.5,'#b4a58f',['#98866e','#68868b','#9b7d83'][Math.abs(x)%3]);
+        }
+        for(const z of [-15,-5,5,15]) {
+          addShelfUnit('収蔵庫 棚',-24.4,z,'#75644f',['#9b876b','#71877b','#a68d68']);
+          addShelfUnit('収蔵庫 棚',24.4,z,'#75644f',['#9b876b','#71877b','#a68d68']);
+        }
+        addBench('展示室 来館者ベンチ',0,20.9,'#8c8274');
+        addPlant(-20,26,.75); addPlant(20,26,.75);
+      } else if(mapId==='warehouse') {
+        for(const z of [-17,-8,1,10,19]) {
+          addShelfUnit('追加倉庫ラック',-24.2,z,'#665d4f',['#b18a58','#8b795e','#7b8982']);
+          addCrateStack('出荷パレット',24.2,z,6,['#a37a4c','#b18b5d','#8a7559']);
+        }
+        addBox('フォークリフト 車体',0,0,24.1,2.2,.72,3.6,'#bd9a45',{solid:true});
+        addBox('フォークリフト 運転席',0,.72,24.1,1.25,1.25,1.4,'#56636a',{solid:true});
+        addBox('フォークリフト マスト',-.92,0,22.2,.12,3.4,.18,'#596267',{solid:true});
+        addBox('フォークリフト フォーク左',-.75,.12,20.8,.14,.12,2.8,'#687277',{solid:true});
+        addBox('フォークリフト フォーク右',.05,.12,20.8,.14,.12,2.8,'#687277',{solid:true});
+        for(const x of [-17,-9,9,17]) addCrateStack('出荷荷物',x,24.5,4,['#ad8659','#8d7656','#7c8a7f']);
+      } else if(mapId==='mansion') {
+        for(const x of [-18,-11,-4,4,11,18]) {
+          addPlant(x,-24.2,1.05,'#9b7659','#648158');
+          addBox('温室 花壇',x,0,-21.9,2.5,.42,1.15,'#78674e',{solid:true});
+          addSphere('温室 花',x-.55,.9,-21.9,.19,.19,.19,'#c78a83');
+          addSphere('温室 花',x+.45,.9,-21.9,.19,.19,.19,'#d8b66c');
+        }
+        addBox('応接室 グランドピアノ',23.4,0,23.5,3.5,.9,2.4,'#302c2b',{solid:true});
+        addBox('応接室 ピアノ蓋',23.4,.94,23.5,3.35,.12,2.2,'#4c4540');
+        for(let i=0;i<14;i++) addBox('応接室 鍵盤',22.2+i*.18,.91,22.25,.16,.04,.42,i%7===0?'#c6c4bc':'#292b2b');
+        addBench('応接室 ソファ',0,24.7,'#755b54');
+        for(const z of [-15,-5,5,15]) {
+          addShelfUnit('アンティーク飾り棚',-24.4,z,'#604b3b',['#9d795d','#8a9a8b','#b99a65']);
+          addBox('アンティーク サイドボード',24.4,0,z,1.35,1.65,2.2,'#775940',{solid:true});
+        }
+      } else if(mapId==='hotel') {
+        addBox('ホテル プール外枠',0,0,-24.5,12,.62,4.8,'#6f8c91',{solid:true});
+        addBox('ホテル プール水面',0,.63,-24.5,11.3,.055,4.2,'#6aa6af',{material:{transparent:true,opacity:.78,roughness:.18}});
+        for(const x of [-17,-9,0,9,17]) {
+          addBench('プールサイド デッキチェア',x,24.5,'#a58e72');
+          addPlant(x,21.8,.72,'#9a8068','#63835e');
+        }
+        addBox('ホテル 会議テーブル',0,0,24.0,7.8,.82,2.2,'#826c56',{solid:true,platform:true});
+        for(const x of [-4.2,-2.1,2.1,4.2]) {
+          addOfficeChair(x,22.2,'#657b7d');
+          addOfficeChair(x,26.1,'#657b7d');
+        }
+        for(const z of [-14,-4,6,16]) {
+          addBox('ホテル 荷物カート',-24.2,0,z,.85,1.15,1.3,'#8a8d86',{solid:true});
+          addBox('ホテル カートの取手',-24.2,1.18,z-.55,.08,.9,.08,'#8b9a98');
+          addBox('ホテル 自販機',24.2,0,z,1.0,2.05,.85,'#617c85',{solid:true});
+        }
+      } else if(mapId==='backrooms') {
+        for(const x of [-24,24]) {
+          for(const z of [-17,-8,1,10,19]) {
+            addWall('拡張迷路 パーティション',x,z,4.8,2.45,.18,'#aaa77b');
+            addBox('迷路 ロッカー',x+(x<0?2.7:-2.7),0,z,1.0,1.9,1.2,'#8f8b68',{solid:true});
+            addBox('迷路 デスク',x,0,z+3.1,2.2,.78,1.1,'#79745e',{solid:true,platform:true});
+            addOfficeChair(x,z+4.45,'#6d755f');
+          }
+        }
+        for(const x of [-16,-8,0,8,16]) {
+          addBox('サーバールーム ラック',x,0,-24.5,1.35,2.5,1.1,'#4e5b5a',{solid:true});
+          for(const y of [.45,1.05,1.65,2.15]) addBox('サーバー ランプ',x-.69,y,-24.5,.035,.12,.04,['#77a58b','#c2a26b','#6b8ea6'][Math.floor(y*10)%3],{material:{emissive:'#58765e',emissiveIntensity:.16}});
+          addBox('サーバールーム 作業台',x,0,24.4,2.1,.76,1.1,'#736d55',{solid:true,platform:true});
+        }
+      } else if(mapId==='aquarium') {
+        const glass={transparent:true,opacity:.4,metalness:.08,roughness:.18};
+        for(const x of [-17,-9,0,9,17]) {
+          addBox('深海展示 水槽',x,0,-24.6,4.8,3.25,1.35,'#377f91',{solid:true,material:glass});
+          addBox('深海展示 水槽上部',x,3.27,-24.6,4.8,.1,1.35,'#71aebb',{material:glass});
+          for(let i=0;i<3;i++) {
+            const fish=addSphere('深海展示 魚',x-1.0+i*.9,1.5+(i%2)*.55,-24.0,.38,.18,.15,['#d4a56d','#81b9b0','#d18f82'][i]);
+            fish.rotation.y=Math.PI/2;
+          }
+          addBench('水槽前 ベンチ',x,24.6,'#527c82');
+        }
+        for(const z of [-15,-5,5,15]) {
+          addPlant(-24.5,z,.65,'#6e8d8b','#4a9697');
+          addDisplayStand('海の標本',24.5,z,'#527b84',['#d29b72','#77b0b0','#93a5bc'][Math.abs(z)%3]);
+        }
+        addBox('水族館 インフォメーション',0,0,27.0,4.6,.9,1.0,'#55777d',{solid:true});
+        addBox('水族館 案内モニター',0,1.1,26.45,2.7,1.15,.08,'#264d58');
+      }
     }
     function buildMap(mapId='school') {
       clearWorld();
@@ -688,7 +930,7 @@
         aquarium:{title:'海洋展示館',bg:'#65858d',fog:'#65858d',floor:['#55777c','#6f9295'],wall:'#b8d1d0',trim:'#496d75'}
       };
       const cfg=maps[currentMapId];
-      scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=25; scene.fog.far=68;
+      scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=32; scene.fog.far=92;
       makeFloor(cfg.floor[0],cfg.floor[1],2); addPerimeter(cfg.wall,cfg.trim);
 
       if(currentMapId==='school') {
@@ -709,8 +951,8 @@
         }
         addBox('廊下ベンチ',0,0,-2,2.0,.48,.55,'#8e795e',{solid:true});
         addBox('廊下ベンチ',0,0,7,2.0,.48,.55,'#8e795e',{solid:true});
-        addBox('掲示板',0,1.1,-19.45,4.2,1.6,.12,'#947b58');
-        for(const x of [-15,-11,-7,7,11,15]) addBox('教室の窓',x,2.45,-19.48,2.2,1.35,.08,'#8fb5c2',{material:{metalness:.05,roughness:.25}});
+        addBox('掲示板',0,1.1,-27.45,4.2,1.6,.12,'#947b58');
+        for(const x of [-15,-11,-7,7,11,15]) addBox('教室の窓',x,2.45,-27.48,2.2,1.35,.08,'#8fb5c2',{material:{metalness:.05,roughness:.25}});
         addLadder('校舎外階段',-17,13,2.35,-14.8,13,'z');
       } else if(currentMapId==='home') {
         // Rooms have purposeful zones and door openings: living room, kitchen/dining, bedroom, bathroom.
@@ -912,6 +1154,7 @@
         for(const x of [-17,17]) { addPlant(x,-15,.85,'#607f84','#4f9b9a'); addBox('来館者ベンチ',x*.78,0,0,2.2,.48,.6,'#527b84',{solid:true}); }
         addLadder('水槽メンテナンス階段',17,-15,2.5,14.7,-15,'z');
       }
+      addStageExtensions(currentMapId,cfg);
     }
     buildMap(currentMapId);
 
@@ -1599,7 +1842,7 @@
         if (moving) dir.normalize();
         let nx = oldX + (moving ? dir.x * speed * dt : 0);
         let nz = oldZ + (moving ? dir.z * speed * dt : 0);
-        nx = Math.max(-19.25, Math.min(19.25,nx)); nz = Math.max(-19.25, Math.min(19.25,nz));
+        nx = Math.max(-27.2, Math.min(27.2,nx)); nz = Math.max(-27.2, Math.min(27.2,nz));
         if (collidesWithFurniture(nx,oldZ,localAvatar.position.y)) nx=oldX;
         if (collidesWithFurniture(localAvatar.position.x,nz,localAvatar.position.y)) nz=oldZ;
         localAvatar.position.x=nx; localAvatar.position.z=nz;
@@ -1721,6 +1964,7 @@
         paintMode = false; eyedropMode = false;
         $('paintBtn').classList.remove('active'); $('eyedropBtn').classList.remove('active');
         $('paintOptions').classList.remove('show');
+        document.body.classList.remove('painting');
         updateHint(); showToast(`色を取得：${color}`);
         return true;
       }
@@ -1953,13 +2197,14 @@
       $('paintBtn').classList.toggle('active',paintMode);
       $('eyedropBtn').classList.remove('active');
       $('paintOptions').classList.toggle('show',paintMode);
+      document.body.classList.toggle('painting',paintMode);
       updateHint();
     }
     $('paintBtn').addEventListener('click',()=>togglePaint());
     $('eyedropBtn').addEventListener('click',()=>{
       eyedropMode=!eyedropMode;paintMode=false;
       $('eyedropBtn').classList.toggle('active',eyedropMode);$('paintBtn').classList.remove('active');
-      $('paintOptions').classList.toggle('show',eyedropMode);updateHint();
+      $('paintOptions').classList.toggle('show',eyedropMode);document.body.classList.toggle('painting',eyedropMode);updateHint();
     });
     function setPaintColor(color) {
       selectedColor = color;
