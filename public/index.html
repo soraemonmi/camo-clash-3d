@@ -948,6 +948,13 @@
         addSphere(name+' 結び目',x+dx*scale,sy*2.05*scale,z+dz*scale,.09*scale,.11*scale,.09*scale,'#171c1d');
       }
     }
+    function addOutdoorAC(name,x,z,face='z') {
+      const side=face==='x'?(x<0?1:-1):0;
+      addBox(name+' 室外機',x,0,z,1.25,.78,.52,'#aeb6b2',{solid:true});
+      addBox(name+' 前面パネル',x+side*.275,.39,z-.01,.04,.48,.42,'#87918e');
+      for(let i=0;i<5;i++) addBox(name+' 吹出口',x+side*.30,.39,z-.17+i*.075,.02,.31,.045,'#cbd0c8');
+      addBox(name+' 配管カバー',x-side*.68,.18,z+.22,.12,.36,.12,'#b4b8b2');
+    }
     function addBicycle(name,x,z,paint='#416f78') {
       for(const dx of [-.63,.63]) {
         const wheel=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,8,24),mat('#333c3c',.7));
@@ -1025,8 +1032,8 @@
           for(let i=0;i<5;i++) addSphere(name+' 野菜',side*(30.5+dx+i*.18),.72,z+dz,.16,.18,.16,['#79975c','#c88a56','#b55b4d'][i%3]);
         }
       } else if(kind==='book') {
-        addShelfUnit(name+' 本棚',side*36,z-2.8,3.02,'#70513e',['#9e6554','#728c7e','#c4a064','#6d80a5']);
-        addShelfUnit(name+' 本棚',side*36,z+2.8,3.02,'#70513e',['#9e6554','#728c7e','#c4a064','#6d80a5']);
+        addShelfUnit(name+' 本棚',side*36,z-2.8,'#70513e',['#9e6554','#728c7e','#c4a064','#6d80a5']);
+        addShelfUnit(name+' 本棚',side*36,z+2.8,'#70513e',['#9e6554','#728c7e','#c4a064','#6d80a5']);
       } else {
         for(const dz of [-3.3,0,3.3]) addBox(name+' 商品棚',side*36,0,z+dz,1.0,1.8,2.25,['#887b64','#9a886b','#718779'][Math.abs(dz)%3],{solid:true,climbable:true});
       }
