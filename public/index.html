@@ -1114,6 +1114,164 @@
       addCylinder(name+' 花瓶口',x,.58,z,.10,.12,.12,'#817261',16);
       for(let i=0;i<3;i++) addSphere(name+' 花',x+(i-1)*.16,.97+(i%2)*.08,z,.12,.13,.12,['#d18c81','#d9bd77','#9bb3a1'][i]);
     }
+    function addBookPile(name,x,z,baseY=1.12) {
+      const colors=['#9d6352','#647c73','#c2a266','#6f7895','#8e7658'];
+      for(let i=0;i<4;i++) {
+        const book=addBox(name+' 本 '+i,x+(i%2)*.18,baseY+Math.floor(i/2)*.075,z+(i%2)*.08,.48,.09,.34,colors[i]);
+        book.rotation.y=(i%2?.08:-.06);
+      }
+    }
+    function addWallSconce(name,x,y,z,metal='#8e826e',light='#e3d2a2') {
+      addBox(name+' 取付台',x,y,z,.20,.26,.08,metal);
+      addCylinder(name+' 支柱',x,y-.16,z,.035,.035,.28,metal,10);
+      addBox(name+' シェード',x,y-.34,z,.32,.08,.28,metal);
+      addBox(name+' 発光部',x,y-.41,z-.02,.22,.035,.19,light,{material:{emissive:light,emissiveIntensity:.22}});
+    }
+    function addDeskLamp(name,x,z,color='#887a61') {
+      addBox(name+' 台座',x,1.0,z,.34,.055,.34,color);
+      addCylinder(name+' 支柱',x,1.04,z,.035,.035,.42,color,10);
+      addBox(name+' シェード',x,1.49,z,.42,.16,.42,color);
+      addBox(name+' 発光面',x,1.40,z,.29,.035,.29,'#e7d8ad',{material:{emissive:'#cfb77c',emissiveIntensity:.24}});
+    }
+    function addShoppingCart(name,x,z) {
+      addBox(name+' バスケット',x,.85,z,1.25,.60,.82,'#8b9993');
+      for(const dx of [-.53,.53]) for(const y of [.62,.84,1.06]) addBox(name+' 網目',x+dx,y,z,.035,.035,.78,'#a6b3ad');
+      for(const dz of [-.33,.33]) for(const y of [.62,.84,1.06]) addBox(name+' 網目',x,y,z+dz,1.2,.035,.035,'#a6b3ad');
+      addBox(name+' 取手',x,1.38,z+.52,1.28,.07,.07,'#515c59');
+      for(const dx of [-.48,.48]) for(const dz of [-.30,.30]) {
+        const wheel=addCylinder(name+' 車輪',x+dx,.13,z+dz,.13,.13,.08,'#29302e',12);wheel.rotation.z=Math.PI/2;
+      }
+    }
+    function addLuggageCart(name,x,z) {
+      addBox(name+' 台車ベース',x,.28,z,1.2,.13,.72,'#8b9a96',{solid:true});
+      for(const dx of [-.46,.46]) addBox(name+' 支柱',x+dx,.93,z,.07,1.25,.07,'#b49a6e',{solid:true});
+      addBox(name+' 上部ハンドル',x,1.57,z,1.05,.08,.08,'#b49a6e');
+      for(const dx of [-.42,.42]) {
+        addCylinder(name+' 車輪',x+dx,.12,z,.15,.15,.12,'#303b3a',12);
+        addBox(name+' 荷物',x+dx*.30,.87,z,.48,.78,.46,dx<0?'#8a6650':'#536b78');
+        addBox(name+' 荷札',x+dx*.30,1.0,z-.24,.16,.22,.025,'#e2d8c3');
+      }
+    }
+    function addWaterCooler(name,x,z) {
+      addBox(name+' 台座',x,0,z,.62,1.02,.62,'#d7d9d2',{solid:true});
+      addCylinder(name+' ボトル',x,1.35,z,.29,.31,.72,'#86b3bb',18,{material:{transparent:true,opacity:.7,roughness:.18}});
+      addBox(name+' 注水口',x,.70,z-.34,.34,.20,.08,'#50666a');
+      addBox(name+' 操作ボタン',x-.14,.72,z-.40,.06,.07,.035,'#a3b9b1');
+      addBox(name+' 操作ボタン',x+.14,.72,z-.40,.06,.07,.035,'#c18d6d');
+    }
+    function addRoomServiceTray(name,x,z) {
+      addBox(name+' トレー',x,.82,z,.78,.06,.48,'#b7ab91');
+      addBox(name+' カップ',x-.16,.91,z,.13,.17,.13,'#e0ded2');
+      addCylinder(name+' カップ取手',x-.07,.93,z,.06,.06,.035,'#e0ded2',10);
+      addBox(name+' ポット',x+.18,.93,z,.22,.20,.20,'#a5b3b1');
+      addBox(name+' ナプキン',x+.28,.87,z+.13,.18,.018,.13,'#ece9df');
+    }
+    function addMiniStatue(name,x,z,color='#8b918b') {
+      addBox(name+' 台座',x,.02,z,1.35,.42,1.1,'#938a7a',{solid:true,platform:true});
+      addSphere(name+' 胴体',x,.98,z,.31,.55,.25,color);
+      addSphere(name+' 頭',x,1.62,z,.23,.23,.23,color);
+      addCylinder(name+' 首',x,1.42,z,.12,.12,.18,color,12);
+      for(const side of [-1,1]) {
+        const arm=addCylinder(name+' 腕',x+side*.38,1.02,z,.10,.10,.64,color,12);arm.rotation.z=side*.28;
+        addCylinder(name+' 脚',x+side*.15,.56,z,.12,.12,.62,color,12);
+      }
+      addBox(name+' 説明札',x,.08,z+.66,.72,.06,.21,'#d8d1c2');
+    }
+    function addStageMicroDetails(mapId,cfg) {
+      if(mapId==='alley') {
+        addShoppingCart('商店街 買い物カゴ',-20,13);
+        addTrashBin('路地裏のゴミ箱',20,-15,'#4e5c59');
+        addVase('店先の植木',-24,16,'#8a6f58');
+        addWallSconce('路地裏 壁灯',-27,3,-23,'#4d5553','#e4d39c');
+        addWallSconce('路地裏 壁灯',27,3,22,'#4d5553','#e4d39c');
+        addBox('店先のメニュー看板',-22,0,2,.7,1.15,.16,'#705a43',{solid:true});
+        addBox('店先のメニュー札',-21.89,1.04,1.9,.48,.54,.025,'#e1d5bd');
+        for(const z of [-27,-9,9,27]) addBox('歩道の縁石',-18,.04,z,8,.10,.18,'#737c75');
+      } else if(mapId==='school') {
+        for(const x of [-10,-7,7,10]) for(const z of [-8,-3,2,7]) addBookPile('机上の教科書',x,z,1.18);
+        for(const x of [-15,15]) {
+          addWallSconce('教室 壁灯',x,3.1,-19.35,'#777e7b','#e7dfc1');
+          addBox('教室 掲示ポスター',x,1.5,18,1.1,1.55,.08,'#a78e6e');
+          addBox('ポスター用紙',x,1.52,17.94,.91,1.32,.025,'#e4dfd0');
+        }
+        addWaterCooler('廊下 ウォーターサーバー',0,12);
+        addTrashBin('教室 ゴミ箱',-16,12,'#63736e');
+        addFireExtinguisher('廊下 消火器',16,-18);
+      } else if(mapId==='home') {
+        addBookPile('リビングの雑誌',-11,-4.5,.60);
+        addDeskLamp('寝室 ベッドライト',-8,10.4,'#8b7659');
+        addDeskLamp('寝室 ベッドライト',-16,10.4,'#8b7659');
+        addBox('電子レンジ',7,1.10,-15,.82,.48,.62,'#b7c0bd',{solid:true});
+        addBox('電子レンジ窓',7,1.10,-15.33,.53,.30,.025,'#3a4b4c');
+        addBox('トースター',10,1.12,-15,.62,.42,.48,'#aab4b2');
+        addBox('食パン',10,1.35,-15,.32,.15,.28,'#d8b77c');
+        addRoomServiceTray('食卓のトレー',8,-7);
+        addVase('リビング花瓶',-8,-9);
+      } else if(mapId==='mall') {
+        addShoppingCart('モール ショッピングカート',-20,12);
+        addShoppingCart('モール ショッピングカート',20,-7);
+        addDisplayCase('高級店 ショーケース',-18,-12,'#9b866c');
+        addDisplayCase('高級店 ショーケース',18,-12,'#9b866c');
+        addWallSconce('モール 壁照明',-18,3,-18,'#777d7a','#f1e6c6');
+        addWallSconce('モール 壁照明',18,3,-18,'#777d7a','#f1e6c6');
+        addTrashBin('モール ゴミ箱',-16,14,'#66726d');
+        addVendingMachine('モール 自動販売機',18,18,'#56747a');
+      } else if(mapId==='sewer') {
+        for(const x of [-9,9]) for(const z of [-12,-4,4,12]) {
+          const wheel=new THREE.Mesh(new THREE.TorusGeometry(.32,.07,8,20),mat('#b28d58'));
+          wheel.position.set(x,1.32,z);wheel.rotation.x=Math.PI/2;scene.add(wheel);worldMeshes.push(wheel);
+          addCylinder('水路バルブ軸',x,1.31,z,.10,.10,.34,'#596c65',12);
+        }
+        addBox('警告表示板',0,2.3,-18,4.2,.85,.12,'#394b46');
+        addBox('警告表示',0,2.35,-18.08,3.8,.55,.035,'#b66b4c',{material:{emissive:'#8b3e2b',emissiveIntensity:.18}});
+        addWallSconce('地下水路 壁灯',-10,3,-18,'#515c58','#d4c28f');
+        addTrashBin('保守作業 ゴミ箱',10,18,'#4d5b56');
+      } else if(mapId==='museum') {
+        for(const [x,z,c] of [[-15,-3,'#a49a84'],[15,-3,'#85958d'],[-15,10,'#988a79'],[15,10,'#8b8fa0']]) addMiniStatue('美術館 彫像',x,z,c);
+        addWallSconce('展示室 スポットライト',-18,3,-18,'#8e816e','#f0dfad');
+        addWallSconce('展示室 スポットライト',18,3,-18,'#8e816e','#f0dfad');
+        addBookPile('展示パンフレット',0,16,.98);
+        addTrashBin('美術館 ゴミ箱',17,16,'#777a76');
+      } else if(mapId==='warehouse') {
+        addCrateStack('出荷箱の山',-17,16,8,['#a27c51','#b18d61','#7f8a7c']);
+        addCrateStack('出荷箱の山',17,-17,8,['#9a7953','#b18d61','#7f8a7c']);
+        addShoppingCart('倉庫 台車',0,17);
+        addFireExtinguisher('倉庫 消火器',-18,-17);
+        addBox('安全標識',0,2.2,-18,2.0,.75,.08,'#d6bd75');
+        addBox('安全標識文字板',0,2.2,-18.05,1.7,.5,.025,'#424b47');
+      } else if(mapId==='mansion') {
+        addSofaSet('書斎 くつろぎソファ',-14,14,'#665047','#ac9380');
+        addBookPile('書斎の本',-12,12,1.0);
+        addVase('食堂の花瓶',12,-10);
+        addDeskLamp('書斎のスタンド',-12,10,'#a58a60');
+        addWallSconce('洋館 壁灯',-18,3,-18,'#8c7759','#e7d6a9');
+        addWallSconce('洋館 壁灯',18,3,-18,'#8c7759','#e7d6a9');
+      } else if(mapId==='hotel') {
+        addLuggageCart('ホテル 荷物カート',-8,2);
+        addLuggageCart('ホテル 荷物カート',8,2);
+        addRoomServiceTray('ルームサービス',-15,15);
+        addRoomServiceTray('ルームサービス',15,15);
+        addDeskLamp('ホテル ベッドライト',-18,13,'#94836d');
+        addDeskLamp('ホテル ベッドライト',18,13,'#94836d');
+        addWallSconce('ホテル ロビー照明',-8,3,18,'#86765f','#eadcb8');
+        addWallSconce('ホテル ロビー照明',8,3,18,'#86765f','#eadcb8');
+      } else if(mapId==='backrooms') {
+        addWaterCooler('バックルーム 給水器',-18,17);
+        addWaterCooler('バックルーム 給水器',18,-17);
+        addMonitorDesk('バックルーム PC席',-16,16,'#7e795e');
+        addMonitorDesk('バックルーム PC席',16,16,'#7e795e');
+        addLockerBank('バックルーム 書類ロッカー',0,-18,6,'#858267');
+        addTrashBin('バックルーム ゴミ箱',18,0,'#77775f');
+      } else if(mapId==='aquarium') {
+        addDisplayCase('海洋生物 標本ケース',-17,18,'#557e87');
+        addDisplayCase('海洋生物 標本ケース',17,18,'#527b84');
+        addMiniStatue('海洋生物模型',-17,-17,'#7da4a4');
+        addMiniStatue('海洋生物模型',17,-17,'#77969b');
+        addWallSconce('水族館 青色照明',-18,3,-18,'#526c72','#9bd6df');
+        addWallSconce('水族館 青色照明',18,3,-18,'#526c72','#9bd6df');
+        addTrashBin('水族館 ゴミ箱',-17,16,'#55777b');
+      }
+    }
     function addStageDetailPack(mapId,cfg) {
       if(mapId==='alley') {
         addTrashBin('路地裏 分別ゴミ箱',-22,-33,'#4e5c59');
@@ -1816,6 +1974,7 @@
       }
       addStageExtensions(currentMapId,cfg);
       addStageDetailPack(currentMapId,cfg);
+      addStageMicroDetails(currentMapId,cfg);
     }
     buildMap(currentMapId);
 
