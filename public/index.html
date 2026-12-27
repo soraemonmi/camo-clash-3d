@@ -837,7 +837,7 @@
         addFrame(name+' 企画展',cx,4.0,-6.24,3.0,1.35,'#927f69');
       } else if(mapId==='warehouse') {
         addUpperShelf(name+' 2階保管ラック',cx-3.0,-2.2,3.02,'#66523f');
-        for(const z of [-2.3,0,2.3]) addCrateStack(name+' 上階パレット',cx+2.6,z,4,['#a27c51','#b18d61','#7f8a7c']);
+        for(const z of [-2.3,0,2.3]) for(let i=0;i<4;i++) addBox(name+' 上階パレット',cx+2.05+(i%2)*.72,3.02+Math.floor(i/2)*.64,z,.68,.6,.72,['#a27c51','#b18d61','#7f8a7c'][i%3],{solid:true});
         addBox(name+' 荷物管理端末',cx,3.02,5.35,1.5,1.1,.75,'#53686b',{solid:true});
       } else if(mapId==='mansion') {
         addUpperShelf(name+' 書斎の書棚',cx-3.0,-2.3,3.02,'#5c4437');
