@@ -769,6 +769,7 @@
       addBox(name+' 北手すり',cx,floorTop,-6.48,width,.88,.16,cfg.trim,{solid:true});
       addBox(name+' 南手すり',cx,floorTop,6.48,width,.88,.16,cfg.trim,{solid:true});
       addBox(name+' 外側手すり',cx+(cx<0?-6.12:6.12),floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
+      addBox(name+' 内側手すり',cx+(cx<0?6.12:-6.12),floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
       // Structural columns support the floor and roof.
       for(const dx of [-5.72,5.72]) for(const z of [-6.05,6.05]) {
         addBox(name+' 柱',cx+dx,0,z,.34,2.8,.34,cfg.trim,{solid:true});
@@ -1843,16 +1844,24 @@
 
     // Scene collision, platforms and marked climb routes.
     function isInsidePlatform(x,z,b) { return x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ; }
-    function groundHeight(x,z) {
+    function groundHeight(x,z,feetY=localAvatar?.position.y??0) {
       let h = 0;
-      for (const b of platformBounds) if (b.platform && isInsidePlatform(x,z,b) && b.top <= 3.2) h = Math.max(h,b.top);
+      for (const b of platformBounds) {
+        if (!b.platform || !isInsidePlatform(x,z,b) || b.top > 3.2) continue;
+        // An elevated second-floor slab is not the ground surface while the player is below it.
+        if ((b.minY ?? 0) >= 2.5 && feetY < b.minY - .12) continue;
+        h = Math.max(h,b.top);
+      }
       return h;
     }
     function collidesWithFurniture(x,z,feetY) {
       const footprint = .19 * (localAvatar?.bodyScale || 1);
+      const playerHeight = (localAvatar?.pose === 'crouch' || localAvatar?.pose === 'squat' ? 1.18 : 1.78) * (localAvatar?.bodyScale || 1);
       for (const b of platformBounds) {
         const overlaps = x > b.minX - footprint && x < b.maxX + footprint && z > b.minZ - footprint && z < b.maxZ + footprint;
-        if (overlaps && feetY < b.top - .08) return true;
+        const minY = b.minY ?? 0;
+        const verticalOverlap = feetY < b.top - .08 && feetY + playerHeight > minY + .02;
+        if (overlaps && verticalOverlap) return true;
       }
       return false;
     }
