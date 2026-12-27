@@ -1462,28 +1462,46 @@
         addCylinder('給湯室ポット',0,.95,-18,.22,.24,.42,'#bcb8a0',14);
         addLadder('天井点検はしご',17,16,2.6,14.7,16,'z');
       } else if(currentMapId==='aquarium') {
-        // Main tank, side exhibits, touch pool and tunnel entry. Glass is a solid visual boundary.
-        const glass={transparent:true,opacity:.38,metalness:.08,roughness:.18};
-        addBox('大水槽 北ガラス',0,0,-7,17,4.3,.22,'#62a6b3',{solid:true,material:glass});
-        addBox('大水槽 南ガラス',0,0,7,17,4.3,.22,'#62a6b3',{solid:true,material:glass});
-        addBox('大水槽 西ガラス',-8.4,0,0,.22,4.3,14,'#62a6b3',{solid:true,material:glass});
-        addBox('大水槽 東ガラス',8.4,0,0,.22,4.3,14,'#62a6b3',{solid:true,material:glass});
-        addBox('水槽内の水面',0,3.7,0,16,.08,13,'#2d7185');
-        for(const [x,z,c] of [[-4,-2,'#f2bc6b'],[2,2,'#83b7a1'],[5,-4,'#d18f74'],[-2,4,'#879ed0']]) {
-          const fish=addSphere('水槽の魚',x,2.2,z,.55,.22,.22,c); fish.rotation.y=Math.PI/2;
+        // The aquarium is a sealed exhibit beside the visitor hall, never the player spawn area.
+        const glass={transparent:true,opacity:.34,metalness:.06,roughness:.16,side:THREE.DoubleSide};
+        const tankX=30.5, tankZ=-29.0, tankW=20.0, tankD=17.0, tankH=4.8;
+        addBox('大水槽 底面',tankX,-.02,tankZ,tankW-.28,.12,tankD-.28,'#3b6470',{solid:true});
+        addBox('大水槽 北ガラス',tankX,0,tankZ-tankD/2,tankW,tankH,.22,'#72b6c1',{solid:true,material:glass});
+        addBox('大水槽 南ガラス',tankX,0,tankZ+tankD/2,tankW,tankH,.22,'#72b6c1',{solid:true,material:glass});
+        addBox('大水槽 西ガラス',tankX-tankW/2,0,tankZ,.22,tankH,tankD,'#72b6c1',{solid:true,material:glass});
+        addBox('大水槽 東ガラス',tankX+tankW/2,0,tankZ,.22,tankH,tankD,'#72b6c1',{solid:true,material:glass});
+        addBox('大水槽 天井ガラス',tankX,tankH,tankZ,tankW,.18,tankD,'#6aaeb9',{solid:true,material:glass});
+        addBox('水槽内の水面',tankX,3.82,tankZ,tankW-.9,.045,tankD-.9,'#2d7185',{material:{transparent:true,opacity:.76,roughness:.2}});
+        // Coral, rocks and fish sit behind the glass as exhibit scenery.
+        for(const [x,z,c] of [[23.5,-32,'#e28b68'],[27,-25,'#84b6a5'],[32,-34,'#d0a66b'],[36,-27,'#9da7ca'],[39,-33,'#c57a78']]) {
+          addSphere('水槽内の岩',x,.35,z,.85,.46,.72,'#4d7271');
+          for(let i=0;i<3;i++) addCylinder('サンゴ',x+(i-1)*.25,.6,z,.08,.14,.75,['#d57b68','#d6ad69','#82a99b'][i%3],8);
+          const fish=addSphere('水槽の魚',x+((x%2)*.45),2.2+(iSafe(x)%1)*.2,z+.7,.62,.23,.24,c); fish.rotation.y=Math.PI/2;
         }
-        // Visitor route on both sides, touch pool and tunnel-like arch.
-        addBox('左側水槽展示台',-14,0,-8,3.0,.75,5.5,'#527b84',{solid:true,platform:true});
-        addBox('右側水槽展示台',14,0,8,3.0,.75,5.5,'#527b84',{solid:true,platform:true});
-        addBox('タッチプール',-14,0,8,4.0,.82,3.2,'#6fa5a9',{solid:true,climbable:true});
-        addBox('タッチプール水面',-14,.84,8,3.65,.04,2.85,'#8ac2c7');
-        addBox('海中トンネル天井',0,3.5,14,8,.22,1.0,'#63a1ad',{material:glass});
-        addBox('トンネル左ガラス',-4,0,14,.18,3.5,8,'#63a1ad',{solid:true,material:glass});
-        addBox('トンネル右ガラス',4,0,14,.18,3.5,8,'#63a1ad',{solid:true,material:glass});
-        addBox('チケットカウンター',0,0,-16,5,.95,1.2,'#7b8e88',{solid:true});
-        addBox('展示案内パネル',0,1.2,-18.7,4.4,1.5,.12,'#47727c');
-        for(const x of [-17,17]) { addPlant(x,-15,.85,'#607f84','#4f9b9a'); addBox('来館者ベンチ',x*.78,0,0,2.2,.48,.6,'#527b84',{solid:true}); }
-        addLadder('水槽メンテナンス階段',17,-15,2.5,14.7,-15,'z');
+        // A spacious visitor promenade faces the glass from outside.
+        addBox('水槽前の観覧通路',11.0,-.025,-29,7.0,.12,22,'#a2b2ac',{platform:true});
+        addBox('大水槽案内台',13.6,0,-29,1.2,1.05,2.1,'#587b83',{solid:true});
+        addBox('大水槽案内モニター',13.0,1.25,-29, .12,1.25,1.6,'#213e47');
+        addBench('水槽前ベンチ',11.2,0,-20,'#527b84');
+        addBench('水槽前ベンチ',11.2,0,-38,'#527b84');
+        addBox('タッチプール台',-14,0,-26,4.0,.82,4.0,'#6fa5a9',{solid:true,climbable:true});
+        addBox('タッチプール水面',-14,.84,-26,3.65,.04,3.65,'#8ac2c7',{material:{transparent:true,opacity:.68,roughness:.2}});
+        addSphere('タッチプールの岩',-14,.98,-26,.5,.24,.5,'#6c9692');
+        // A walk-through acrylic tunnel is separate from the tank; it has a clear floor and openings.
+        addBox('海中トンネル床',0,-.02,-25,7,.12,13,'#7b9698',{platform:true});
+        addBox('海中トンネル天井',0,3.5,-25,7,.22,13,'#63a1ad',{material:glass});
+        addBox('トンネル左ガラス',-3.5,0,-25,.18,3.5,13,'#63a1ad',{solid:true,material:glass});
+        addBox('トンネル右ガラス',3.5,0,-25,.18,3.5,13,'#63a1ad',{solid:true,material:glass});
+        for(const z of [-30,-25,-20]) for(const x of [-2.3,2.3]) addSphere('トンネル内魚影',x,2.6,z,.22,.12,.16,'#9bc5c4');
+        addBox('チケットカウンター',0,0,-9,5,.95,1.2,'#7b8e88',{solid:true});
+        addBox('展示案内パネル',0,1.2,-11.7,4.4,1.5,.12,'#47727c');
+        for(const x of [-17,17]) {
+          addPlant(x,-11,.85,'#607f84','#4f9b9a');
+          addBench('来館者ベンチ',x,0,'#527b84');
+        }
+        addVendingMachine('水族館 自動販売機',-18,-35,'#4b7b89');
+        addShopSign('深海展示 看板',-10,3.8,-39,'深海展示','left','#315c6a');
+        addLadder('水族館設備階段',18,-4,2.5,15.7,-4,'z');
       }
       addStageExtensions(currentMapId,cfg);
     }
