@@ -1,0 +1,39 @@
+name: Publish Chameleon Hide package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".publish/chameleon-hide-v1.8.2.zip"
+      - ".github/workflows/publish-chameleon.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Expand game package into repository root
+        shell: bash
+        run: |
+          rm -rf /tmp/chameleon-package public
+          mkdir -p /tmp/chameleon-package
+          unzip -q .publish/chameleon-hide-v1.8.2.zip -d /tmp/chameleon-package
+          test -f /tmp/chameleon-package/chameleon-hide/server.js
+          cp -a /tmp/chameleon-package/chameleon-hide/. .
+          rm -rf .publish
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish Chameleon Hide v1.8.2"
+          git push
