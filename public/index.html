@@ -919,6 +919,116 @@
       addSecondFloorWing('西側上階',-33,mapId,cfg);
       addSecondFloorWing('東側上階',33,mapId,cfg);
     }
+    function addStreetLamp(name,x,z) {
+      addCylinder(name+' 支柱',x,.02,z,.09,.11,4.8,'#4a5250',12);
+      addBox(name+' アーム',x+.48,4.55,z,.92,.08,.09,'#505956');
+      addBox(name+' 灯具',x+.88,4.48,z,.52,.18,.34,'#4b5451');
+      addBox(name+' 発光面',x+.88,4.37,z,.40,.035,.24,'#e5dcae',{material:{emissive:'#d6c789',emissiveIntensity:.42}});
+      addBox(name+' 根元',x,.06,z,.46,.12,.46,'#555d59');
+    }
+    function addVendingMachine(name,x,z,body='#526d70') {
+      addBox(name+' 本体',x,0,z,.98,2.05,.78,body,{solid:true});
+      addBox(name+' 商品窓',x,.68,z-.405,.78,1.02,.035,'#b9d0cb',{material:{transparent:true,opacity:.68,roughness:.24}});
+      for(let row=0;row<3;row++) for(let col=0;col<3;col++) {
+        addBox(name+' 商品',x-.27+col*.27,.42+row*.28,z-.435,.18,.18,.035,['#c96e54','#d3b56e','#6b9ba2','#a0ac82'][(row+col)%4]);
+      }
+      addBox(name+' 取出口',x,.18,z-.42,.42,.18,.06,'#202d30');
+      addBox(name+' 操作部',x+.35,.78,z-.43,.14,.54,.04,'#d4d7cc');
+      for(let i=0;i<3;i++) addSphere(name+' ボタン',x+.35,.92-i*.13,z-.47,.035,.035,.025,'#e5d8a4');
+      addBox(name+' 上部看板',x,1.83,z-.425,.82,.2,.03,'#e3d7ae');
+    }
+    function addTrashBags(name,x,z,scale=1) {
+      for(const [dx,dz,sx,sy,sz] of [[-.32,0,.42,.34,.38],[.18,-.15,.38,.32,.34],[.02,.28,.34,.29,.32]]) {
+        const bag=addSphere(name,x+dx*scale,sy*scale,z+dz*scale,sx*scale,sy*scale,sz*scale,'#202527');
+        bag.material.roughness=.62;
+        addSphere(name+' 結び目',x+dx*scale,sy*2.05*scale,z+dz*scale,.09*scale,.11*scale,.09*scale,'#171c1d');
+      }
+    }
+    function addBicycle(name,x,z,paint='#416f78') {
+      for(const dx of [-.63,.63]) {
+        const wheel=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,8,24),mat('#333c3c',.7));
+        wheel.position.set(x+dx,.38,z); wheel.rotation.y=Math.PI/2; wheel.castShadow=true;
+        scene.add(wheel); worldMeshes.push(wheel);
+        addCylinder(name+' ハブ',x+dx,.38,z,.06,.06,.1,'#a8aaa1',8);
+      }
+      addCylinder(name+' フレーム',x-.18,.42,z,.035,.035,.98,paint,8);
+      addCylinder(name+' フレーム',x+.25,.42,z,.035,.035,.88,paint,8);
+      addCylinder(name+' ハンドル',x+.61,.88,z,.03,.03,.48,'#3d4848',8);
+      addCylinder(name+' シート支柱',x-.42,.74,z,.025,.025,.48,'#505858',8);
+      addBox(name+' サドル',x-.42,.98,z,.38,.08,.2,'#242829');
+      addBox(name+' カゴ',x+.72,.82,z,.45,.36,.34,'#7a8985');
+    }
+    function addManhole(name,x,z) {
+      addCylinder(name,x,-.015,z,.82,.82,.035,'#394342',28);
+      addCylinder(name+' 内側',x,.012,z,.55,.55,.012,'#59615e',24);
+      for(let i=0;i<8;i++) {
+        const a=i*Math.PI/4;
+        addBox(name+' 溝',x+Math.cos(a)*.37,.022,z+Math.sin(a)*.37,.12,.012,.018,'#242c2b');
+      }
+    }
+    function addTrafficCone(name,x,z) {
+      addBox(name+' 台座',x,.02,z,.42,.08,.42,'#d9d2b8');
+      const cone=new THREE.Mesh(new THREE.ConeGeometry(.18,.62,12),mat('#e47737',.72));
+      cone.position.set(x,.42,z); cone.castShadow=true; scene.add(cone); worldMeshes.push(cone);
+      addCylinder(name+' 白帯',x,.43,z,.115,.145,.12,'#f1e9d4',12);
+    }
+    function addUtilityPole(name,x,z) {
+      addCylinder(name+' 電柱',x,0,z,.18,.22,8.4,'#6e6b5e',12);
+      addBox(name+' 腕木',x,7.7,z,2.0,.15,.18,'#5e5c52');
+      for(const dx of [-.72,0,.72]) addCylinder(name+' 碍子',x+dx,7.85,z,.1,.1,.22,'#343e3d',10);
+    }
+    function addCable(name,from,to,color='#2e3534') {
+      const curve=new THREE.CatmullRomCurve3([
+        new THREE.Vector3(from[0],from[1],from[2]),
+        new THREE.Vector3((from[0]+to[0])/2,(from[1]+to[1])/2-.8,(from[2]+to[2])/2),
+        new THREE.Vector3(to[0],to[1],to[2])
+      ]);
+      const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.025,6,false),mat(color,.68));
+      mesh.name=name; scene.add(mesh); worldMeshes.push(mesh);
+    }
+    function addShopSign(name,x,y,z,text,face='right',bg='#a94d37',fg='#f4e8ca') {
+      const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=192;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle=bg; ctx.fillRect(0,0,512,192);
+      ctx.strokeStyle='#e6d1a4'; ctx.lineWidth=12; ctx.strokeRect(8,8,496,176);
+      ctx.fillStyle=fg; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font='bold 86px sans-serif'; ctx.fillText(text,256,100);
+      const tex=new THREE.CanvasTexture(canvas); tex.colorSpace=THREE.SRGBColorSpace;
+      const board=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.2),new THREE.MeshStandardMaterial({map:tex,roughness:.75}));
+      board.position.set(x,y,z); board.rotation.y=face==='right'?Math.PI/2:-Math.PI/2;
+      board.castShadow=true; board.name=name; scene.add(board); worldMeshes.push(board);
+      addBox(name+' 看板枠',x,y,z,.10,1.35,3.35,'#5c5146');
+      return board;
+    }
+    function addShopRoom(name,side,z,cfg,kind='shop') {
+      const cx=side*34, frontX=side*27.8, backX=side*40.3;
+      addBox(name+' 床',cx,-.035,z,12.5,.10,12.5,cfg.floor[1],{platform:true});
+      addBox(name+' 奥壁',backX,0,z,.34,6.2,12.5,cfg.wall,{solid:true});
+      addBox(name+' 北壁',cx,0,z-6.1,12.5,6.2,.34,cfg.wall,{solid:true});
+      addBox(name+' 南壁',cx,0,z+6.1,12.5,6.2,.34,cfg.wall,{solid:true});
+      addBox(name+' 正面壁 左',frontX,0,z-5.0,.34,6.2,2.5,cfg.wall,{solid:true});
+      addBox(name+' 正面壁 右',frontX,0,z+5.0,.34,6.2,2.5,cfg.wall,{solid:true});
+      addBox(name+' 正面梁',frontX,5.65,z,.34,1.1,7.5,cfg.wall,{solid:true});
+      addBox(name+' 庇',side*28.8,4.4,z,2.4,.22,11.0,cfg.trim);
+      addShopSign(name+' 看板',side*27.5,5.15,z,kind==='cafe'?'喫茶':kind==='produce'?'青果':kind==='book'?'書店':'商店',side>0?'left':'right',kind==='cafe'?'#6b5544':kind==='book'?'#4f6472':'#a9573f');
+      if(kind==='cafe') {
+        addCafeTable(name+' 店内席',side*34,z-1.8,'#8d7253');
+        addCafeTable(name+' 店内席',side*37,z+2.0,'#8d7253');
+        addBox(name+' カウンター',side*30.4,0,z,1.1,.95,5.2,'#795943',{solid:true});
+      } else if(kind==='produce') {
+        for(const dx of [0,2.1]) for(const dz of [-3.3,0,3.3]) {
+          addBox(name+' 商品箱',side*(31+dx),0,z+dz,1.65,.62,1.8,'#93724f',{solid:true,platform:true});
+          for(let i=0;i<5;i++) addSphere(name+' 野菜',side*(30.5+dx+i*.18),.72,z+dz,.16,.18,.16,['#79975c','#c88a56','#b55b4d'][i%3]);
+        }
+      } else if(kind==='book') {
+        addShelfUnit(name+' 本棚',side*36,z-2.8,3.02,'#70513e',['#9e6554','#728c7e','#c4a064','#6d80a5']);
+        addShelfUnit(name+' 本棚',side*36,z+2.8,3.02,'#70513e',['#9e6554','#728c7e','#c4a064','#6d80a5']);
+      } else {
+        for(const dz of [-3.3,0,3.3]) addBox(name+' 商品棚',side*36,0,z+dz,1.0,1.8,2.25,['#887b64','#9a886b','#718779'][Math.abs(dz)%3],{solid:true,climbable:true});
+      }
+      addBox(name+' レジ台',side*29.7,0,z+4.0,1.0,.95,1.35,'#7b6650',{solid:true});
+      addBox(name+' 店内照明',side*34,5.9,z,4.8,.08,.08,'#efe4c0',{material:{emissive:'#d4c08a',emissiveIntensity:.14}});
+    }
     function addStageExtensions(mapId,cfg) {
       // A continuous outer circulation ring expands every venue beyond the original 40x40 core.
       for(const x of [-18,-9,0,9,18]) {
@@ -930,7 +1040,17 @@
         addBox('外周フロア誘導ライン',36.35,.006,z,.08,.018,3.4,cfg.trim);
       }
 
-      if(mapId==='school') {
+      if(mapId==='alley') {
+        for(const side of [-1,1]) for(const z of [-42,42]) {
+          addBox('商店街 外周ブロック',side*35,0,z,10,5.6,6,'#7f8882',{solid:true});
+          addBox('外周ショーウィンドウ',side*29.85,2.0,z,.06,1.7,3.4,'#9ebfc2',{material:{transparent:true,opacity:.48,roughness:.22}});
+        }
+        addBox('路地裏倉庫',0,0,-43,12,3.4,5.2,'#747a73',{solid:true});
+        addBox('倉庫シャッター',0,1.35,-40.35,8,2.5,.08,'#58615d');
+        for(const x of [-3.5,-2.2,-.9,.9,2.2,3.5]) addBox('シャッター縦リブ',x,1.35,-40.29,.05,2.25,.03,'#92968c');
+        addTrashBags('倉庫横のゴミ',-7,-40,1.2);
+        addCrateStack('倉庫の荷物',8,-39,6,['#92734e','#a58c64','#6d7d73']);
+      } else       if(mapId==='school') {
         for(const x of [-17,-10,-3,4,11,18]) addShelfUnit('図書室 本棚',x,-24.65,'#765842',['#a85f4e','#6e8d78','#d1b36b','#667fa0']);
         for(const x of [-18,-9,0,9,18]) {
           addBench('体育館 ベンチ',x,24.9,'#8b7358');
@@ -1104,7 +1224,47 @@
       scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=42; scene.fog.far=154;
       makeFloor(cfg.floor[0],cfg.floor[1],2); addPerimeter(cfg.wall,cfg.trim);
 
-      if(currentMapId==='school') {
+      if(currentMapId==='alley') {
+        addBox('左歩道',-18.3,-.025,0,9.0,.12,88,'#9b9a8e',{platform:true});
+        addBox('右歩道',18.3,-.025,0,9.0,.12,88,'#9b9a8e',{platform:true});
+        for(const z of [-36,-18,0,18,36]) {
+          addBox('横断歩道 白線 左',-4.5,.005,z,2.6,.018,5.4,'#d7d4c7');
+          addBox('横断歩道 白線 中',0,.005,z,2.6,.018,5.4,'#d7d4c7');
+          addBox('横断歩道 白線 右',4.5,.005,z,2.6,.018,5.4,'#d7d4c7');
+        }
+        for(const z of [-40,-30,-20,-10,0,10,20,30,40]) addBox('道路中央の継ぎ目',0,.006,z,24,.012,.035,'#515852');
+        for(const side of [-1,1]) {
+          addShopRoom((side<0?'左':'右')+'青果店',side,-31,cfg,'produce');
+          addShopRoom((side<0?'左':'右')+'喫茶店',side,-10,cfg,'cafe');
+          addShopRoom((side<0?'左':'右')+'本屋',side,11,cfg,'book');
+          addShopRoom((side<0?'左':'右')+'雑貨屋',side,32,cfg,'shop');
+          for(const z of [-36,-18,0,18,36]) {
+            addOutdoorAC('商店街 室外機',side*27.2,z,'x');
+            addBox('店先の木箱',side*21.3,0,z+3.8,1.1,.72,1.0,'#8e704e',{solid:true,platform:true,climbable:true});
+            addCrateStack('配達用コンテナ',side*22.4,z-3.8,4,['#a44d3e','#557b7a','#9d875e']);
+          }
+        }
+        for(const z of [-34,-17,0,17,34]) {
+          addStreetLamp('街灯',-13.2,z);
+          addStreetLamp('街灯',13.2,z+5);
+          addManhole('マンホール',0,z+7);
+        }
+        addVendingMachine('自動販売機 青',-17.0,-7,'#456f80');
+        addVendingMachine('自動販売機 赤',17.0,13,'#9d5145');
+        addVendingMachine('自動販売機 白',-17.0,30,'#9ba5a0');
+        addBicycle('駐輪自転車',-17.3,2,'#3d7179');
+        addBicycle('駐輪自転車',17.4,-27,'#677a50');
+        addTrashBags('ゴミ袋',-20.5,-14,1.1);
+        addTrashBags('ゴミ袋',20.5,25,.95);
+        for(const x of [-21,21]) for(const z of [-38,38]) addTrafficCone('カラーコーン',x,z);
+        addUtilityPole('電柱',-22,-22); addUtilityPole('電柱',22,22);
+        addCable('電線',[-22,7.9,-22],[22,7.9,22]);
+        addCable('電線',[-22,7.5,22],[22,7.5,-22]);
+        addBox('裏通りの小広場',0,-.02,44,28,.08,6,'#85877d',{platform:true});
+        addPlant(-10,43,1.1,'#9d765c','#527c50'); addPlant(10,43,1.1,'#9d765c','#527c50');
+        addBench('路地裏ベンチ',0,42,'#665344');
+        addShopSign('商店街の案内看板',0,5.3,-44,'商店街','left','#445b59');
+      } else if(currentMapId==='school') {
         // Two classrooms flank a central hallway. Desks face the teaching wall, not scattered randomly.
         for(const x of [-4.2,4.2]) { addWall('廊下と教室の仕切り',x,-13, .18,4.2,13,cfg.trim); addWall('廊下と教室の仕切り',x,8,.18,4.2,21,cfg.trim); }
         // Classroom A: blackboard, teacher's desk and three aligned rows of student desks.
