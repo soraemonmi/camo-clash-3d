@@ -1193,6 +1193,25 @@
         addClock('体育館 時計',0,4.1,27.45,'#667772');
         addBox('体育館 用具庫',-20.8,0,24.5,1.3,2.1,2.8,'#6d776f',{solid:true});
         addBox('体育館 掃除用具',20.8,0,24.5,.55,1.45,.65,'#8e9a89',{solid:true});
+        // Extra school wing: science prep, art storage, library reading tables and corridor details.
+        for(const z of [-18,-9,0,9,18]) {
+          addBox('理科室 実験台',-30,0,z,3.2,.92,1.45,'#8d9990',{solid:true,platform:true});
+          addBox('理科室 流し台',-30,.95,z-.48,1.15,.12,.48,'#9bb4b5');
+          addBox('理科室 試薬棚',-34,0,z,1.0,1.9,1.2,'#758b88',{solid:true});
+          addBox('美術室 作品棚',30,0,z,1.1,1.9,2.6,'#8b765e',{solid:true});
+          addBox('美術室 イーゼル',27.2,0,z,1.0,1.55,.72,'#9b805f',{solid:true});
+          addBox('美術室 キャンバス',27.2,1.05,z-.39,.78,.92,.08,'#e1d8c4');
+        }
+        for(const x of [-34,-27,27,34]) {
+          addBench('校舎 廊下ベンチ',x,27.2,'#8a755e');
+          addPlant(x,30.1,.78,'#8c765e','#5f805b');
+          addBox('校舎 案内掲示板',x,1.55,32.8,2.2,1.55,.12,'#826d53');
+          addBox('校舎 掲示ポスター',x,1.58,32.71,1.72,1.1,.035,'#d2c9ad');
+        }
+        for(const z of [-24,-12,0,12,24]) {
+          addBox('校舎 天井梁',0,4.25,z,74,.18,.28,'#87928d');
+          addBox('校舎 天井照明',0,4.12,z,3.8,.10,.72,'#e6e4d5',{material:{emissive:'#c7c6a9',emissiveIntensity:.24}});
+        }
       } else if(mapId==='home') {
         addVehicle('ガレージの車',-23.35,-23.5);
         addShelfUnit('ガレージ 工具棚',23.4,-24.55,'#75634d',['#9e8a62','#7b8c86','#a56b50','#657b8e']);
