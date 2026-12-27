@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: chameleon-hide-online
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true

@@ -1,173 +1,2312 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#17251d">
-  <title>CAMO CLASH — Paint & Hide</title>
-  <link rel="stylesheet" href="/styles.css?v=1.9.0">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101719" />
+  <title>カメレオン・ハイド - オンライン3Dかくれんぼ</title>
+  <style>
+    :root {
+      --bg: #11191a;
+      --panel: rgba(17, 26, 27, .92);
+      --panel2: rgba(28, 42, 41, .94);
+      --line: rgba(223, 237, 219, .16);
+      --text: #f2f4e9;
+      --muted: #a9b7a9;
+      --accent: #b4e36f;
+      --accent2: #e7c66b;
+      --danger: #ee8c78;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Noto Sans JP", sans-serif; }
+    button, input { font: inherit; }
+    button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button { border: 0; cursor: pointer; color: var(--text); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #game { position: fixed; inset: 0; display: none; background: #b8b4a7; }
+    #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .glass { background: var(--panel); border: 1px solid var(--line); box-shadow: 0 12px 36px rgba(0,0,0,.22); backdrop-filter: blur(12px); }
+    #menu { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: radial-gradient(ellipse at 50% 10%, #314638 0, #1b2929 45%, #101719 100%); }
+    .menu-wrap { width: min(100%, 920px); display: grid; grid-template-columns: 1.05fr .95fr; gap: 14px; }
+    .hero, .menu-card { border: 1px solid var(--line); border-radius: 22px; background: rgba(10, 17, 18, .68); padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+    .hero { min-height: 510px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; position: relative; }
+    .hero:after { content: ""; position: absolute; width: 330px; height: 330px; right: -110px; bottom: -85px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d6eb9c 0 5%, #89b85d 8% 19%, #486c47 40%, #293f34 70%); opacity: .35; filter: blur(1px); }
+    .eyebrow { font-size: 11px; letter-spacing: .22em; color: var(--accent); font-weight: 800; text-transform: uppercase; }
+    h1 { font-size: clamp(36px, 5.6vw, 58px); line-height: 1.08; margin: 14px 0 12px; letter-spacing: -.05em; }
+    .hero p { color: var(--muted); line-height: 1.8; max-width: 480px; margin: 0; }
+    .feature-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; position: relative; z-index: 1; }
+    .pill { border: 1px solid var(--line); border-radius: 999px; padding: 7px 11px; color: #dce7d4; font-size: 12px; background: rgba(255,255,255,.04); }
+    .hero-foot { color: #819287; font-size: 11px; position: relative; z-index: 1; margin-top: 32px; }
+    .menu-column { display: flex; flex-direction: column; gap: 14px; }
+    .menu-card { padding: 20px; }
+    .card-title { margin: 0 0 14px; font-size: 16px; letter-spacing: .02em; }
+    .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select { width: 100%; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); padding: 11px 12px; outline: none; }
+    .field select option { background: #1b2929; color: var(--text); }
+    .appearance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .appearance-grid .field { margin-bottom: 10px; }
+    .appearance-note { color: var(--muted); font-size: 10px; margin: -3px 0 12px; }
+    .field input:focus { border-color: rgba(180,227,111,.65); box-shadow: 0 0 0 3px rgba(180,227,111,.1); }
+    .button-row { display: flex; gap: 8px; }
+    .btn { border-radius: 11px; padding: 11px 14px; font-weight: 750; font-size: 13px; background: #344540; border: 1px solid rgba(255,255,255,.08); transition: transform .12s, filter .12s; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { color: #142018; background: var(--accent); }
+    .btn.secondary { background: rgba(255,255,255,.08); }
+    .btn.warn { color: #231b0d; background: var(--accent2); }
+    .btn.full { width: 100%; }
+    .seg { display: flex; gap: 6px; margin: 0 0 12px; }
+    .seg button { flex: 1; border-radius: 10px; padding: 9px; background: rgba(255,255,255,.06); color: var(--muted); border: 1px solid transparent; font-size: 12px; }
+    .seg button.active { background: rgba(180,227,111,.15); border-color: rgba(180,227,111,.42); color: var(--accent); }
+    .room-list { display: flex; flex-direction: column; gap: 7px; max-height: 155px; overflow-y: auto; }
+    .room-item { display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 10px; padding: 9px; background: rgba(255,255,255,.035); }
+    .room-item .room-code { font-weight: 850; letter-spacing: .12em; }
+    .room-item .room-info { color: var(--muted); font-size: 11px; flex: 1; }
+    .room-item button { border-radius: 8px; background: rgba(180,227,111,.18); color: var(--accent); padding: 7px 10px; font-weight: 750; font-size: 11px; }
+    .empty { color: #87968d; font-size: 12px; text-align: center; padding: 14px; }
+    #menuError { color: #ffad9b; font-size: 12px; min-height: 17px; margin-top: 8px; }
+    #topHud { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 14px; z-index: 5; min-width: 240px; justify-content: center; }
+    #phaseLabel { font-weight: 850; font-size: 13px; }
+    #timer { font-weight: 900; font-variant-numeric: tabular-nums; font-size: 17px; color: var(--accent2); }
+    #teamTag { border-radius: 999px; padding: 4px 8px; font-weight: 800; font-size: 10px; background: rgba(180,227,111,.17); color: var(--accent); }
+    #roomTag { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; z-index: 5; padding: 8px 11px; border-radius: 11px; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    #copyRoomBtn { border-radius: 7px; padding: 5px 7px; color: var(--text); background: rgba(255,255,255,.09); border: 1px solid var(--line); font-size: 10px; min-height: 28px; }
+    #networkStatus { font-size: 9px; color: var(--accent); white-space: nowrap; }
+    .panel-hidden { display: none !important; }
+    #roomTag strong { color: var(--text); letter-spacing: .14em; }
+    #topActions { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); z-index: 8; display: flex; gap: 7px; }
+    #panelsBtn { font-size: 20px; }
+    #quickPanels { display: none; position: absolute; top: 58px; right: 12px; z-index: 9; padding: 8px; border-radius: 12px; width: 164px; }
+    #quickPanels.show { display: grid; gap: 7px; }
+    #quickPanels button { text-align: left; border-radius: 8px; padding: 10px; background: rgba(255,255,255,.08); font-size: 12px; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); font-size: 15px; }
+    #sidePanel { position: absolute; top: 65px; right: 12px; z-index: 5; width: 190px; padding: 12px; border-radius: 14px; max-height: min(47vh, 360px); overflow: auto; }
+    #sidePanel h3 { font-size: 11px; margin: 0 0 9px; color: var(--muted); }
+    .player-row { display: flex; align-items: center; gap: 6px; padding: 6px 2px; border-top: 1px solid rgba(255,255,255,.06); font-size: 11px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #a9b6b0; flex: none; }
+    .player-row.me .dot { background: var(--accent); }
+    .player-row .player-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .player-row .role { color: #a7b9a9; font-size: 9px; }
+    .player-row.found { opacity: .45; text-decoration: line-through; }
+    #bottomPanel { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 6; width: min(620px, calc(100% - 24px)); border-radius: 16px; padding: 10px; }
+    #toolsRow { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .tool-btn { border-radius: 10px; padding: 8px 11px; font-size: 11px; font-weight: 800; border: 1px solid var(--line); background: rgba(255,255,255,.06); }
+    .tool-btn.active { color: #162018; background: var(--accent); border-color: var(--accent); }
+    #paintOptions { display: none; align-items: center; flex-wrap: wrap; gap: 9px; justify-content: center; border-top: 1px solid var(--line); padding-top: 9px; margin-top: 9px; }
+    #paintOptions.show { display: flex; }
+    #paintOptions label { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    #paintColor { width: 36px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    #brushSize { width: 96px; accent-color: var(--accent); }
+    #brushSizeValue { min-width: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
+    #paintSwatches { display: flex; align-items: center; gap: 4px; }
+    .swatch { flex: 0 0 auto; width: 27px; height: 27px; border-radius: 50%; background: var(--swatch); border: 2px solid rgba(255,255,255,.55); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    .swatch.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .paint-action { min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.08); padding: 6px 9px; color: var(--text); font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .paint-action.active { color: #152016; background: var(--accent); border-color: var(--accent); }
+    #paintHelp { color: var(--muted); font-size: 9px; white-space: nowrap; }
+    #poseButtons { display: flex; gap: 5px; }
+    .pose-btn { border-radius: 8px; padding: 7px 9px; font-size: 10px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+    .pose-btn.active { color: var(--accent); border-color: rgba(180,227,111,.4); }
+    #hostActions { display: flex; gap: 7px; justify-content: center; margin-top: 8px; }
+    #hostActions .btn { padding: 8px 12px; font-size: 11px; }
+    #hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 127px; z-index: 4; background: rgba(10,15,16,.62); color: #e8eee3; font-size: 11px; padding: 7px 11px; border-radius: 9px; white-space: nowrap; pointer-events: none; }
+    #crosshair { display: none; position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%,-50%); width: 18px; height: 18px; pointer-events: none; }
+    #crosshair:before, #crosshair:after { content: ""; position: absolute; background: rgba(255,255,255,.9); box-shadow: 0 1px 3px #000; }
+    #crosshair:before { width: 2px; height: 18px; left: 8px; }
+    #crosshair:after { width: 18px; height: 2px; top: 8px; }
+    #chatBox { position: absolute; bottom: 135px; left: 12px; width: min(290px, calc(100vw - 24px)); z-index: 7; pointer-events: none; }
+    #chatMessages { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-height: 125px; overflow: hidden; }
+    .chat-line { background: rgba(11,17,18,.62); border-radius: 7px; padding: 5px 8px; font-size: 10px; color: #e4eadd; max-width: 100%; overflow-wrap: anywhere; }
+    .chat-line strong { color: var(--accent); margin-right: 5px; }
+    #chatForm { display: flex; gap: 5px; margin-top: 6px; pointer-events: auto; }
+    #chatInput { min-width: 0; flex: 1; border: 1px solid var(--line); color: var(--text); background: rgba(10,17,18,.82); border-radius: 8px; padding: 7px 9px; font-size: 11px; outline: none; }
+    #chatForm button { border-radius: 8px; background: var(--accent); color: #152018; padding: 0 10px; font-size: 10px; font-weight: 900; }
+    #mobileControls { display: none; position: absolute; left: 14px; bottom: 120px; z-index: 4; pointer-events: none; }
+    #stickBase { width: 116px; height: 116px; border: 1px solid rgba(255,255,255,.25); background: rgba(12,20,18,.2); border-radius: 50%; position: relative; pointer-events: auto; touch-action: none; }
+    #stickKnob { position: absolute; width: 44px; height: 44px; left: 35px; top: 35px; border-radius: 50%; background: rgba(222,240,207,.65); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 3px 12px rgba(0,0,0,.2); }
+    #mobileActions { position: absolute; right: 14px; bottom: 125px; display: none; grid-template-columns: repeat(2, 56px); gap: 7px; z-index: 4; }
+    #mobileActions button.active { background: var(--accent); color: #142018; border-color: var(--accent); }
+    #mobileActions button { pointer-events: auto; border-radius: 50%; width: 56px; height: 56px; font-size: 10px; font-weight: 850; background: rgba(14,24,21,.84); border: 1px solid rgba(255,255,255,.38); touch-action: none; user-select: none; }
+    #mobileActions button:disabled:not(#whistleBtn) { display: none; }
+    #crosshair.scan-pulse { animation: scanPulse .55s ease-out; }
+    @keyframes scanPulse { 0% { transform:translate(-50%,-50%) scale(.65); opacity:.5; } 45% { transform:translate(-50%,-50%) scale(1.8); opacity:1; } 100% { transform:translate(-50%,-50%) scale(1); opacity:.9; } }
+    #rotateHint { display: none; }
+    #rotateOverlay { display: none; position: absolute; inset: 0; z-index: 11; align-items: center; justify-content: center; padding: 24px; text-align: center; background: rgba(7,13,13,.94); backdrop-filter: blur(10px); }
+    #rotateCard { width: min(100%, 360px); padding: 24px 20px; border: 1px solid var(--line); border-radius: 20px; background: rgba(20,31,29,.97); box-shadow: 0 18px 60px rgba(0,0,0,.38); }
+    #rotateCard .rotate-symbol { font-size: 42px; line-height: 1; margin-bottom: 12px; }
+    #rotateCard h2 { margin: 0 0 9px; font-size: 20px; }
+    #rotateCard p { margin: 0 0 17px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    #rotateNowBtn { width: 100%; min-height: 46px; border-radius: 12px; padding: 11px 14px; color: #142018; background: var(--accent); font-weight: 850; }
+    .touch-ui #sidePanel, .touch-ui #chatBox { display: none; }
+    .touch-ui #mobileControls { display: block; }
+    .touch-ui #mobileActions { display: flex; }
+    .touch-ui #sidePanel.mobile-open { display: block; }
+    .touch-ui #chatBox.mobile-open { display: block; pointer-events: auto; }
+    #toast { position: absolute; left: 50%; top: 22%; transform: translate(-50%,-10px); opacity: 0; z-index: 12; background: rgba(15,24,22,.92); border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; font-size: 12px; pointer-events: none; transition: opacity .2s, transform .2s; max-width: min(90vw, 520px); text-align: center; }
+    #toast.show { opacity: 1; transform: translate(-50%,0); }
+    #endOverlay { display: none; position: absolute; inset: 0; z-index: 10; place-items: center; background: rgba(5,10,10,.42); padding: 18px; }
+    #endCard { width: min(390px, 100%); padding: 23px; border-radius: 18px; text-align: center; }
+    #endTitle { font-size: 28px; margin: 5px 0 8px; }
+    #endText { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+    #leaveConfirm { display: none; position: absolute; inset: 0; z-index: 15; place-items: center; background: rgba(0,0,0,.6); padding: 18px; }
+    #leaveCard { padding: 22px; border-radius: 16px; width: min(330px,100%); text-align: center; }
+    #leaveCard p { font-size: 13px; color: var(--muted); }
+    #connection { position: absolute; left: 12px; bottom: 12px; z-index: 4; font-size: 9px; color: rgba(255,255,255,.6); }
+    @media (max-width: 760px) {
+      .menu-wrap { grid-template-columns: 1fr; max-width: 520px; }
+      .hero { min-height: 255px; padding: 20px; }
+      h1 { font-size: 39px; }
+      .hero-foot { margin-top: 16px; }
+      #topHud { left: 8px; transform: none; top: max(8px, env(safe-area-inset-top)); width: calc(100% - 126px); min-width: 0; justify-content: flex-start; gap: 6px; padding: 7px 8px; }
+      #phaseLabel { font-size: 11px; }
+      #timer { font-size: 15px; }
+      #teamTag { font-size: 9px; padding: 4px 6px; }
+      #topActions { top: max(8px, env(safe-area-inset-top)); right: 8px; gap: 4px; }
+      #topActions .icon-btn { width: 34px; height: 36px; border-radius: 9px; }
+      #quickPanels { top: 52px; right: 8px; }
+      #roomTag { top: 54px; left: 8px; padding: 6px 8px; gap: 6px; }
+      #copyRoomBtn { min-height: 27px; padding: 4px 6px; }
+      #networkStatus { display: none; }
+      #sidePanel { top: 96px; right: 8px; width: min(190px, 48vw); padding: 10px; max-height: 34vh; }
+      #bottomPanel { bottom: max(7px, env(safe-area-inset-bottom)); width: calc(100% - 12px); padding: 7px; border-radius: 13px; }
+      #toolsRow { gap: 5px; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 1px; }
+      #toolsRow::-webkit-scrollbar { display: none; }
+      .tool-btn, .pose-btn { flex: 0 0 auto; min-height: 40px; padding: 8px 10px; font-size: 11px; white-space: nowrap; }
+      #poseButtons { flex: 0 0 auto; }
+      #paintOptions { gap: 8px; max-height: 28vh; overflow-x: auto; overflow-y: auto; padding-top: 7px; margin-top: 7px; justify-content: flex-start; }
+      #paintColor { width: 42px; height: 36px; }
+      #brushSize, #metalnessSlider, #roughnessSlider { width: 70px; }
+      .swatch { width: 30px; height: 30px; }
+      .paint-action { min-height: 40px; padding: 8px 10px; }
+      #paintHelp { flex: 0 0 100%; }
+      #hostActions { margin-top: 6px; }
+      #hostActions .btn { min-height: 38px; }
+      #hint { top: max(112px, calc(env(safe-area-inset-top) + 100px)); bottom: auto; font-size: 10px; max-width: calc(100% - 24px); white-space: normal; text-align: center; }
+      #chatBox { bottom: calc(250px + env(safe-area-inset-bottom)); left: 8px; width: calc(100% - 16px); max-width: 420px; padding: 7px; border-radius: 12px; background: rgba(10,15,16,.7); }
+      #chatMessages { max-height: 110px; }
+      #chatInput { min-height: 40px; font-size: 14px; }
+      #chatForm button { min-width: 56px; font-size: 12px; }
+      #mobileControls { display: block; bottom: 120px; left: 10px; }
+      #stickBase { width: 112px; height: 112px; }
+      #stickKnob { width: 46px; height: 46px; left: 33px; top: 33px; }
+      #mobileActions { display: grid; bottom: 122px; right: 10px; grid-template-columns: repeat(2, 52px); }
+      #connection { display: none; }
+      #rotateHint { display: block; position: absolute; left: 50%; top: max(82px, calc(env(safe-area-inset-top) + 72px)); transform: translateX(-50%); z-index: 4; padding: 5px 9px; border-radius: 8px; color: rgba(255,255,255,.78); background: rgba(0,0,0,.28); font-size: 9px; white-space: nowrap; pointer-events: none; }
+    }
+    @media (max-width: 390px) {
+      #roomTag span { display: none; }
+      #topHud { width: calc(100% - 126px); }
+      #phaseLabel { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #hint { max-width: 70vw; }
+      .tool-btn, .pose-btn { padding: 7px 9px; }
+      #stickBase { width: 102px; height: 102px; }
+      #stickKnob { left: 28px; top: 28px; }
+      #mobileActions button { width: 52px; height: 52px; }
+    }
+    @media (orientation: portrait) and (max-width: 760px) {
+      #rotateHint { color: #f4e2a8; }
+      .touch-ui #rotateOverlay { display: flex; }
+    }
+    @media (orientation: landscape) and (max-width: 900px) {
+      #rotateHint { display: none; }
+      .touch-ui #rotateOverlay { display: none !important; }
+      #hint { top: max(72px, calc(env(safe-area-inset-top) + 66px)); bottom: auto; max-width: 62vw; }
+      #mobileControls { bottom: calc(76px + env(safe-area-inset-bottom)); left: max(10px, env(safe-area-inset-left)); }
+      #mobileActions { bottom: calc(80px + env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right)); grid-template-columns: repeat(3, 48px); }
+      #mobileActions button { width: 48px; height: 48px; }
+      #bottomPanel { max-width: 620px; bottom: max(6px, env(safe-area-inset-bottom)); }
+      #paintOptions { max-height: 34vh; }
+      #sidePanel { max-height: 40vh; }
+    }
+    @media (orientation: landscape) and (max-width: 900px) and (max-height: 430px) {
+      #topHud { padding: 5px 8px; gap: 6px; }
+      #topActions .icon-btn { width: 32px; height: 32px; }
+      #mobileControls { bottom: calc(68px + env(safe-area-inset-bottom)); }
+      #mobileActions { bottom: calc(70px + env(safe-area-inset-bottom)); }
+      #bottomPanel { padding: 5px; }
+      #toolsRow { gap: 4px; }
+      .tool-btn, .pose-btn { min-height: 32px; padding: 5px 7px; font-size: 9px; }
+    }
+
+    #spectatorControls { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; display:grid; gap:7px; }
+    #spectatorControls[hidden] { display:none; }
+    #spectatorControls label { color:var(--muted); font-size:10px; }
+    #spectateTargetSelect { width:100%; padding:8px; border-radius:8px; color:var(--text); background:#263735; border:1px solid var(--line); }
+    .settings-overlay { position:absolute; inset:0; z-index:30; display:none; place-items:center; padding:14px; background:rgba(0,0,0,.58); }
+    .settings-overlay.show { display:grid; }
+    .settings-card { width:min(100%,520px); max-height:min(88vh,720px); overflow:auto; padding:18px; border-radius:18px; }
+    .settings-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .settings-head h2 { font-size:16px; margin:0; }
+    .setting-row { display:grid; grid-template-columns:minmax(110px,1fr) minmax(100px,1.4fr) 48px; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.07); font-size:12px; }
+    .setting-row input[type=range] { width:100%; accent-color:var(--accent); }
+    .setting-row input[type=checkbox] { justify-self:start; width:20px; height:20px; accent-color:var(--accent); }
+    .setting-row select { width:100%; color:var(--text); background:#263735; border:1px solid var(--line); padding:8px; border-radius:8px; }
+    .setting-row output { color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; font-size:11px; }
+    .settings-card .button-row { margin-top:14px; }
+    .settings-card .button-row button { flex:1; }
+    .settings-note { color:var(--muted); font-size:10px; line-height:1.6; margin:12px 0 0; }
+    .room-item .room-actions { display:flex; gap:5px; }
+    .room-item .room-actions button.watch { background:rgba(231,198,107,.17); color:var(--accent2); }
+    #sidePanel select, #sidePanel button { min-height:34px; }
+    @media (max-width:560px) { .settings-card { padding:14px; } .setting-row { grid-template-columns:1fr 1.2fr 42px; gap:7px; } }
+  </style>
 </head>
 <body>
-  <main id="app">
-    <div id="world" aria-label="3Dゲームステージ"></div>
-
-    <section id="title-screen" class="screen">
-      <div class="title-card">
-        <div class="eyebrow">A PAINT & HIDE ADVENTURE</div>
-        <h1>CAMO <span>CLASH</span></h1>
-        <p class="lead">描いて、隠れて、見つからない。</p>
-        <p class="sub">顔のない丸い人形にペイント。広い二階建てステージを移動して、家具や段差に隠れよう。</p>
-        <label class="stage-picker"><span>ステージを選ぶ</span>
-          <select id="stage-select">
-            <option value="greenhouse">温室 — GREENHOUSE</option>
-            <option value="school">学校 — SCHOOL</option>
-            <option value="warehouse">倉庫 — WAREHOUSE</option>
-            <option value="museum">美術館 — MUSEUM</option>
-            <option value="park">公園 — PARK</option>
-          </select>
-        </label>
-        <label class="stage-picker mode-picker"><span>ゲームモード</span><select id="mode-select"><option value="basic">ベーシック — ソロ練習</option><option value="infection" disabled>増え鬼 — オンライン版で対応</option><option value="double" disabled>ダブル — オンライン版で対応</option><option value="reverse" disabled>逆算チキンレース — オンライン版で対応</option></select></label>
-        <button id="play-button" class="primary-button">ひとりで練習を始める <span>→</span></button>
-        <div class="title-meta">
-          <span>3D CAMOUFLAGE</span><i></i><span>SOLO PRACTICE</span><i></i><span>スマホ対応</span>
-        </div>
-      </div>
-      <div class="title-tip">スマホ：左スティック・右側スワイプ／PC：ドラッグで視点</div>
-    </section>
-
-    <section id="paint-screen" class="screen hidden">
-      <div class="paint-heading">
+  <div id="menu">
+    <div class="menu-wrap">
+      <section class="hero">
         <div>
-          <div class="eyebrow">BODY PAINT / DIRECT 3D</div>
-          <h2>キャラクター本体に描こう</h2>
-          <p>3Dの体を直接なぞってペイント。色とポーズを変えて仕上げよう。</p>
-        </div>
-        <div class="paint-time"><small>近くのオブジェクト</small><strong id="paint-clock">自由に描ける</strong></div>
-      </div>
-      <div class="paint-tools">
-        <div class="pose-row">
-          <span>ポーズ</span>
-          <button class="pose-button active" data-pose="chokkiritsu">ちょくりつ</button>
-          <button class="pose-button" data-pose="osuwari">おすわり</button>
-          <button class="pose-button" data-pose="dainoji">だいのじ</button>
-          <button class="pose-button" data-pose="kousan">こうさん</button>
-          <button class="pose-button" data-pose="saboten">さぼてん</button>
-          <button class="pose-button" data-pose="katamari">かたまり</button>
-          <button class="pose-button" data-pose="nekorobi">ねころび</button>
-          <label class="body-type-control">ボディタイプ <select id="body-type"><option value="normal">通常</option><option value="square">四角い人</option><option value="plump">ふくよかな人</option></select></label>
-          <label class="body-size-control">サイズ <select id="body-size"><option value="0.5">×0.5</option><option value="1" selected>×1.0</option><option value="1.4">×1.4</option><option value="1.7">×1.7</option></select></label>
-        </div>
-        <div class="tool-row">
-          <label class="color-control"><span>カラー</span><input id="paint-color" type="color" value="#7e9a58"></label>
-          <div class="swatches" id="swatches">
-            <button style="--swatch:#536b43" data-color="#536b43" aria-label="深緑"></button>
-            <button style="--swatch:#a4ad72" data-color="#a4ad72" aria-label="草色"></button>
-            <button style="--swatch:#8c6846" data-color="#8c6846" aria-label="木の色"></button>
-            <button style="--swatch:#d6c49b" data-color="#d6c49b" aria-label="砂色"></button>
-            <button style="--swatch:#627c88" data-color="#627c88" aria-label="青灰色"></button>
-            <button style="--swatch:#f0e6c8" data-color="#f0e6c8" aria-label="クリーム色"></button>
-            <button style="--swatch:#343a32" data-color="#343a32" aria-label="濃い色"></button>
-            <button style="--swatch:#d96e54" data-color="#d96e54" aria-label="赤茶"></button>
+          <div class="eyebrow">ONLINE 3D HIDE & SEEK</div>
+          <h1>カメレオン<br>ハイド</h1>
+          <p>白いからだに色を塗って、部屋の景色にとけこもう。見つける側は、制限時間内に全員を探し出せ！</p>
+          <div class="feature-pills">
+            <span class="pill">最大10人</span><span class="pill">リアルタイム通信</span><span class="pill">自由にペイント</span><span class="pill">3Dマップ</span><span class="pill">3体型・3サイズ</span><span class="pill">8ポーズ</span>
           </div>
         </div>
-        <div class="tool-row tool-row-bottom">
-          <label class="brush-control"><span>ペンの太さ</span><input id="brush-size" type="range" min="3" max="54" value="18"></label>
-          <button id="eyedropper-button" class="tool-button">3Dスポイト</button>
-          <button id="eraser-button" class="tool-button">消しゴム</button>
-          <button id="undo-button" class="tool-button">1つ戻す</button>
-          <button id="clear-button" class="tool-button">全消去</button>
+        <div class="hero-foot">ブラウザでプレイ · PC / スマートフォン対応</div>
+      </section>
+      <div class="menu-column">
+        <section class="menu-card">
+          <h2 class="card-title">プレイヤー設定</h2>
+          <div class="field"><label for="playerName">プレイヤー名</label><input id="playerName" maxlength="12" autocomplete="nickname" placeholder="名前を入力" value="プレイヤー" /></div>
+          <div class="appearance-grid">
+            <div class="field"><label for="bodyTypeSelect">体型</label><select id="bodyTypeSelect"><option value="standard">標準</option><option value="plump">Plump（ふっくら）</option><option value="cube">Cube（四角め）</option></select></div>
+            <div class="field"><label for="bodySizeSelect">サイズ</label><select id="bodySizeSelect"><option value="small">小さめ 0.7×</option><option value="normal" selected>標準 1.0×</option><option value="large">大きめ 1.4×</option></select></div>
+          </div>
+          <div class="appearance-note">体型とサイズはルーム内の全員に表示されます。</div>
+          <div class="field"><label for="mapSelect">ステージ</label>
+            <select id="mapSelect">
+              <option value="school">学校（教室・廊下）</option>
+              <option value="home">住宅（リビング・台所・寝室）</option>
+              <option value="mall">ショッピングモール</option>
+              <option value="sewer">地下水路</option>
+              <option value="museum">美術館</option>
+              <option value="warehouse">倉庫</option>
+              <option value="mansion">古い洋館（玄関・書斎・食堂）</option>
+              <option value="hotel">ホテル（ロビー・客室・レストラン）</option>
+              <option value="backrooms">迷路の研究施設（通路・オフィス）</option>
+              <option value="aquarium">海洋展示館（水槽・トンネル）</option>
+            </select>
+          </div>
+          <div class="appearance-note">ステージはルーム作成時に決まり、参加者全員に同期されます。</div>
+          <div class="seg" id="roomMode">
+            <button class="active" data-mode="private">招待制ルーム</button>
+            <button data-mode="public">公開ルーム</button>
+          </div>
+          <button id="createRoom" class="btn primary full">ルームを作成</button>
+          <div class="field" style="margin:13px 0 8px"><label for="joinCode">ルームコードで参加</label><input id="joinCode" maxlength="5" placeholder="例：A7K2P" style="text-transform:uppercase;letter-spacing:.16em" /></div>
+          <div class="button-row"><button id="joinRoom" class="btn secondary full">プレイヤーとして参加</button><button id="spectateJoin" class="btn secondary full">観戦する</button></div>
+          <div id="menuError"></div>
+        </section>
+        <section class="menu-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <h2 class="card-title" style="margin:0">公開ルーム</h2>
+            <button id="refreshRooms" class="btn secondary" style="padding:6px 9px;font-size:10px">更新</button>
+          </div>
+          <div id="roomList" class="room-list" style="margin-top:11px"><div class="empty">公開ルームを読み込み中…</div></div>
+        </section>
+        <section class="menu-card" style="padding:14px 18px">
+          <details>
+            <summary style="cursor:pointer;font-size:12px;font-weight:750">操作方法・ルール</summary>
+            <div style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:9px">
+              PC：WASD／矢印キーで移動、マウスドラッグで視点、ホイールでズーム、Spaceでジャンプ、Shiftでダッシュ、Eで登れる場所をよじ登ります。鬼は画面上の対象に照準を合わせてクリックすると短いスキャンを行います。<br>
+              スマホ：左スティックで移動、画面ドラッグで視点、ジャンプ／ダッシュ／登るボタンを使用。鬼は対象をタップまたはスキャンボタンで確認します。横向き表示を推奨。<br>
+              隠れる側は準備時間中にペイント・スポイト・ポーズ変更ができます。探索開始後も移動・ジャンプ・登る操作が可能です。鬼側は直接見えている対象を近距離でスキャンすると発見できます。<br>
+              ルール：準備25秒・探索120秒はこのWeb版独自の設定です。鬼が隠れ側全員を発見すると鬼側の勝ち、時間終了まで1人でも残れば隠れ側の勝ちです。壁の登り操作は、ステージ内のハシゴ・登れる構造物の近くで行えます。
+            </div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <main id="game">
+    <canvas id="scene"></canvas>
+    <div id="roomTag" class="glass"><span>ROOM </span><strong id="roomCodeView">-----</strong><button id="copyRoomBtn" type="button">コピー</button><span id="networkStatus" aria-label="接続状態">● 接続中</span></div>
+    <div id="topHud" class="glass">
+      <span id="teamTag">待機中</span><span id="phaseLabel">ロビー</span><span id="timer">--:--</span>
+    </div>
+    <div id="topActions">
+      <button id="panelsBtn" class="icon-btn" title="パネル">☰</button>
+      <button id="fullscreenBtn" class="icon-btn" title="全画面">⛶</button>
+      <button id="leaveBtn" class="icon-btn" title="退出">↩</button>
+    </div>
+    <div id="quickPanels" class="glass"><button id="playersToggleBtn">プレイヤー一覧を表示</button><button id="chatToggleBtn">チャットを表示</button><button id="settingsToggleBtn">操作・音量設定</button></div>
+    <aside id="sidePanel" class="glass"><h3>プレイヤー <span id="playerCount"></span></h3><div id="playerList"></div><div id="spectatorControls" hidden><label for="spectateTargetSelect">観戦カメラ</label><select id="spectateTargetSelect"></select><button id="becomeSpectatorBtn" class="btn secondary full" type="button">観戦モードに切替</button></div></aside>
+    <div id="crosshair"></div>
+    <div id="hint">WASD：移動 / ドラッグ：視点 / Space：壁ジャンプ登り / E：ハシゴ</div>
+    <div id="rotateHint">スマホは横画面推奨 · 全画面ボタンで横向き固定（対応端末）</div>
+    <div id="rotateOverlay" role="dialog" aria-modal="true" aria-labelledby="rotateTitle">
+      <div id="rotateCard">
+        <div class="rotate-symbol" aria-hidden="true">↻</div>
+        <h2 id="rotateTitle">横画面でプレイ</h2>
+        <p>端末を横向きにすると操作しやすくなります。対応ブラウザでは、全画面表示と横向き固定を試します。</p>
+        <button id="rotateNowBtn" type="button">全画面・横画面にする</button>
+      </div>
+    </div>
+    <div id="chatBox">
+      <div id="chatMessages"></div>
+      <form id="chatForm"><input id="chatInput" maxlength="120" placeholder="メッセージ…" autocomplete="off" /><button>送信</button></form>
+    </div>
+    <div id="mobileControls"><div id="stickBase"><div id="stickKnob"></div></div></div>
+    <div id="mobileActions">
+      <button id="jumpBtn" aria-label="ジャンプ">ジャンプ</button>
+      <button id="runBtn" aria-label="押している間ダッシュ">ダッシュ</button>
+      <button id="climbBtn" aria-label="ハシゴを登る">ハシゴ</button>
+      <button id="scanBtn" aria-label="スキャンパルス">スキャン</button>
+      <button id="whistleBtn" aria-label="口笛を鳴らす">口笛</button>
+    </div>
+    <section id="bottomPanel" class="glass">
+      <div id="toolsRow">
+        <button id="paintBtn" class="tool-btn">筆で塗る</button>
+        <button id="eyedropBtn" class="tool-btn">スポイト</button>
+        <button id="poseStand" class="pose-btn active">立つ</button>
+        <button id="poseCrouch" class="pose-btn">しゃがむ</button>
+        <button id="poseSit" class="pose-btn">座る</button>
+        <button id="poseLie" class="pose-btn">寝そべる</button>
+        <button id="poseT" class="pose-btn">Tポーズ</button>
+        <button id="poseCurl" class="pose-btn">丸まる</button>
+        <button id="poseBackbend" class="pose-btn">反る</button>
+        <button id="poseSlant" class="pose-btn">斜め</button>
+      </div>
+      <div id="paintOptions">
+        <label>色 <input id="paintColor" type="color" value="#8ca76e" /></label>
+        <div id="paintSwatches" aria-label="よく使う色">
+          <button class="swatch" data-color="#202020" title="黒" style="--swatch:#202020"></button>
+          <button class="swatch" data-color="#777777" title="灰色" style="--swatch:#777777"></button>
+          <button class="swatch" data-color="#a8794f" title="茶色" style="--swatch:#a8794f"></button>
+          <button class="swatch" data-color="#d8c39b" title="ベージュ" style="--swatch:#d8c39b"></button>
+          <button class="swatch" data-color="#bd4f43" title="赤" style="--swatch:#bd4f43"></button>
+          <button class="swatch" data-color="#e3c44f" title="黄色" style="--swatch:#e3c44f"></button>
+          <button class="swatch" data-color="#587d4f" title="緑" style="--swatch:#587d4f"></button>
+          <button class="swatch" data-color="#527b9f" title="青" style="--swatch:#527b9f"></button>
         </div>
-        <div class="paint-hint">画面中央の白いキャラクターを指・マウスで直接なぞってください。頭・胴体・手足に描けます。</div>
-        <button id="finish-paint" class="primary-button">この物へのペイントを終える</button>
+        <label>筆 <input id="brushSize" type="range" min="6" max="60" value="20" /><span id="brushSizeValue">20</span></label>
+        <label>金属感 <input id="metalnessSlider" type="range" min="0" max="100" value="0" /><span id="metalnessValue">0</span></label>
+        <label>粗さ <input id="roughnessSlider" type="range" min="0" max="100" value="88" /><span id="roughnessValue">88</span></label>
+        <button id="erasePaintBtn" class="paint-action" type="button">消しゴム</button>
+        <button id="undoPaintBtn" class="paint-action" type="button">↶ 1回戻す</button>
+        <span id="paintHelp">体をドラッグして塗る · 右ドラッグで回転</span>
+      </div>
+      <div id="hostActions"></div>
+    </section>
+    <div id="connection">接続状態：<span id="connectionText">接続中…</span></div>
+    <div id="toast"></div>
+    <div id="endOverlay"><div id="endCard" class="glass"><div class="eyebrow">ROUND FINISHED</div><h2 id="endTitle">ラウンド終了</h2><div id="endText"></div><button id="rematchBtn" class="btn primary full">もう一度遊ぶ</button><button id="backLobbyBtn" class="btn secondary full" style="margin-top:8px">ロビーに戻る</button></div></div>
+
+    <section id="settingsOverlay" class="settings-overlay" aria-hidden="true">
+      <div class="settings-card glass">
+        <div class="settings-head"><h2>操作・画質・音量設定</h2><button id="settingsCloseBtn" class="icon-btn" type="button" aria-label="閉じる">×</button></div>
+        <div class="setting-row"><label for="settingSensitivity">視点感度</label><input id="settingSensitivity" type="range" min="50" max="180" value="100"><output id="settingSensitivityValue">100%</output></div>
+        <div class="setting-row"><label for="settingInvertY">上下視点を反転</label><input id="settingInvertY" type="checkbox"></div>
+        <div class="setting-row"><label for="settingStickSize">スティックの大きさ</label><input id="settingStickSize" type="range" min="80" max="140" value="100"><output id="settingStickSizeValue">100%</output></div>
+        <div class="setting-row"><label for="settingButtonSize">操作ボタンの大きさ</label><input id="settingButtonSize" type="range" min="80" max="140" value="100"><output id="settingButtonSizeValue">100%</output></div>
+        <div class="setting-row"><label for="settingQuality">画質</label><select id="settingQuality"><option value="low">軽量</option><option value="medium" selected>標準</option><option value="high">高画質</option></select></div>
+        <div class="setting-row"><label for="settingMaster">全体音量</label><input id="settingMaster" type="range" min="0" max="100" value="75"><output id="settingMasterValue">75%</output></div>
+        <div class="setting-row"><label for="settingSfx">効果音</label><input id="settingSfx" type="range" min="0" max="100" value="80"><output id="settingSfxValue">80%</output></div>
+        <div class="setting-row"><label for="settingBgm">BGM</label><input id="settingBgm" type="range" min="0" max="100" value="28"><output id="settingBgmValue">28%</output></div>
+        <div class="setting-row"><label for="settingAmbience">環境音</label><input id="settingAmbience" type="range" min="0" max="100" value="35"><output id="settingAmbienceValue">35%</output></div>
+        <div class="button-row"><button id="settingsResetBtn" class="btn secondary" type="button">初期設定に戻す</button><button id="settingsDoneBtn" class="btn primary" type="button">保存して閉じる</button></div>
+        <p class="settings-note">設定はこの端末のブラウザに保存されます。音はゲーム内で生成するオリジナル音源です。</p>
       </div>
     </section>
-
-    <section id="game-hud" class="hidden">
-      <div class="hud-left">
-        <div class="phase-pill"><span class="live-dot"></span><span id="phase-label">HIDE</span></div>
-        <div class="timer-card"><small>REMAINING</small><strong id="game-clock">00:25</strong></div>
-      </div>
-      <div class="hud-right">
-        <div class="mission-card"><small>MISSION</small><strong id="mission-text">鬼が来る前に隠れよう</strong></div>
-        <div class="mission-card overlook-card"><small>見落とし POINT</small><strong id="overlook-points">0 pt</strong></div>
-        <button id="help-button" class="round-icon" aria-label="操作説明">?</button>
-      </div>
-    </section>
-
-    <section id="paint-prompt" class="paint-prompt hidden">
-      <div class="prompt-copy"><strong id="nearby-title">ペイントできる物を探そう</strong><span id="nearby-detail">家具や植物の近くまで移動してください</span></div>
-      <button id="start-body-paint" class="primary-button" disabled>近づくと描けます</button>
-      <button id="begin-hide" class="small-glass">隠れるフェーズへ</button>
-    </section>
-
-    <div id="desktop-help" class="help-strip hidden">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span>
-      <span><kbd>マウスドラッグ</kbd> 視点</span>
-      <span><kbd>Shift</kbd> ダッシュ</span><span><kbd>C</kbd> しゃがむ</span>
-        <span><kbd>Space長押し</kbd> 登る</span><span><kbd>マウスホイール</kbd> ズーム</span>
-    </div>
-
-    <div id="touch-controls" class="hidden">
-      <div id="joystick" class="joystick" aria-label="移動スティック"><div id="joystick-knob"></div><small>MOVE</small></div>
-      <button id="crouch-button" class="touch-action">しゃがむ</button>
-      <button id="jump-button" class="touch-action jump-action">ジャンプ／登る</button>
-      <button id="run-button" class="touch-action run-action">ダッシュ</button>
-    </div>
-
-    <div id="crosshair" class="hidden"><span></span></div>
-    <div id="toast" class="toast hidden"></div>
-
-    <section id="result-screen" class="screen hidden">
-      <div class="result-card">
-        <div class="eyebrow">ROUND COMPLETE</div>
-        <div id="result-mark" class="result-mark">★</div>
-        <h2 id="result-title">見つからなかった！</h2>
-        <p id="result-description">最後まで隠れきった！</p>
-        <div class="result-stats">
-          <div><small>生存時間</small><strong id="result-time">00:00</strong></div>
-          <div><small>評価</small><strong id="result-grade">S</strong></div>
-          <div><small>見落としポイント</small><strong id="result-overlook">0</strong></div>
-        </div>
-        <button id="retry-button" class="primary-button">もう一度遊ぶ <span>↻</span></button>
-        <button id="back-title" class="text-button">タイトルへ戻る</button>
-      </div>
-    </section>
-
-    <section id="pause-screen" class="screen hidden">
-      <div class="pause-card">
-        <div class="eyebrow">PAUSED</div><h2>一時停止</h2>
-        <button id="resume-button" class="primary-button">ゲームに戻る</button>
-        <button id="pause-title" class="text-button">タイトルへ戻る</button>
-      </div>
-    </section>
-
-    <div id="top-actions" class="hidden">
-      <button id="pause-button" class="round-icon" aria-label="一時停止">Ⅱ</button>
-      <button id="repaint-button" class="small-glass">ペイント確認</button>
-    </div>
-
-    <aside id="help-modal" class="modal hidden">
-      <div class="modal-card">
-        <button class="modal-close" id="close-help">×</button>
-        <div class="eyebrow">HOW TO PLAY</div><h2>遊び方</h2>
-        <ol>
-          <li><b>スマホ操作</b><br>左MOVEスティックで移動、右LOOKスティックで視点。ダッシュは長押し、しゃがみは切り替え。</li>
-          <li><b>スマホ操作</b><br>左下のスティックで移動。画面右半分をスワイプすると視点が動きます。右側の視点スティックはありません。</li>
-          <li><b>スポイト</b><br>ペイントはどこからでも開始できます。遠くに見えている家具や床にもスポイトを合わせられます。</li>
-          <li><b>直接ペイント</b><br>3Dキャラクターの頭・胴体・手足を指やマウスでなぞろう。</li>
-          <li><b>ポーズ・体型を選ぶ</b><br>7種類のポーズ、3種類のボディタイプ、4段階のサイズを切り替えよう。</li>
-          <li><b>隠れる</b><br>準備ができたら75秒間、鬼の視線を避けよう。</li>
-          <li><b>やり過ごす</b><br>鬼の視線を避け、見つからなければ成功。</li>
-          <li><b>ジャンプ・登る</b><br>ジャンプボタンやSpaceキーを長押しして、近くの棚・机・台に沿って登れます。何も近くにないときはジャンプします。</li>
-          <li><b>3Dスポイト</b><br>ペイント画面でスポイトを押し、床・壁・家具をタップして色を取ります。</li>
-          <li><b>しゃがむ</b><br>姿勢を低くして、物陰に隠れやすくしよう。</li>
-        </ol>
-        <button id="close-help-bottom" class="primary-button">わかった</button>
-      </div>
-    </aside>
+    <div id="leaveConfirm"><div id="leaveCard" class="glass"><h3>ルームから退出</h3><p>このルームから退出しますか？</p><div class="button-row"><button id="stayBtn" class="btn secondary" style="flex:1">続ける</button><button id="confirmLeaveBtn" class="btn primary" style="flex:1">退出する</button></div></div></div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="/game.js?v=1.9.0"></script>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+    import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js';
+    import { io } from '/socket.io/socket.io.esm.min.js';
+
+    const $ = id => document.getElementById(id);
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    document.body.classList.toggle('touch-ui', coarsePointer);
+    const mobilePerformance = coarsePointer || window.innerWidth <= 760;
+    const socket = io({ transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
+    let currentRoom = null;
+    let localId = null;
+    let localPlayer = null;
+    let phase = 'lobby';
+    let phaseEndsAt = 0;
+    let result = null;
+    let roomMode = 'private';
+    let paintMode = false;
+    let eyedropMode = false;
+    let selectedColor = '#8ca76e';
+    let brushSize = 0.04;
+    let lastPaintColor = '#8ca76e';
+    let paintMetalness = 0;
+    let paintRoughness = .88;
+    let activePaintStrokeId = null;
+    const lastPaintUvByPart = new Map();
+    let lastMoveSent = 0;
+    let toastTimer = null;
+    let movement = { x: 0, y: 0 };
+    let isPointerDown = false;
+    let pointerMoved = false;
+    let pointerStart = { x: 0, y: 0 };
+    let previousPointer = { x: 0, y: 0 };
+    let localVerticalVelocity = 0;
+    let jumpRequested = false;
+    let sprintHeld = false;
+    let climbHeld = false;
+    let scanActive = false;
+    let scanUntil = 0;
+    let nextScanAt = 0;
+    let whistleCooldownUntil = 0;
+    let whistleRequestPending = false;
+    let whistleButtonLabel = '';
+    let activeCanvasPointerId = null;
+    let activeCanvasButton = 0;
+    const canvasTouches = new Map();
+    let cameraYaw = 0;
+    let cameraPitch = 0.28;
+    let cameraDistance = 6.8;
+    let spectateTargetId = null;
+    let mapCollidersReady = false;
+    let climbPermitPending = false;
+    let climbPermitReady = false;
+    let lastFootstepAt = 0;
+    let settings = null;
+    let pinchStartDistance = 0;
+    let pinchStartCameraDistance = cameraDistance;
+    const keys = new Set();
+    const avatars = new Map();
+    const platformBounds = [];
+    const worldMeshes = [];
+
+
+    const DEFAULT_SETTINGS = { sensitivity:100, invertY:false, stickSize:100, buttonSize:100, quality:'medium', master:75, sfx:80, bgm:28, ambience:35 };
+    function loadSettings(){ try { return {...DEFAULT_SETTINGS,...JSON.parse(localStorage.getItem('chameleonSettings')||'{}')}; } catch { return {...DEFAULT_SETTINGS}; } }
+    settings = loadSettings();
+    let audioContext=null, masterGain=null, sfxGain=null, bgmGain=null, ambienceGain=null, ambienceNodes=[], bgmTimer=null;
+    function audioReady(){
+      if(audioContext){ if(audioContext.state==='suspended') audioContext.resume().catch(()=>{}); return; }
+      const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+      audioContext=new AC(); masterGain=audioContext.createGain(); sfxGain=audioContext.createGain(); bgmGain=audioContext.createGain(); ambienceGain=audioContext.createGain();
+      sfxGain.connect(masterGain); bgmGain.connect(masterGain); ambienceGain.connect(masterGain); masterGain.connect(audioContext.destination);
+      applyAudioSettings(); startOriginalBgm(); startAmbientSound();
+    }
+    function applyAudioSettings(){ if(!masterGain)return; const now=audioContext.currentTime; masterGain.gain.setTargetAtTime(settings.master/100,now,.08); sfxGain.gain.setTargetAtTime(settings.sfx/100,now,.08); bgmGain.gain.setTargetAtTime(settings.bgm/100,now,.08); ambienceGain.gain.setTargetAtTime(settings.ambience/100,now,.08); }
+    function tone(freq,duration=.12,type='sine',volume=.16,endFreq=null,target=sfxGain){
+      if(!audioContext||!target)return; const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain(); osc.type=type;osc.frequency.setValueAtTime(freq,now);if(endFreq)osc.frequency.exponentialRampToValueAtTime(Math.max(25,endFreq),now+duration); gain.gain.setValueAtTime(Math.max(.0001,volume),now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(gain);gain.connect(target);osc.start(now);osc.stop(now+duration+.02);
+    }
+    function playSfx(name){ if(!audioContext)return; if(audioContext.state==='suspended')audioContext.resume().catch(()=>{}); if(name==='jump')tone(240,.11,'triangle',.18,420); else if(name==='land')tone(100,.12,'sine',.22,60); else if(name==='climb')tone(180,.16,'triangle',.15,300); else if(name==='scan'){tone(360,.2,'sine',.13,720);setTimeout(()=>tone(620,.13,'sine',.1,900),85);} else if(name==='found'){tone(480,.13,'sine',.17,720);setTimeout(()=>tone(760,.18,'sine',.15,980),110);} else if(name==='whistle'){tone(780,.24,'sine',.11,990);} else if(name==='ui'){tone(440,.045,'sine',.07,520);} else if(name==='step')tone(78,.07,'triangle',.045,48); else if(name==='sprint-step')tone(96,.065,'triangle',.06,52); }
+    function startOriginalBgm(){ if(!audioContext||bgmTimer)return; const notes=[196,246.94,293.66,246.94,220,261.63,329.63,261.63];let i=0;bgmTimer=setInterval(()=>{if(!audioContext||!bgmGain)return;const f=notes[i++%notes.length];tone(f,1.25,'sine',.035,f*.997,bgmGain);tone(f*1.5,1.1,'triangle',.012,f*1.49,bgmGain);},1200); }
+    function startAmbientSound(){ if(!audioContext||ambienceNodes.length)return; const a=audioContext.createOscillator(),b=audioContext.createOscillator(),ga=audioContext.createGain(),gb=audioContext.createGain();a.type='sine';b.type='triangle';a.frequency.value=54;b.frequency.value=81;ga.gain.value=.025;gb.gain.value=.009;a.connect(ga);b.connect(gb);ga.connect(ambienceGain);gb.connect(ambienceGain);a.start();b.start();ambienceNodes=[a,b,ga,gb]; }
+    function applySettings(){
+      try{localStorage.setItem('chameleonSettings',JSON.stringify(settings));}catch{}
+      const quality=settings.quality==='low'?{pixel:Math.min(devicePixelRatio||1,.85),shadow:false}:settings.quality==='high'?{pixel:Math.min(devicePixelRatio||1,mobilePerformance?1.5:2),shadow:true}:{pixel:Math.min(devicePixelRatio||1,mobilePerformance?1.25:1.6),shadow:true};
+      renderer.setPixelRatio(quality.pixel);renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=quality.shadow&&settings.quality!=='low';
+      $('mobileControls').style.transform=`scale(${settings.stickSize/100})`; $('mobileControls').style.transformOrigin='bottom left';
+      $('mobileActions').style.transform=`scale(${settings.buttonSize/100})`; $('mobileActions').style.transformOrigin='bottom right';
+      applyAudioSettings(); syncSettingsUI();
+    }
+    function syncSettingsUI(){
+      const map={settingSensitivity:'sensitivity',settingStickSize:'stickSize',settingButtonSize:'buttonSize',settingQuality:'quality',settingMaster:'master',settingSfx:'sfx',settingBgm:'bgm',settingAmbience:'ambience'};
+      for(const [id,key] of Object.entries(map)){const el=$(id);if(el)el.value=String(settings[key]);const out=$(id+'Value');if(out)out.textContent=key==='quality'?String(settings[key]):`${settings[key]}%`; }
+      $('settingInvertY').checked=!!settings.invertY;
+    }
+    function openSettings(){audioReady();syncSettingsUI();$('settingsOverlay').classList.add('show');$('settingsOverlay').setAttribute('aria-hidden','false');}
+    function closeSettings(){ $('settingsOverlay').classList.remove('show');$('settingsOverlay').setAttribute('aria-hidden','true'); }
+    function bindSettingsUI(){
+      const bind=(id,key,cast=value=>Number(value))=>$(id).addEventListener('input',()=>{settings[key]=cast($(id).value);applySettings();});
+      bind('settingSensitivity','sensitivity');bind('settingStickSize','stickSize');bind('settingButtonSize','buttonSize');bind('settingQuality','quality',v=>v);bind('settingMaster','master');bind('settingSfx','sfx');bind('settingBgm','bgm');bind('settingAmbience','ambience');
+      $('settingInvertY').addEventListener('change',()=>{settings.invertY=$('settingInvertY').checked;applySettings();});
+      $('settingsToggleBtn').addEventListener('click',()=>{ audioReady();playSfx('ui');$('quickPanels').classList.remove('show');openSettings();});
+      $('settingsCloseBtn').addEventListener('click',closeSettings);$('settingsDoneBtn').addEventListener('click',closeSettings);
+      $('settingsResetBtn').addEventListener('click',()=>{settings={...DEFAULT_SETTINGS};applySettings();});
+      $('settingsOverlay').addEventListener('pointerdown',e=>{if(e.target===$('settingsOverlay'))closeSettings();});
+      window.addEventListener('pointerdown',audioReady,{once:true});window.addEventListener('keydown',audioReady,{once:true});
+      syncSettingsUI();applySettings();
+    }
+
+    const canvas = $('scene');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobilePerformance, alpha: false, powerPreference: 'high-performance' });
+    const maxPixelRatio = mobilePerformance ? 1.35 : 1.8;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#aaa99d');
+    scene.fog = new THREE.Fog('#aaa99d', 23, 58);
+    const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 120);
+    const clock = new THREE.Clock();
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
+    scene.add(new THREE.HemisphereLight('#f4f5df', '#596153', 2.1));
+    const sun = new THREE.DirectionalLight('#fff0d1', 2.7);
+    sun.position.set(-8, 17, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(mobilePerformance ? 768 : 1536, mobilePerformance ? 768 : 1536);
+    sun.shadow.camera.left = -25; sun.shadow.camera.right = 25; sun.shadow.camera.top = 25; sun.shadow.camera.bottom = -25;
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight('#dce7e7', 0.8);
+    fill.position.set(12, 8, -10);
+    scene.add(fill);
+
+    const mat = (color, roughness = 0.9, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+    const floorTextureCanvas = document.createElement('canvas');
+    floorTextureCanvas.width = 512; floorTextureCanvas.height = 512;
+    const floorCtx = floorTextureCanvas.getContext('2d');
+    const wallMat = mat('#b7b69f');
+    const climbZones = [];
+    const climbSurfaces = [];
+    let currentMapId = 'school';
+
+    function clearWorld() {
+      for (const mesh of worldMeshes) {
+        scene.remove(mesh);
+        mesh.geometry?.dispose?.();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) material?.dispose?.();
+      }
+      worldMeshes.length = 0;
+      platformBounds.length = 0;
+      climbZones.length = 0;
+      climbSurfaces.length = 0;
+    }
+    function addBox(name, x, y, z, w, h, d, color, options = {}) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, options.roughness ?? 0.9, options.material ?? {}));
+      mesh.name = name;
+      mesh.position.set(x, y + h / 2, z);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.userData.sampleColor = color;
+      scene.add(mesh); worldMeshes.push(mesh);
+      if (options.platform || options.solid) {
+        platformBounds.push({ minX: x - w/2, maxX: x + w/2, minZ: z - d/2, maxZ: z + d/2, minY: y, top: y + h, platform: !!options.platform, climbable: !!options.climbable, name });
+      }
+      if (options.climbable) {
+        climbSurfaces.push({name,x,z,w,d,h:y+h,top:y+h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
+      }
+      return mesh;
+    }
+    function addCylinder(name, x, y, z, radiusTop, radiusBottom, height, color, segments = 18, options = {}) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), mat(color, options.roughness ?? .9));
+      m.position.set(x, y + height / 2, z); m.castShadow = true; m.receiveShadow = true; m.name = name; m.userData.sampleColor = color;
+      scene.add(m); worldMeshes.push(m); return m;
+    }
+    function addSphere(name, x, y, z, sx, sy, sz, color) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), mat(color));
+      m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow = true; m.receiveShadow = true; m.name = name; m.userData.sampleColor = color;
+      scene.add(m); worldMeshes.push(m); return m;
+    }
+    function addPlant(x,z,scale=1,potColor='#ad8061',leafColor='#547852') {
+      addCylinder('植木鉢',x,.02,z,.34*scale,.42*scale,.58*scale,potColor);
+      addCylinder('土',x,.52*scale,z,.32*scale,.32*scale,.05*scale,'#4e382b');
+      addCylinder('幹',x,.55*scale,z,.045*scale,.055*scale,.8*scale,'#59734a',8);
+      for(let i=0;i<7;i++) { const a=i*Math.PI*2/7; const leaf=addSphere('葉',x+Math.cos(a)*.28*scale,.95*scale+Math.sin(i*1.6)*.12*scale,z+Math.sin(a)*.28*scale,.18*scale,.37*scale,.09*scale,leafColor); leaf.rotation.z=-Math.cos(a)*.65; leaf.rotation.x=Math.sin(a)*.55; }
+    }
+    function addWall(name, x, z, w, h, d, color) {
+      const mesh = addBox(name,x,0,z,w,h,d,color,{solid:true,climbable:h >= 1.2 && h <= 3.55});
+      // Low partition walls can be climbed if the player jumps high enough to reach the top.
+      // Tall perimeter walls remain non-climbable.
+      if (h >= 1.2 && h <= 3.55) climbSurfaces.push({name,x,z,w,h,d,top:h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
+      return mesh;
+    }
+    function addFrame(name,x,y,z,w,h,color='#9a7956',front='z') {
+      addBox(`${name} frame`,x,y,z,w,h,.09,color);
+      addBox(`${name} artwork`,x,y+.07,z+(front==='z'?.055:0),w-.18,h-.18,.035,'#c9c4b4');
+      const palette=['#b4a18a','#7e9a91','#8d8fa4','#d0b873'];
+      const stableIndex=[...name].reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%palette.length;
+      addBox(`${name} picture field`,x,y+.14,z+(front==='z'?.078:0),w-.32,h-.34,.02,palette[stableIndex]);
+    }
+    function addLadder(name, x, z, top=2.55, exitX=x+1.4, exitZ=z, orientation='z') {
+      const railColor='#747b78';
+      if (orientation === 'z') {
+        addCylinder(`${name} rail L`,x-.38,0,z,.055,.055,top+.45,railColor,10);
+        addCylinder(`${name} rail R`,x+.38,0,z,.055,.055,top+.45,railColor,10);
+        for(let y=.28;y<top+.2;y+=.42){ const rung=addCylinder(`${name} rung`,x,y,z,.035,.035,.76,'#aab1ad',10); rung.rotation.z=Math.PI/2; }
+      } else {
+        addCylinder(`${name} rail L`,x,0,z-.38,.055,.055,top+.45,railColor,10);
+        addCylinder(`${name} rail R`,x,0,z+.38,.055,.055,top+.45,railColor,10);
+        for(let y=.28;y<top+.2;y+=.42){ const rung=addCylinder(`${name} rung`,x,y,z,.035,.035,.76,'#aab1ad',10); rung.rotation.x=Math.PI/2; }
+      }
+      addBox(`${name} landing`,exitX,top,exitZ,2.8,.2,2.4,'#7b7568',{platform:true});
+      climbZones.push({name,x,z,top:top+.2,exitX,exitZ,radius:1.7});
+    }
+    function makeFloor(base, alt, tile=2) {
+      const ctx=floorCtx; ctx.clearRect(0,0,512,512);
+      const cell=Math.max(16,Math.round(64*tile/2));
+      for(let y=0;y<512;y+=cell) for(let x=0;x<512;x+=cell){
+        ctx.fillStyle=((Math.floor(x/cell)+Math.floor(y/cell))%2)?alt:base;
+        ctx.fillRect(x,y,cell,cell); ctx.strokeStyle='rgba(35,35,30,.08)'; ctx.strokeRect(x,y,cell,cell);
+      }
+      const tex=new THREE.CanvasTexture(floorTextureCanvas); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(4,4); tex.colorSpace=THREE.SRGBColorSpace;
+      const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
+      ground.rotation.x=-Math.PI/2; ground.position.y=-.04; ground.receiveShadow=true; ground.name='床'; ground.userData.sampleColor=base;
+      scene.add(ground); worldMeshes.push(ground);
+    }
+    function addPerimeter(wallColor='#d4d2c7', trimColor='#77766e') {
+      addWall('北側外壁',0,-19.8,40,.35*0+5.3,.45,wallColor);
+      addWall('南側外壁',0,19.8,40,5.3,.45,wallColor);
+      addWall('西側外壁',-19.8,0,.45,5.3,40,wallColor);
+      addWall('東側外壁',19.8,0,.45,5.3,40,wallColor);
+      addBox('北側巾木',0,.05,-19.5,39.5,.18,.12,trimColor);
+      addBox('南側巾木',0,.05,19.5,39.5,.18,.12,trimColor);
+    }
+    function addDeskSet(x,z,turn=0,wood='#b38b5d') {
+      const desk=new THREE.Group();
+      const top=addBox('学習机',x,1.05,z,1.25,.12,.82,wood,{solid:true,platform:true,climbable:true});
+      for(const dx of [-.52,.52]) for(const dz of [-.31,.31]) addBox('机の脚',x+dx,.1,z+dz,.08,.95,.08,'#6b655b',{solid:true});
+      addBox('椅子座面',x, .55,z+1.05,.68,.12,.65,'#9b805b',{solid:true});
+      addBox('椅子背もたれ',x,.88,z+1.34,.68,.58,.12,'#8b7354',{solid:true});
+      return desk;
+    }
+    function addOfficeChair(x,z,color='#526b7c') {
+      addCylinder('椅子の支柱',x,.08,z,.055,.055,.45,'#696d70',10);
+      addBox('椅子座面',x,.52,z,.7,.14,.7,color,{solid:true});
+      addBox('椅子背',x,.85,z+.28,.7,.58,.14,color,{solid:true});
+      for(const dx of [-.26,.26]) for(const dz of [-.25,.25]) addBox('椅子脚',x+dx,.04,z+dz,.055,.4,.055,'#777b7d');
+    }
+    function buildMap(mapId='school') {
+      clearWorld();
+      currentMapId=['school','home','mall','sewer','museum','warehouse','mansion','hotel','backrooms','aquarium'].includes(mapId)?mapId:'school';
+      const maps={
+        school:{title:'学校',bg:'#b8c2c1',fog:'#b8c2c1',floor:['#b9b9b0','#d0d0c8'],wall:'#d9ddd8',trim:'#7f8b89'},
+        home:{title:'住宅',bg:'#b9b4a6',fog:'#b9b4a6',floor:['#947c61','#a78e70'],wall:'#e5ddcf',trim:'#806f5e'},
+        mall:{title:'ショッピングモール',bg:'#bcc4c8',fog:'#bcc4c8',floor:['#c5c9c8','#d9dcda'],wall:'#e4e5e2',trim:'#899296'},
+        sewer:{title:'地下水路',bg:'#747e7a',fog:'#747e7a',floor:['#626b67','#717b77'],wall:'#7f8982',trim:'#46514d'},
+        museum:{title:'美術館',bg:'#c8c5bb',fog:'#c8c5bb',floor:['#c6c0b2','#d8d2c5'],wall:'#e5e0d6',trim:'#928b7e'},
+        warehouse:{title:'倉庫',bg:'#9da4a2',fog:'#9da4a2',floor:['#858982','#989c93'],wall:'#aeb5b1',trim:'#596360'},
+        mansion:{title:'古い洋館',bg:'#8f8a82',fog:'#8f8a82',floor:['#6d5546','#806450'],wall:'#b9a58d',trim:'#594438'},
+        hotel:{title:'ホテル',bg:'#aaaeb4',fog:'#aaaeb4',floor:['#8b8882','#a7a49e'],wall:'#d7d4cd',trim:'#777d84'},
+        backrooms:{title:'迷路の研究施設',bg:'#9c9b72',fog:'#9c9b72',floor:['#7c8063','#929574'],wall:'#b7b58a',trim:'#74734f'},
+        aquarium:{title:'海洋展示館',bg:'#65858d',fog:'#65858d',floor:['#55777c','#6f9295'],wall:'#b8d1d0',trim:'#496d75'}
+      };
+      const cfg=maps[currentMapId];
+      scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=25; scene.fog.far=68;
+      makeFloor(cfg.floor[0],cfg.floor[1],2); addPerimeter(cfg.wall,cfg.trim);
+
+      if(currentMapId==='school') {
+        // Two classrooms flank a central hallway. Desks face the teaching wall, not scattered randomly.
+        for(const x of [-4.2,4.2]) { addWall('廊下と教室の仕切り',x,-13, .18,4.2,13,cfg.trim); addWall('廊下と教室の仕切り',x,8,.18,4.2,21,cfg.trim); }
+        // Classroom A: blackboard, teacher's desk and three aligned rows of student desks.
+        addBox('左教室 黒板',-17.7,1.25,0, .12,1.45,5.2,'#294a43');
+        addBox('左教室 教卓',-15.4,.86,0,1.5,.95,1.0,'#8a6849',{solid:true});
+        for(const z of [-8,-3,2,7]) for(const x of [-7.1,-10.0,-12.9]) addDeskSet(x,z);
+        // Classroom B mirrors A.
+        addBox('右教室 黒板',17.7,1.25,0,.12,1.45,5.2,'#294a43');
+        addBox('右教室 教卓',15.4,.86,0,1.5,.95,1.0,'#8a6849',{solid:true});
+        for(const z of [-8,-3,2,7]) for(const x of [7.1,10.0,12.9]) addDeskSet(x,z);
+        // Corridor fittings: lockers on walls, benches and drinking fountains.
+        for(const z of [-14,-10,-6,0,4,10,14]) {
+          addBox('左側ロッカー',-3.1,0,z,1.0,1.85,1.4,'#87979b',{solid:true});
+          addBox('右側ロッカー',3.1,0,z,1.0,1.85,1.4,'#87979b',{solid:true});
+        }
+        addBox('廊下ベンチ',0,0,-2,2.0,.48,.55,'#8e795e',{solid:true});
+        addBox('廊下ベンチ',0,0,7,2.0,.48,.55,'#8e795e',{solid:true});
+        addBox('掲示板',0,1.1,-19.45,4.2,1.6,.12,'#947b58');
+        for(const x of [-15,-11,-7,7,11,15]) addBox('教室の窓',x,2.45,-19.48,2.2,1.35,.08,'#8fb5c2',{material:{metalness:.05,roughness:.25}});
+        addLadder('校舎外階段',-17,13,2.35,-14.8,13,'z');
+      } else if(currentMapId==='home') {
+        // Rooms have purposeful zones and door openings: living room, kitchen/dining, bedroom, bathroom.
+        addWall('リビングと台所の壁',2, -10, .22,3.3,16,cfg.trim);
+        addWall('リビングと寝室の壁 左',-11.8,8,4.4,3.3,.22,cfg.trim);
+        addWall('リビングと寝室の壁 右',-.2,8,2.6,3.3,.22,cfg.trim);
+        addWall('浴室の西壁 北',10,3, .22,3.3,8,cfg.trim);
+        addWall('浴室の西壁 南',10,15, .22,3.3,8,cfg.trim);
+        addWall('浴室の北壁 左',14,9,4,3.3,.22,cfg.trim);
+        addWall('浴室の北壁 右',18,9,0.8,3.3,.22,cfg.trim);
+        // Living area.
+        addBox('ソファ座面',-11,0,-8,5,.62,1.8,'#647d73',{solid:true,platform:true});
+        addBox('ソファ背もたれ',-11,.62,-8.75,5,1.25,.42,'#718b7e',{solid:true});
+        addBox('ローテーブル',-11,0,-4.5,2.6,.55,1.25,'#8b6748',{solid:true,platform:true});
+        addBox('テレビ台',-17,0,-5,1.0,.7,3.2,'#6f6254',{solid:true});
+        addBox('テレビ画面',-16.42,.78,-5, .12,1.1,2.7,'#252b30');
+        addPlant(-15,-11,1.0); addPlant(-7,-13,.75);
+        // Kitchen counters and appliances.
+        addBox('キッチン作業台',7,0,-15,8,1.05,1.25,'#a5a9a3',{solid:true,climbable:true});
+        addBox('シンク',5.8,1.06,-15,.9,.08,.75,'#71868a');
+        addBox('冷蔵庫',15,0,-15,1.45,2.3,1.5,'#d5d8d5',{solid:true});
+        addBox('コンロ',9.3,1.08,-15,1.4,.12,.8,'#41494a');
+        // Dining table with four chairs.
+        addBox('ダイニングテーブル',8,0,-7,4.2,.78,2.1,'#9c7650',{solid:true,platform:true,climbable:true});
+        for(const [x,z] of [[5.8,-8.2],[10.2,-8.2],[5.8,-5.8],[10.2,-5.8]]) addOfficeChair(x,z,'#8c6e51');
+        // Bedroom zone.
+        addBox('ベッド',-12,0,12,4.2,.48,2.5,'#aab8bd',{solid:true,platform:true});
+        addBox('ベッドヘッド',-12,.45,10.75,4.3,.85,.18,'#806c58');
+        addBox('枕',-13,.52,11.1,1.1,.18,.7,'#e8e5de'); addBox('枕',-11,.52,11.1,1.1,.18,.7,'#e8e5de');
+        addBox('クローゼット',-17,0,16,1.4,2.5,3.3,'#83694f',{solid:true});
+        addBox('ナイトテーブル',-8,0,10.6,1.1,.65,1.0,'#907452',{solid:true});
+        // Bathroom fixtures.
+        addBox('浴槽',15,0,13,3.0,.72,1.5,'#d9e5e2',{solid:true});
+        addBox('洗面台',15,0,5.5,2.5,.9,1.0,'#c3c9c5',{solid:true});
+        addCylinder('洗面ボウル',15,.94,5.5,.42,.48,.12,'#edf0ed');
+        addBox('洗濯機',12,0,16,1.25,1.0,1.2,'#d3d8d7',{solid:true});
+        addLadder('ロフトはしご',-17,5,2.25,-14.8,5,'x');
+      } else if(currentMapId==='mall') {
+        // Wide central concourse, store bays at sides, food court at the north end.
+        addBox('中央案内カウンター',0,0,-13,3.6,1.1,1.3,'#8c9b9b',{solid:true});
+        for(const x of [-15,-9,9,15]) {
+          addBox('店舗バック壁',x,0,-15, .22,4.0,8,'#c9cbc7',{solid:true});
+          addBox('店舗カウンター',x+(x<0?2:-2),0,-11,3.6,1.05,1.2,'#876c58',{solid:true});
+          for(let z=-7;z<=8;z+=3) addBox('商品棚',x+(x<0?2:-2),0,z,2.2,1.7,.8,['#8c9e8d','#b28d6b','#8a92a8'][Math.abs(z)%3],{solid:true,climbable:true});
+          addBox('店舗看板',x,3.5,-10,3.8,.45,.12,'#52686d');
+        }
+        // Seating is grouped in the food-court area.
+        for(const x of [-8,-2,4,10]) for(const z of [10,15]) {
+          addCylinder('フードコートテーブル脚',x,.08,z,.09,.09,.72,'#6b7071',12);
+          addCylinder('フードコートテーブル',x,.8,z, .72,.72,.12,'#a68d72',18);
+          for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) addBox('フードコート椅子',x+Math.cos(a)*1.05,.45,z+Math.sin(a)*1.05,.62,.12,.62,'#687e82',{solid:true});
+        }
+        for(const x of [-17,17]) { addPlant(x,2,1.25); addBox('ベンチ',x*.75,0,0,2.5,.48,.65,'#8c8d82',{solid:true}); }
+        addBox('エスカレーター基部',0,0,6,4,.55,5,'#858e90',{solid:true});
+        addBox('イベントステージ',0,0,17,7,.45,2.8,'#8b8176',{solid:true,platform:true});
+        addLadder('店舗メンテナンス階段',-17,-1,2.5,-14.8,-1,'z');
+      } else if(currentMapId==='sewer') {
+        // Main channel down the centre; raised maintenance walkways and pipes run parallel.
+        addBox('中央水路',0,-.35,0,7,.34,36,'#344c50',{roughness:.25,material:{metalness:.15}});
+        addBox('左側通路',-6,0,0,4.2,.25,38,'#8c9890',{solid:true,platform:true});
+        addBox('右側通路',6,0,0,4.2,.25,38,'#8c9890',{solid:true,platform:true});
+        for(const x of [-8.5,8.5]) {
+          addCylinder('大口径配管',x,2.55,0,.42,.42,36,'#556c68',20);
+          addCylinder('下部配管',x,1.0,0,.2,.2,36,'#75817a',16);
+          for(const z of [-14,-7,0,7,14]) { addBox('点検バルブ台',x,0,z,1.3,.4,1.2,'#5e6964',{solid:true}); addCylinder('バルブ',x,1.1,z,.32,.32,.16,'#b18c58',16); }
+        }
+        for(const z of [-16,-8,0,8,16]) {
+          addBox('水路横断点検橋',0,.42,z,7.2,.2,1.1,'#9ba39c',{solid:true,platform:true});
+          addBox('橋の手すり',-3.45,.65,z, .12,.5,1.1,'#727f7a'); addBox('橋の手すり',3.45,.65,z,.12,.5,1.1,'#727f7a');
+        }
+        addBox('点検用低壁',-6.2,0,11,1.8,1.4,.24,'#596a64',{solid:true,climbable:true});
+        addCylinder('排水ポンプ',-11,0,-13,.85,.85,2.1,'#707c77',20);
+        addBox('点検盤',-11,1.4,-13,1.25,.9,.35,'#425b5c');
+        addLadder('水路出口はしご',15,-16,2.4,12.8,-16,'z');
+      } else if(currentMapId==='museum') {
+        // Gallery rooms use clear circulation paths; works sit on walls and plinths.
+        for(const x of [-8,0,8]) {
+          addWall('展示室の仕切り 北側',x,-12,.22,4.2,10,cfg.trim);
+          addWall('展示室の仕切り 南側',x,12,.22,4.2,10,cfg.trim);
+        }
+        // Wide central openings connect the galleries and preserve a continuous visitor route.
+        for(const x of [-14,-4,4,14]) {
+          addBox('展示台',x,0,-10,2.0,.72,2.0,'#a69d8d',{solid:true,platform:true,climbable:true});
+          addBox('展示オブジェクト',x,.9,-10,.62,.9,.62,['#887e72','#66837e','#9c8363','#8f8f9e'][Math.floor(Math.abs(x))%4]);
+          addBox('展示ベンチ',x,0,5,2.8,.48,.62,'#8b8377',{solid:true});
+        }
+        for(const x of [-15,-10,-5,5,10,15]) addFrame('壁面作品',x,1.35,-19.48,2.0,1.55);
+        for(const z of [-9,-2,6,13]) addFrame('側壁作品',-19.48,1.35,z,1.5,1.8,'#88745a','x');
+        addBox('受付カウンター',0,0,17,5,.95,1.25,'#8e7a64',{solid:true});
+        addPlant(-17,15,.9); addPlant(17,15,.9);
+        addLadder('展示照明点検はしご',17,-14,2.4,14.7,-14,'z');
+      } else if(currentMapId==='warehouse') {
+        // Tall storage racks are organized into parallel aisles with clear forklift lanes.
+        for(const x of [-14,-7,7,14]) {
+          for(const z of [-12,-4,4,12]) {
+            addBox('倉庫ラック',x,0,z,3.2,3.2,1.0,'#8a7054',{solid:true});
+            for(const y of [.85,1.75,2.65]) addBox('ラック棚板',x,y,z,3.35,.12,1.15,'#9a886b',{solid:true,platform:true});
+            for(const dx of [-1,0,1]) for(const dy of [.55,1.45,2.35]) addBox('保管箱',x+dx*.9,dy,z, .72,.55,.78,['#b18c5b','#9a7953','#7f8d85'][Math.floor(Math.abs(dx+dy*10))%3],{solid:true,climbable:true});
+          }
+        }
+        for(const z of [-15,-7,1,9,17]) { addBox('パレット',0,0,z,2.8,.18,1.8,'#8a6d4d',{solid:true}); addBox('荷物',0,.2,z,2.2,1.3,1.4,'#b28d5e',{solid:true,climbable:true}); }
+        addBox('梱包作業台',-17,0,0,2.2,.9,4.0,'#907252',{solid:true});
+        addBox('出荷カウンター',17,0,15,2.0,1.0,5.0,'#657b7c',{solid:true});
+        addCylinder('台車車輪',-16,.18,-6,.18,.18,.36,'#3d4546',12);
+        addBox('台車荷台',-16,.52,-6,1.2,.12,1.8,'#626c6c',{solid:true});
+        addLadder('ラック点検はしご',-14,-17,2.65,-11.8,-17,'z');
+      } else if(currentMapId==='mansion') {
+        // A connected manor plan: entrance hall, library, dining room and bedrooms.
+        addWall('玄関と書斎の壁 左',-7,-10,.22,3.7,13,cfg.trim);
+        addWall('玄関と書斎の壁 右',-7,8,.22,3.7,13,cfg.trim);
+        addWall('玄関と食堂の壁 北',6,-12,13,3.7,.22,cfg.trim);
+        addWall('玄関と食堂の壁 南',6,1,13,3.7,.22,cfg.trim);
+        addWall('二階廊下の壁 左',7,12,.22,3.7,10,cfg.trim);
+        addWall('二階廊下の壁 右',17,12,.22,3.7,10,cfg.trim);
+        // Entrance hall and staircase landing.
+        addBox('玄関マット',0,.025,-16,7,.04,3.6,'#8d715e');
+        addBox('玄関ベンチ',0,0,-12,2.4,.55,.7,'#73523e',{solid:true});
+        addBox('階段下収納',-2,0,-5,2.4,1.8,1.1,'#765b45',{solid:true,climbable:true});
+        for(let i=0;i<7;i++) addBox('階段段差',-2.5+i*.58, i*.25,4+i*.54,2.8,.25,.72,'#8c765c',{solid:true,platform:true,climbable:true});
+        addBox('階段踊り場',2,1.65,8,3.2,.22,2.2,'#927b60',{solid:true,platform:true});
+        // Library with aligned bookcases and reading desks.
+        for(const z of [-15,-9,-3,3]) { addBox('書棚',-14,0,z,1.0,2.6,4.5,'#624b3a',{solid:true}); addBox('書棚の本',-13.43,.35,z, .1,1.75,3.9,['#8e6550','#657b73','#a28a5a'][Math.abs(z)%3]); }
+        addBox('書斎机',-12,0,12,3.2,.85,1.4,'#73563f',{solid:true,platform:true,climbable:true});
+        addOfficeChair(-12,14,'#675548');
+        // Dining room and lounge furniture.
+        addBox('食堂テーブル',12,0,-13,5.4,.82,2.6,'#76563d',{solid:true,platform:true});
+        for(const x of [9,15]) for(const z of [-15,-11]) addOfficeChair(x,z,'#785a43');
+        addBox('暖炉',16,0,-4,1.5,2.2,2.4,'#57453b',{solid:true});
+        addBox('暖炉の炉口',16, .55,-2.76, .8,.9,.05,'#2f2926');
+        addBox('応接ソファ',12,0,6,4.2,.62,1.5,'#705d56',{solid:true,platform:true});
+        addBox('サイドテーブル',16,0,8,1.0,.55,1.0,'#7c654f',{solid:true});
+        addFrame('洋館の肖像画',0,1.4,-19.45,2.2,2.1,'#70563f');
+        addLadder('書斎の屋根裏はしご',-17,15,2.7,-14.7,15,'x');
+      } else if(currentMapId==='hotel') {
+        // Lobby, guest-room corridor, rooms and restaurant are separated by short partitions and door gaps.
+        addWall('客室棟 西側壁',-11,-3,.22,3.4,27,cfg.trim);
+        addWall('客室棟 東側壁',11,-3,.22,3.4,27,cfg.trim);
+        for(const z of [-14,-7,0,7,14]) {
+          addWall('西側客室仕切り',-15.2,z,8,3.2,.18,cfg.trim);
+          addWall('東側客室仕切り',15.2,z,8,3.2,.18,cfg.trim);
+          addBox('客室ベッド 西',-15.5,0,z+2,2.5,.48,3.6,'#b7c2c2',{solid:true,platform:true});
+          addBox('客室ベッド 東',15.5,0,z+2,2.5,.48,3.6,'#b7c2c2',{solid:true,platform:true});
+          addBox('客室ナイトテーブル 西',-18,0,z-1.2,.8,.58,.8,'#866d54',{solid:true});
+          addBox('客室ナイトテーブル 東',18,0,z-1.2,.8,.58,.8,'#866d54',{solid:true});
+          addBox('客室ワードローブ 西',-18,0,z+4,.75,2.0,1.1,'#826c58',{solid:true});
+          addBox('客室ワードローブ 東',18,0,z+4,.75,2.0,1.1,'#826c58',{solid:true});
+        }
+        // Lobby and reception at the entrance.
+        addBox('フロントカウンター',0,0,15,6,.95,1.2,'#826d57',{solid:true});
+        addBox('ロビーソファ',-6,0,9,3.8,.58,1.4,'#647b7a',{solid:true,platform:true});
+        addBox('ロビーソファ',6,0,9,3.8,.58,1.4,'#647b7a',{solid:true,platform:true});
+        addPlant(-8,15,1.0); addPlant(8,15,1.0);
+        // Restaurant with grouped dining tables.
+        for(const x of [-5,0,5]) for(const z of [-15,-10]) {
+          addCylinder('レストランテーブル脚',x,.08,z,.09,.09,.72,'#6b7071',12);
+          addCylinder('レストランテーブル',x,.8,z,.78,.78,.12,'#9d805f',18);
+          for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) addBox('レストランチェア',x+Math.cos(a)*1.1,.42,z+Math.sin(a)*1.1,.58,.12,.58,'#777f7d',{solid:true});
+        }
+        addBox('自動販売機',-8,0,-17,1.0,2.1,.8,'#5d7980',{solid:true});
+        addBox('ランドリー機器',8,0,-17,1.2,1.2,1.0,'#c5ccca',{solid:true});
+        addLadder('ホテル設備用はしご',-17,-17,2.5,-14.8,-17,'z');
+      } else if(currentMapId==='backrooms') {
+        // Repeated office partitions create readable loops rather than random dead-end obstacles.
+        for(const z of [-14,-7,0,7,14]) {
+          addWall('迷路横壁 A',-8,z,10,2.7,.2,'#aaa77b');
+          addWall('迷路横壁 B',8,z,10,2.7,.2,'#aaa77b');
+        }
+        for(const x of [-15,-5,5,15]) for(const z of [-11,-3,5,13]) {
+          addBox('オフィスデスク',x,0,z,2.2,.78,1.2,'#776f57',{solid:true,platform:true});
+          addBox('デスクモニター',x,.85,z-.38,.95,.75,.12,'#444c46');
+          addOfficeChair(x,z+1.2,'#676c5f');
+          addBox('書類棚',x+2.1,0,z+1.7,.55,1.8,1.8,'#888366',{solid:true});
+        }
+        for(const x of [-16,-8,0,8,16]) for(const z of [-17, -9,-1,7,15]) addBox('蛍光灯カバー',x,3.45,z,3.1,.08,.36,'#dedeb0',{material:{emissive:'#a9a77b',emissiveIntensity:.16}});
+        addBox('給湯室カウンター',0,0,-18,4,.9,1.0,'#817c64',{solid:true});
+        addCylinder('給湯室ポット',0,.95,-18,.22,.24,.42,'#bcb8a0',14);
+        addLadder('天井点検はしご',17,16,2.6,14.7,16,'z');
+      } else if(currentMapId==='aquarium') {
+        // Main tank, side exhibits, touch pool and tunnel entry. Glass is a solid visual boundary.
+        const glass={transparent:true,opacity:.38,metalness:.08,roughness:.18};
+        addBox('大水槽 北ガラス',0,0,-7,17,4.3,.22,'#62a6b3',{solid:true,material:glass});
+        addBox('大水槽 南ガラス',0,0,7,17,4.3,.22,'#62a6b3',{solid:true,material:glass});
+        addBox('大水槽 西ガラス',-8.4,0,0,.22,4.3,14,'#62a6b3',{solid:true,material:glass});
+        addBox('大水槽 東ガラス',8.4,0,0,.22,4.3,14,'#62a6b3',{solid:true,material:glass});
+        addBox('水槽内の水面',0,3.7,0,16,.08,13,'#2d7185');
+        for(const [x,z,c] of [[-4,-2,'#f2bc6b'],[2,2,'#83b7a1'],[5,-4,'#d18f74'],[-2,4,'#879ed0']]) {
+          const fish=addSphere('水槽の魚',x,2.2,z,.55,.22,.22,c); fish.rotation.y=Math.PI/2;
+        }
+        // Visitor route on both sides, touch pool and tunnel-like arch.
+        addBox('左側水槽展示台',-14,0,-8,3.0,.75,5.5,'#527b84',{solid:true,platform:true});
+        addBox('右側水槽展示台',14,0,8,3.0,.75,5.5,'#527b84',{solid:true,platform:true});
+        addBox('タッチプール',-14,0,8,4.0,.82,3.2,'#6fa5a9',{solid:true,climbable:true});
+        addBox('タッチプール水面',-14,.84,8,3.65,.04,2.85,'#8ac2c7');
+        addBox('海中トンネル天井',0,3.5,14,8,.22,1.0,'#63a1ad',{material:glass});
+        addBox('トンネル左ガラス',-4,0,14,.18,3.5,8,'#63a1ad',{solid:true,material:glass});
+        addBox('トンネル右ガラス',4,0,14,.18,3.5,8,'#63a1ad',{solid:true,material:glass});
+        addBox('チケットカウンター',0,0,-16,5,.95,1.2,'#7b8e88',{solid:true});
+        addBox('展示案内パネル',0,1.2,-18.7,4.4,1.5,.12,'#47727c');
+        for(const x of [-17,17]) { addPlant(x,-15,.85,'#607f84','#4f9b9a'); addBox('来館者ベンチ',x*.78,0,0,2.2,.48,.6,'#527b84',{solid:true}); }
+        addLadder('水槽メンテナンス階段',17,-15,2.5,14.7,-15,'z');
+      }
+    }
+    buildMap(currentMapId);
+
+    // Avatar rig: rounded blank mannequin with articulated limbs and independent paint surfaces.
+    // Proportions are tuned toward the soft, featureless silhouette shown in MECCHA CHAMELEON screenshots.
+    function makeAvatar(id, name, initialStrokes = [], bodyType = 'standard', bodySize = 'normal', materialSettings = {}) {
+      const root = new THREE.Group();
+      root.name = `avatar-${id}`;
+      const shape = new THREE.Group();
+      root.add(shape);
+      const upperBody = new THREE.Group();
+      upperBody.position.y = .72;
+      shape.add(upperBody);
+      const parts = new Map();
+      const pivots = new Map();
+      const canvases = new Map();
+      const W = mobilePerformance ? 256 : 384, H = W;
+      const normalizedBodyType = ['standard','plump','cube'].includes(bodyType) ? bodyType : 'standard';
+      const sizeScale = ({ small: .7, normal: 1, large: 1.4 })[bodySize] || 1;
+
+      function makePart(part, geometry, parent, position, scale = null) {
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f0f0e8'; ctx.fillRect(0, 0, W, H);
+        ctx.imageSmoothingEnabled = true;
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        const material = new THREE.MeshStandardMaterial({ map: tex, color: '#ffffff', roughness: .88 });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.copy(position);
+        if (scale) mesh.scale.copy(scale);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData.paintPart = part;
+        mesh.userData.avatarOwner = id;
+        parent.add(mesh);
+        parts.set(part, mesh);
+        canvases.set(part, { canvas: c, ctx, texture: tex });
+        return mesh;
+      }
+
+      const v = (x, y, z) => new THREE.Vector3(x, y, z);
+      const sphere = (part, parent, pos, scale, segments = 28) => makePart(part, new THREE.SphereGeometry(1, segments, Math.max(16, segments - 6)), parent, pos, scale);
+      const capsule = (part, parent, pos, radius, length) => makePart(part, new THREE.CapsuleGeometry(radius, length, 7, 16), parent, pos);
+
+      // Rounded mannequin silhouette. Cube and Plump are separate body choices like the reference game.
+      const isPlump = normalizedBodyType === 'plump';
+      const bodyGeometry = normalizedBodyType === 'cube'
+        ? new RoundedBoxGeometry(.96, 1.05, .72, 5, .14)
+        : new THREE.SphereGeometry(1, 32, 26);
+      const bodyScale = normalizedBodyType === 'cube' ? null : (isPlump ? v(.585, .62, .415) : v(.50, .58, .345));
+      makePart('body', bodyGeometry, upperBody, v(0, .36, 0), bodyScale);
+      sphere('hip', upperBody, v(0, -.015, 0), isPlump ? v(.47, .35, .39) : v(.405, .33, .315), 28);
+      sphere('neck', upperBody, v(0, .815, 0), v(.155, .17, .16), 24);
+      sphere('head', upperBody, v(0, 1.105, 0), normalizedBodyType === 'cube' ? v(.34, .34, .34) : v(.335, .335, .335), 32);
+
+      // Thick, relaxed arms are attached at the shoulder so they swing naturally while walking.
+      const armRadius = isPlump ? .205 : .18;
+      for (const side of [-1, 1]) {
+        const key = side < 0 ? 'L' : 'R';
+        const armPivot = new THREE.Group();
+        armPivot.position.set(side * (isPlump ? .49 : .445), .675, 0);
+        upperBody.add(armPivot);
+        pivots.set(`arm${key}`, armPivot);
+        capsule(`arm${key}`, armPivot, v(side * .015, -.285, 0), armRadius, .37);
+        sphere(`hand${key}`, armPivot, v(side * .02, -.625, .015), v(armRadius, armRadius * .95, armRadius * .95), 20);
+      }
+
+      // Two-segment legs with feet: the knee pivots are used for walk and sitting poses.
+      const legRadius = isPlump ? .185 : .17;
+      for (const side of [-1, 1]) {
+        const key = side < 0 ? 'L' : 'R';
+        const thighPivot = new THREE.Group();
+        thighPivot.position.set(side * .215, .715, 0);
+        shape.add(thighPivot);
+        pivots.set(`leg${key}`, thighPivot);
+        capsule(`leg${key}`, thighPivot, v(0, -.18, 0), legRadius, .28);
+
+        const kneePivot = new THREE.Group();
+        kneePivot.position.set(0, -.365, 0);
+        thighPivot.add(kneePivot);
+        pivots.set(`knee${key}`, kneePivot);
+        capsule(`calf${key}`, kneePivot, v(0, -.14, 0), legRadius * .88, .26);
+        sphere(`foot${key}`, kneePivot, v(0, -.245, .075), v(.17, .105, .255), 20);
+      }
+
+      // A bright, fictional tag-scanner (not a realistic firearm) is carried by seekers.
+      // Its ring emitter makes the scan action readable on desktop and mobile.
+      const armR = pivots.get('armR');
+      const scanner = new THREE.Group();
+      scanner.name = 'tag-scanner';
+      scanner.position.set(.02, -.675, -.025);
+      armR.add(scanner);
+      const scannerShellMat = new THREE.MeshStandardMaterial({color:'#29434a', metalness:.52, roughness:.32});
+      const scannerAccentMat = new THREE.MeshStandardMaterial({color:'#e8c96b', metalness:.25, roughness:.42});
+      const scannerGlowMat = new THREE.MeshStandardMaterial({color:'#9af7f0', emissive:'#26cfc4', emissiveIntensity:1.4, metalness:.12, roughness:.2});
+      const scannerShell = new THREE.Mesh(new RoundedBoxGeometry(.25,.17,.38,4,.045), scannerShellMat);
+      scannerShell.position.set(0,.015,-.105); scanner.add(scannerShell);
+      const scannerRing = new THREE.Mesh(new THREE.TorusGeometry(.112,.022,10,28), scannerGlowMat);
+      scannerRing.position.set(0,.015,-.315); scanner.add(scannerRing);
+      const scannerCore = new THREE.Mesh(new THREE.CircleGeometry(.073,24), scannerGlowMat);
+      scannerCore.position.set(0,.015,-.319); scanner.add(scannerCore);
+      const scannerBand = new THREE.Mesh(new RoundedBoxGeometry(.275,.045,.09,3,.015), scannerAccentMat);
+      scannerBand.position.set(0,.083,-.06); scanner.add(scannerBand);
+      const scannerPulseMat = new THREE.MeshBasicMaterial({color:'#9ffff6', transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false});
+      const scannerPulseRing = new THREE.Mesh(new THREE.TorusGeometry(.14,.014,8,28), scannerPulseMat);
+      scannerPulseRing.position.set(0,.015,-.36); scannerPulseRing.visible=false; scanner.add(scannerPulseRing);
+
+      const avatar = {
+        id, name, root, shape, upperBody, parts, pivots, canvases, strokes: [],
+        scanner, scannerPulseRing, scannerPulseAt: 0,
+        accessoryMeshes: [scannerShell, scannerRing, scannerCore, scannerBand, scannerPulseRing],
+        bodyType: normalizedBodyType, bodySize: ({ small:'small',normal:'normal',large:'large' })[bodySize] || 'normal', bodyScale: sizeScale,
+        metalness: Number.isFinite(Number(materialSettings.metalness)) ? Number(materialSettings.metalness) : 0,
+        roughness: Number.isFinite(Number(materialSettings.roughness)) ? Number(materialSettings.roughness) : .88,
+        position: new THREE.Vector3(), targetPosition: new THREE.Vector3(),
+        yaw: 0, targetYaw: 0, remoteInitialized: false,
+        pose: 'stand', poseBase: null, found: false, team: null, roleScale: 1,
+        moving: false, sprinting: false, anim: Math.random() * 10
+      };
+      scene.add(root);
+      applyAvatarMaterial(avatar, avatar.metalness, avatar.roughness);
+      setPose(avatar, 'stand');
+      for (const stroke of initialStrokes) applyStroke(avatar, stroke, false);
+      return avatar;
+    }
+
+    function disposeAvatar(avatar) {
+      if (!avatar) return;
+      scene.remove(avatar.root);
+      for (const mesh of avatar.parts.values()) {
+        mesh.geometry?.dispose?.();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) {
+          material?.map?.dispose?.();
+          material?.dispose?.();
+        }
+      }
+      for (const mesh of avatar.accessoryMeshes || []) {
+        mesh.geometry?.dispose?.();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) material?.dispose?.();
+      }
+    }
+
+    function applyAvatarMaterial(avatar, metalness, roughness) {
+      if (!avatar) return;
+      avatar.metalness = Math.max(0, Math.min(1, Number(metalness) || 0));
+      avatar.roughness = Math.max(0, Math.min(1, Number.isFinite(Number(roughness)) ? Number(roughness) : .88));
+      for (const mesh of avatar.parts.values()) {
+        mesh.material.metalness = avatar.metalness;
+        mesh.material.roughness = avatar.roughness;
+        mesh.material.needsUpdate = true;
+      }
+    }
+
+    function applyStroke(avatar, stroke, transmit = true) {
+      const entry = avatar?.canvases.get(stroke.part);
+      if (!entry) return;
+      const width = entry.canvas.width, height = entry.canvas.height;
+      const x = Math.max(0, Math.min(1, Number(stroke.u))) * width;
+      const y = (1 - Math.max(0, Math.min(1, Number(stroke.v)))) * height;
+      const color = /^#[0-9a-fA-F]{6}$/.test(stroke.color) ? stroke.color : '#f0f0e8';
+      const lineWidth = Math.max(2, Math.min(86, Number(stroke.size || .04) * width));
+      const fromU = Number.isFinite(Number(stroke.fromU)) ? Number(stroke.fromU) : Number(stroke.u);
+      const fromV = Number.isFinite(Number(stroke.fromV)) ? Number(stroke.fromV) : Number(stroke.v);
+      const startX = Math.max(0, Math.min(1, fromU)) * width;
+      const startY = (1 - Math.max(0, Math.min(1, fromV))) * height;
+      const wrapsUv = Math.abs(Number(stroke.u) - fromU) > .5;
+      entry.ctx.save();
+      entry.ctx.strokeStyle = color;
+      entry.ctx.fillStyle = color;
+      entry.ctx.lineWidth = lineWidth;
+      entry.ctx.lineCap = 'round';
+      entry.ctx.lineJoin = 'round';
+      entry.ctx.beginPath();
+      if (wrapsUv || Math.hypot(startX - x, startY - y) < 1.5) {
+        entry.ctx.arc(x, y, lineWidth / 2, 0, Math.PI * 2);
+        entry.ctx.fill();
+      } else {
+        entry.ctx.moveTo(startX, startY);
+        entry.ctx.lineTo(x, y);
+        entry.ctx.stroke();
+      }
+      entry.ctx.restore();
+      entry.texture.needsUpdate = true;
+      avatar.strokes.push({ ...stroke });
+      if (transmit && avatar.id === localId) socket.emit('player:paint', stroke);
+    }
+
+    function redrawAvatarPaint(avatar, strokes) {
+      if (!avatar) return;
+      avatar.strokes = [];
+      for (const entry of avatar.canvases.values()) {
+        entry.ctx.clearRect(0, 0, entry.canvas.width, entry.canvas.height);
+        entry.ctx.fillStyle = '#f0f0e8';
+        entry.ctx.fillRect(0, 0, entry.canvas.width, entry.canvas.height);
+        entry.texture.needsUpdate = true;
+      }
+      for (const stroke of strokes || []) applyStroke(avatar, stroke, false);
+    }
+
+    function setPose(avatar, pose) {
+      if (!avatar) return;
+      avatar.pose = pose;
+      avatar.shape.rotation.set(0, 0, 0);
+      avatar.shape.position.set(0, 0, 0);
+      avatar.shape.scale.setScalar((avatar.bodyScale || 1) * (avatar.roleScale || 1));
+      avatar.upperBody.position.set(0, .72, 0);
+      avatar.upperBody.rotation.set(0, 0, 0);
+      for (const [key, pivot] of avatar.pivots) pivot.rotation.set(0, 0, 0);
+
+      const base = {
+        bodyY: .72, bodyLean: 0,
+        armLX: 0, armRX: 0, armLZ: .045, armRZ: -.045,
+        legLX: 0, legRX: 0, kneeLX: 0, kneeRX: 0
+      };
+      if (avatar.team === 'seeker' && pose === 'stand') {
+        // Relaxed two-handed carry: right hand presents the scanner, left hand supports it.
+        base.armLX = .75; base.armRX = .84;
+        base.armLZ = -1.52; base.armRZ = 1.52;
+      }
+      if (pose === 'crouch') {
+        base.bodyY = .565; base.bodyLean = .14;
+        base.armLX = -.12; base.armRX = -.12;
+        base.legLX = -.58; base.legRX = -.58;
+        base.kneeLX = .95; base.kneeRX = .95;
+      } else if (pose === 'sit') {
+        base.bodyY = .68;
+        base.legLX = -1.32; base.legRX = -1.32;
+        base.kneeLX = 1.32; base.kneeRX = 1.32;
+        base.armLX = .28; base.armRX = .28;
+      } else if (pose === 'lie') {
+        avatar.shape.rotation.z = Math.PI / 2;
+        avatar.shape.position.set(.72, .30, 0);
+        base.armLX = -.10; base.armRX = -.10;
+      } else if (pose === 'tpose') {
+        base.armLZ = -Math.PI / 2; base.armRZ = Math.PI / 2;
+      } else if (pose === 'curl') {
+        base.bodyY = .55; base.bodyLean = .48;
+        base.armLX = -.85; base.armRX = -.85;
+        base.legLX = -1.05; base.legRX = -1.05;
+        base.kneeLX = 1.65; base.kneeRX = 1.65;
+      } else if (pose === 'backbend') {
+        base.bodyY = .74; base.bodyLean = -.72;
+        base.armLX = .35; base.armRX = .35;
+        base.legLX = .10; base.legRX = .10;
+      } else if (pose === 'slant') {
+        avatar.shape.rotation.z = -.42;
+        avatar.shape.position.set(.20, .08, 0);
+        base.bodyLean = .08;
+      } else if (pose === 'scan') {
+        // Two-handed scan pose, aimed forward with the ring emitter visible.
+        base.bodyY = .75; base.bodyLean = .045;
+        base.armLX = .92; base.armRX = 1.02;
+        base.armLZ = -1.58; base.armRZ = 1.58;
+      } else if (pose === 'climb') {
+        base.bodyY = .70; base.bodyLean = .12;
+        // Reach overhead to make the wall-grab and ladder-climb pose readable.
+        base.armLX = .16; base.armRX = .16;
+        base.armLZ = -2.78; base.armRZ = 2.78;
+        base.legLX = -.72; base.legRX = -.72;
+        base.kneeLX = .65; base.kneeRX = .65;
+      }
+      avatar.poseBase = base;
+      updateAvatarAnimation(avatar, 0);
+    }
+
+    function updateAvatarAnimation(avatar, dt) {
+      if (!avatar || !avatar.poseBase) return;
+      const moving = avatar.moving && (avatar.pose === 'stand' || avatar.pose === 'crouch' || avatar.pose === 'climb');
+      if (moving) avatar.anim += dt * (avatar.pose === 'climb' ? 7.2 : avatar.sprinting ? 12.5 : 9.2);
+      const phase = avatar.anim;
+      const swing = moving ? Math.sin(phase) * (avatar.sprinting ? .58 : .43) : 0;
+      const kneeL = moving ? Math.max(0, Math.sin(phase + Math.PI)) * .48 : 0;
+      const kneeR = moving ? Math.max(0, Math.sin(phase)) * .48 : 0;
+      const base = avatar.poseBase;
+      avatar.upperBody.position.y = base.bodyY + (moving ? Math.abs(Math.sin(phase * 2)) * .025 : 0);
+      avatar.upperBody.rotation.x = base.bodyLean + (moving ? Math.sin(phase) * .035 : 0);
+      const armL = avatar.pivots.get('armL'), armR = avatar.pivots.get('armR');
+      const legL = avatar.pivots.get('legL'), legR = avatar.pivots.get('legR');
+      const kneeLPivot = avatar.pivots.get('kneeL'), kneeRPivot = avatar.pivots.get('kneeR');
+      const climbSwing = avatar.pose === 'climb' ? Math.sin(phase) * .28 : 0;
+      if (armL) armL.rotation.set(base.armLX - swing * .72 + climbSwing, 0, base.armLZ);
+      if (armR) armR.rotation.set(base.armRX + swing * .72 - climbSwing, 0, base.armRZ);
+      if (legL) legL.rotation.set(base.legLX + swing, 0, 0);
+      if (legR) legR.rotation.set(base.legRX - swing, 0, 0);
+      if (kneeLPivot) kneeLPivot.rotation.set(base.kneeLX + kneeL, 0, 0);
+      if (kneeRPivot) kneeRPivot.rotation.set(base.kneeRX + kneeR, 0, 0);
+      if (avatar.scannerPulseRing && avatar.scannerPulseAt) {
+        const t = (performance.now() - avatar.scannerPulseAt) / 420;
+        if (t >= 0 && t < 1) {
+          avatar.scannerPulseRing.visible = true;
+          avatar.scannerPulseRing.scale.setScalar(.55 + t * 2.15);
+          avatar.scannerPulseRing.material.opacity = .9 * (1 - t);
+        } else {
+          avatar.scannerPulseRing.visible = false;
+          avatar.scannerPulseAt = 0;
+        }
+      }
+    }
+
+    function updateAvatarFromData(data) {
+      if (!data || data.id === localId) return;
+      let avatar = avatars.get(data.id);
+      if (!avatar) {
+        avatar = makeAvatar(data.id, data.name, data.strokes || [], data.bodyType, data.bodySize, { metalness: data.metalness, roughness: data.roughness });
+        avatars.set(data.id, avatar);
+      }
+      avatar.name = data.name;
+      const previousTeam = avatar.team;
+      avatar.team = data.team;
+      if (avatar.scanner) avatar.scanner.visible = avatar.team === 'seeker';
+      if (previousTeam !== avatar.team) setPose(avatar, avatar.pose || 'stand');
+      applyAvatarMaterial(avatar, data.metalness ?? avatar.metalness, data.roughness ?? avatar.roughness);
+      avatar.found = !!data.found;
+      const nextPos = new THREE.Vector3(data.position?.x || 0, data.position?.y || 0, data.position?.z || 0);
+      const nextYaw = Number(data.yaw) || 0;
+      avatar.targetPosition.copy(nextPos); avatar.targetYaw = nextYaw;
+      avatar.moving = !!data.moving;
+      avatar.sprinting = !!data.sprinting;
+      if (!avatar.remoteInitialized) { avatar.position.copy(nextPos); avatar.root.position.copy(nextPos); avatar.yaw = nextYaw; avatar.root.rotation.y = nextYaw; avatar.remoteInitialized = true; }
+      if (avatar.pose !== data.pose) setPose(avatar, data.pose || 'stand');
+      avatar.root.visible = !avatar.found && data.team !== 'spectator' && !data.spectator;
+    }
+
+    function clearRemoteAvatars(existingIds = []) {
+      for (const [id, avatar] of avatars) {
+        if (!existingIds.includes(id)) {
+          disposeAvatar(avatar);
+          avatars.delete(id);
+        }
+      }
+    }
+
+    let localAvatar = null;
+    function updateLocalAvatarData(data) {
+      if (!data) return;
+      if (!localAvatar) localAvatar = makeAvatar(localId, data.name, data.strokes || [], data.bodyType, data.bodySize, { metalness: data.metalness, roughness: data.roughness });
+      localAvatar.name = data.name;
+      applyAvatarMaterial(localAvatar, data.metalness ?? localAvatar.metalness, data.roughness ?? localAvatar.roughness);
+      paintMetalness = localAvatar.metalness; paintRoughness = localAvatar.roughness;
+      $('metalnessSlider').value = String(Math.round(paintMetalness * 100));
+      $('roughnessSlider').value = String(Math.round(paintRoughness * 100));
+      $('metalnessValue').textContent = $('metalnessSlider').value;
+      $('roughnessValue').textContent = $('roughnessSlider').value;
+      localAvatar.position.set(data.position?.x || 0, data.position?.y || 0, data.position?.z || 0);
+      localAvatar.root.position.copy(localAvatar.position);
+      localAvatar.yaw = Number(data.yaw) || 0;
+      localAvatar.root.rotation.y = localAvatar.yaw;
+      const previousTeam = localAvatar.team;
+      localAvatar.team = data.team;
+      if (localAvatar.scanner) localAvatar.scanner.visible = localAvatar.team === 'seeker';
+      const nextRoleScale = localAvatar.team === 'seeker' ? 1.06 : 1;
+      if (localAvatar.roleScale !== nextRoleScale || previousTeam !== localAvatar.team) { localAvatar.roleScale = nextRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
+      localAvatar.found = !!data.found;
+      localAvatar.moving = !!data.moving;
+      localAvatar.sprinting = !!data.sprinting;
+      if (localAvatar.pose !== data.pose) setPose(localAvatar, data.pose || 'stand');
+      localAvatar.root.visible = !data.found && data.team !== 'spectator' && !data.spectator;
+    }
+
+    function updatePlayerPanel(players = []) {
+      const playingCount=players.filter(p=>!p.spectator).length; const watchingCount=players.filter(p=>p.spectator||p.team==='spectator').length;
+      $('playerCount').textContent = `(${playingCount}/10 · 観戦${watchingCount})`;
+      $('playerList').innerHTML = '';
+      for (const p of players) {
+        const row = document.createElement('div');
+        row.className = 'player-row' + (p.id === localId ? ' me' : '') + (p.found && !p.spectator ? ' found' : '');
+        const dot = document.createElement('span'); dot.className = 'dot';
+        const name = document.createElement('span'); name.className = 'player-name'; name.textContent = p.name + (p.id === localId ? ' (自分)' : '');
+        const role = document.createElement('span'); role.className = 'role';
+        const status = p.connected === false ? '通信復帰待ち' : (p.spectator || p.team === 'spectator') ? '観戦' : p.found ? '発見済み' : p.team === 'seeker' ? '鬼' : p.team === 'hider' ? '隠れ' : '待機';
+        role.textContent = p.team === 'hider' ? `${status} · ${p.score || 0}点` : status;
+        row.append(dot,name,role); $('playerList').append(row);
+      }
+    }
+
+    function updateGameControls() {
+      const isHost = currentRoom && currentRoom.hostId === localId;
+      const me = currentRoom?.players?.find(p => p.id === localId);
+      const isHider = me?.team === 'hider';
+      const isSpectator = !!(me?.spectator || me?.team === 'spectator');
+      $('spectatorControls').hidden = !isSpectator && !(me?.found && phase === 'search');
+      $('becomeSpectatorBtn').hidden = isSpectator || !(me?.found && phase === 'search');
+      const currentTarget = spectateTargetId;
+      const watchable = (currentRoom?.players || []).filter(p => p.id !== localId && !p.found && !p.spectator && p.connected !== false);
+      $('spectateTargetSelect').innerHTML = '';
+      for (const p of watchable) { const option=document.createElement('option');option.value=p.id;option.textContent=`${p.name}（${p.team==='seeker'?'鬼':'隠れ'}）`; $('spectateTargetSelect').append(option); }
+      spectateTargetId = watchable.some(p=>p.id===currentTarget) ? currentTarget : (watchable.find(p=>p.team==='seeker')?.id || watchable[0]?.id || null);
+      $('spectateTargetSelect').value = spectateTargetId || '';
+      $('spectateTargetSelect').disabled = !watchable.length;
+      if (isSpectator) updateCamera();
+      $('sidePanel').classList.toggle('spectator-view',isSpectator);
+      $('bottomPanel').style.display=isSpectator?'none':'';
+      $('mobileControls').style.display=isSpectator?'none':'';
+      $('mobileActions').style.display=isSpectator?'none':'';
+      if((isSpectator || (me?.found && phase==='search'))&&coarsePointer)$('sidePanel').classList.add('mobile-open');
+      if(!isSpectator)$('sidePanel').classList.remove('spectator-view');
+      if ((phase !== 'lobby' && !(phase === 'prep' && isHider)) && (paintMode || eyedropMode)) togglePaint(false);
+      $('teamTag').textContent = isSpectator ? '観戦中' : !me?.team ? '待機中' : me.team === 'seeker' ? '鬼チーム' : '隠れチーム';
+      $('teamTag').style.background = me?.team === 'seeker' ? 'rgba(238,140,120,.18)' : isSpectator ? 'rgba(231,198,107,.18)' : 'rgba(180,227,111,.17)';
+      $('teamTag').style.color = me?.team === 'seeker' ? '#ffad9b' : isSpectator ? 'var(--accent2)' : 'var(--accent)';
+      $('paintBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
+      $('eyedropBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
+      for (const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
+      $('climbBtn').disabled = isSpectator || !(me?.team === 'hider' && (phase === 'prep' || phase === 'search'));
+      $('scanBtn').disabled = isSpectator || !(me?.team === 'seeker' && phase === 'search');
+      const canWhistle = !isSpectator && !me?.found && me?.team === 'hider' && phase === 'search';
+      $('whistleBtn').style.display = canWhistle ? '' : 'none';
+      if (!canWhistle) {
+        whistleCooldownUntil = 0;
+        whistleRequestPending = false;
+      }
+      updateWhistleButton();
+      $('hostActions').innerHTML = '';
+      if (phase === 'lobby' && isHost) {
+        const start = document.createElement('button'); start.className = 'btn primary'; start.textContent = mapCollidersReady ? 'ゲーム開始' : 'ステージ準備中…'; start.disabled = !mapCollidersReady; start.onclick = () => socket.emit('game:start', r => { if (!r?.ok) showToast(r?.error || '開始できません'); });
+        $('hostActions').append(start);
+      } else if (phase === 'lobby') {
+        const wait = document.createElement('span'); wait.style.cssText = 'font-size:10px;color:var(--muted)'; wait.textContent = 'ホストがゲームを開始するまで待機'; $('hostActions').append(wait);
+      } else if (phase === 'prep' && isHider) {
+        const wait = document.createElement('span'); wait.style.cssText = 'font-size:10px;color:var(--accent)'; wait.textContent = '準備時間：色を塗って隠れよう'; $('hostActions').append(wait);
+      } else if (phase === 'prep' && me?.team === 'seeker') {
+        const wait = document.createElement('span'); wait.style.cssText = 'font-size:10px;color:#ffad9b'; wait.textContent = '探索開始まで待機'; $('hostActions').append(wait);
+      }
+      if (phase === 'ended') $('endOverlay').style.display = 'grid';
+      else $('endOverlay').style.display = 'none';
+      $('rematchBtn').style.display = isHost ? 'block' : 'none';
+      $('backLobbyBtn').style.display = isHost ? 'none' : 'block';
+      const showPaintOptions = paintMode || eyedropMode;
+      $('paintOptions').classList.toggle('show', showPaintOptions);
+      $('crosshair').style.display = phase === 'search' && me?.team === 'seeker' ? 'block' : 'none';
+      updateHint();
+    }
+
+    function updateHint() {
+      const me = currentRoom?.players?.find(p => p.id === localId);
+      let text = coarsePointer ? '左スティック：移動 / 画面ドラッグ：視点 / 2本指：ズーム' : 'WASD：移動 / マウスドラッグ：視点 / Space：ジャンプ / Shift：ダッシュ / E：登る';
+      if (me?.spectator || me?.team === 'spectator') text = '観戦中：プレイヤー一覧から視点を切り替えられます';
+      else if (paintMode) text = coarsePointer ? '体を指でなぞってペイント · 色・筆サイズを調整' : '体をドラッグしてペイント · 右ドラッグで視点回転';
+      else if (eyedropMode) text = '色を取りたい家具・床をタップ';
+      else if (phase === 'prep' && me?.team === 'hider') text = '色を塗って、家具の近くに隠れよう';
+      else if (phase === 'search' && me?.team === 'seeker') text = coarsePointer ? '対象をタップして短くスキャン / 見通しと距離が必要' : '対象をクリックして短くスキャン / 見通しと距離が必要';
+      else if (me?.team === 'hider' && (phase === 'prep' || phase === 'search')) text = coarsePointer ? '登るボタン：近くのハシゴや登れる場所をよじ登る' : 'E：近くのハシゴや登れる場所をよじ登る';
+      else if (phase === 'prep' && me?.team === 'seeker') text = '準備時間中。探索開始まで待機';
+      $('hint').textContent = text;
+    }
+
+    function updateTimer() {
+      if (!phaseEndsAt || phase === 'lobby' || phase === 'ended') { $('timer').textContent = phase === 'lobby' ? 'READY' : '--:--'; return; }
+      const seconds = Math.max(0, Math.ceil((phaseEndsAt - Date.now()) / 1000));
+      $('timer').textContent = `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
+    }
+
+    let lastExposureReportAt = 0;
+    function reportVisibleHiders() {
+      if (phase !== 'search' || !localAvatar || !currentRoom || localAvatar.team !== 'seeker') return;
+      const now = performance.now();
+      if (now - lastExposureReportAt < 950) return;
+      lastExposureReportAt = now;
+      const origin = camera.position.clone();
+      const forward = camera.getWorldDirection(new THREE.Vector3()).normalize();
+      const avatarParts = [...avatars.values()].flatMap(a => [...a.parts.values()]);
+      const occluders = [...worldMeshes, ...avatarParts];
+      for (const avatar of avatars.values()) {
+        if (avatar.team !== 'hider' || avatar.found || !avatar.root.visible) continue;
+        const point = avatar.position.clone().add(new THREE.Vector3(0, .95, 0));
+        const toTarget = point.clone().sub(origin);
+        const distance = toTarget.length();
+        if (distance > 15 || distance < .1) continue;
+        const direction = toTarget.normalize();
+        if (forward.dot(direction) < .86) continue;
+        raycaster.set(origin, direction);
+        raycaster.far = distance + .12;
+        const hits = raycaster.intersectObjects(occluders, false);
+        if (hits.length && hits[0].object.userData.avatarOwner === avatar.id) {
+          socket.emit('player:exposure', { targetId: avatar.id });
+        }
+      }
+    }
+
+    function setRoomState(room) {
+      const previousPhase = phase;
+      const previousSelf = currentRoom?.players?.find(p=>p.id===localId);
+      const nextSelf = room.players?.find(p=>p.id===localId);
+      if(previousSelf && !previousSelf.spectator && (nextSelf?.spectator || nextSelf?.team==='spectator')) $('chatMessages').innerHTML='';
+      currentRoom = room;
+      if (room.mapId && room.mapId !== currentMapId) { mapCollidersReady=false; buildMap(room.mapId); }
+      const ambientProfile={school:[58,87],home:[52,78],mall:[66,99],sewer:[42,63],museum:[49,73],warehouse:[46,69],mansion:[55,82],hotel:[60,90],backrooms:[38,57],aquarium:[64,96]}[room.mapId]||[54,81];
+      if(ambienceNodes[0]){ambienceNodes[0].frequency.setTargetAtTime(ambientProfile[0],audioContext.currentTime,.35);ambienceNodes[1].frequency.setTargetAtTime(ambientProfile[1],audioContext.currentTime,.35);}
+      phase = room.phase;
+      if (room.hostId === localId && phase === 'lobby' && !mapCollidersReady) {
+        const boxes = platformBounds.map(b => ({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,minY:b.minY ?? 0,top:b.top,platform:!!b.platform,climbable:!!b.climbable,name:b.name}));
+        const ladders = climbZones.map(z => ({x:z.x,z:z.z,top:z.top,radius:z.radius}));
+        socket.emit('map:colliders',{mapId:room.mapId,boxes,ladders},r=>{mapCollidersReady=!!r?.ok;if(!r?.ok)showToast(r?.error||'ステージ判定を登録できませんでした');updateGameControls();});
+      }
+      if (phase === 'ended') {
+        scanActive = false;
+        if (pendingScan) { clearTimeout(pendingScan); pendingScan = null; }
+      }
+      if ((previousPhase === 'lobby' && phase === 'prep') || (previousPhase === 'ended' && phase === 'lobby')) {
+        scanActive=false; if(pendingScan){clearTimeout(pendingScan);pendingScan=null;} climbHeld=false;
+        if (localAvatar) { disposeAvatar(localAvatar); localAvatar = null; }
+        for (const a of avatars.values()) disposeAvatar(a);
+        avatars.clear();
+      }
+      phaseEndsAt = room.phaseEndsAt || 0;
+      result = room.result;
+      $('roomCodeView').textContent = room.code;
+      $('phaseLabel').textContent = phase === 'lobby' ? 'ロビー' : phase === 'prep' ? '隠れる準備' : phase === 'search' ? '探索中' : 'ラウンド終了';
+      updatePlayerPanel(room.players);
+      const self = room.players.find(p => p.id === localId);
+      if (self) {
+        updateLocalAvatarData(self);
+        for (const [id, pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant']]) {
+          $(id).classList.toggle('active', pose === (self.pose || 'stand'));
+        }
+      }
+      const ids = room.players.filter(p => p.id !== localId).map(p => p.id);
+      clearRemoteAvatars(ids);
+      room.players.filter(p => p.id !== localId).forEach(updateAvatarFromData);
+      updateGameControls();
+      updateTimer();
+      if (phase === 'ended') {
+        const observing = !!(self?.spectator || self?.team === 'spectator');
+        const won = (result === 'seekers' && self?.team === 'seeker') || (result === 'hiders' && self?.team === 'hider');
+        $('endTitle').textContent = result === 'seekers' ? '鬼チームの勝利！' : '隠れチームの勝利！';
+        $('endText').textContent = observing ? '観戦お疲れさまでした。' : won ? 'あなたのチームが勝ちました。' : '今回は相手チームの勝利です。';
+      }
+    }
+
+    socket.on('map:colliders-ready',data=>{if(data?.code===currentRoom?.code&&data?.mapId===currentMapId){mapCollidersReady=true;updateGameControls();}});
+
+    function showToast(message) {
+      $('toast').textContent = message;
+      $('toast').classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2300);
+    }
+
+    // Scene collision, platforms and marked climb routes.
+    function isInsidePlatform(x,z,b) { return x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ; }
+    function groundHeight(x,z) {
+      let h = 0;
+      for (const b of platformBounds) if (b.platform && isInsidePlatform(x,z,b) && b.top <= 3.2) h = Math.max(h,b.top);
+      return h;
+    }
+    function collidesWithFurniture(x,z,feetY) {
+      const footprint = .19 * (localAvatar?.bodyScale || 1);
+      for (const b of platformBounds) {
+        const overlaps = x > b.minX - footprint && x < b.maxX + footprint && z > b.minZ - footprint && z < b.maxZ + footprint;
+        if (overlaps && feetY < b.top - .08) return true;
+      }
+      return false;
+    }
+    function nearestClimbZone(x,z) {
+      let best=null, bestDistance=Infinity;
+      for(const zone of climbZones){
+        const distance=Math.hypot(x-zone.x,z-zone.z);
+        if(distance<Math.min(zone.radius,.45) && distance<bestDistance){best=zone;bestDistance=distance;}
+      }
+      return best;
+    }
+    function findReachableClimbWall(x,z,feetY) {
+      let best = null, bestDistance = Infinity;
+      const reach = 2.15 * (localAvatar?.bodyScale || 1);
+      for (const wall of climbSurfaces) {
+        const dx = x < wall.minX ? wall.minX - x : x > wall.maxX ? x - wall.maxX : 0;
+        const dz = z < wall.minZ ? wall.minZ - z : z > wall.maxZ ? z - wall.maxZ : 0;
+        const distance = Math.hypot(dx, dz);
+        if (distance > .82 || distance >= bestDistance) continue;
+        if (wall.top > feetY + reach || wall.top < feetY + .72) continue;
+        // Determine which side the player approached from. Wall segments are thin on one axis.
+        let axis, side;
+        if (wall.w <= wall.d) {
+          axis = 'x';
+          side = Math.sign(x - wall.x) || (dx ? Math.sign(dx) : 1);
+        } else {
+          axis = 'z';
+          side = Math.sign(z - wall.z) || (dz ? Math.sign(dz) : 1);
+        }
+        best = { wall, axis, side };
+        bestDistance = distance;
+      }
+      return best;
+    }
+    function wallClimbLanding(candidate, fromX, fromZ) {
+      const { wall, axis, side } = candidate;
+      const offset = .58;
+      if (axis === 'x') {
+        const exitX = wall.x - side * (wall.w / 2 + offset);
+        const margin = Math.min(.38, wall.d * .18);
+        const baseZ = Math.max(wall.minZ + margin, Math.min(wall.maxZ - margin, fromZ));
+        const candidates = [baseZ, baseZ + .65, baseZ - .65, baseZ + 1.2, baseZ - 1.2];
+        for (const z of candidates) if (z > wall.minZ + .1 && z < wall.maxZ - .1 && !collidesWithFurniture(exitX,z,0)) return {x:exitX,z};
+        return {x:exitX,z:baseZ};
+      }
+      const exitZ = wall.z - side * (wall.d / 2 + offset);
+      const margin = Math.min(.38, wall.w * .18);
+      const baseX = Math.max(wall.minX + margin, Math.min(wall.maxX - margin, fromX));
+      const candidates = [baseX, baseX + .65, baseX - .65, baseX + 1.2, baseX - 1.2];
+      for (const x of candidates) if (x > wall.minX + .1 && x < wall.maxX - .1 && !collidesWithFurniture(x,exitZ,0)) return {x,z:exitZ};
+      return {x:baseX,z:exitZ};
+    }
+    function requestJump() { jumpRequested = true; }
+    let jumpInProgress = false;
+    function updateLocalMovement(dt) {
+      if (!localAvatar || !currentRoom) return;
+      const self = currentRoom.players.find(p => p.id === localId);
+      if (!self || self.found || self.spectator || self.team === 'spectator') { if (localAvatar) { localAvatar.moving=false; localAvatar.root.visible=false; } movement={x:0,y:0}; sprintHeld=false; keys.clear(); return; }
+      if (phase === 'ended') {
+        localAvatar.moving = false; localAvatar.sprinting = false;
+        localVerticalVelocity = 0; jumpRequested = false;
+        localAvatar.root.position.copy(localAvatar.position);
+        return;
+      }
+      const frozen = phase === 'prep' && self.team === 'seeker';
+      const blockedInput = paintMode || eyedropMode || frozen || scanActive;
+      let inputX = blockedInput ? 0 : movement.x;
+      let inputY = blockedInput ? 0 : movement.y;
+      if (!blockedInput) {
+        if (keys.has('KeyA') || keys.has('ArrowLeft')) inputX -= 1;
+        if (keys.has('KeyD') || keys.has('ArrowRight')) inputX += 1;
+        if (keys.has('KeyW') || keys.has('ArrowUp')) inputY -= 1;
+        if (keys.has('KeyS') || keys.has('ArrowDown')) inputY += 1;
+      }
+      const len = Math.hypot(inputX,inputY);
+      if (len > 1) { inputX /= len; inputY /= len; }
+      const forward = new THREE.Vector3(Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+      const right = new THREE.Vector3(Math.cos(cameraYaw),0,Math.sin(cameraYaw));
+      const dir = right.multiplyScalar(inputX).add(forward.multiplyScalar(-inputY));
+      const wantsLadder = !blockedInput && self.team === 'hider' && (climbHeld || keys.has('KeyE'));
+      const ladderZone = wantsLadder ? nearestClimbZone(localAvatar.position.x,localAvatar.position.z) : null;
+      if (!wantsLadder && !localAvatar.climbing && !localAvatar.wallClimb) climbPermitReady=false;
+      const oldX=localAvatar.position.x, oldZ=localAvatar.position.z;
+      if (climbPermitPending) { localAvatar.moving=false; localAvatar.sprinting=false; localVerticalVelocity=0; jumpRequested=false; localAvatar.root.position.copy(localAvatar.position); return; }
+      let moving=false, climbingNow=false;
+
+      if (localAvatar.wallClimb) {
+        const climb = localAvatar.wallClimb;
+        climb.elapsed = Math.min(climb.duration, climb.elapsed + dt);
+        const t = Math.min(1, climb.elapsed / climb.duration);
+        const eased = t * t * (3 - 2 * t);
+        const arc = Math.sin(Math.PI * t) * Math.min(.48, climb.wall.h * .12);
+        localAvatar.position.set(
+          THREE.MathUtils.lerp(climb.start.x, climb.landing.x, eased),
+          THREE.MathUtils.lerp(climb.start.y, climb.wall.top + .08, eased) + arc,
+          THREE.MathUtils.lerp(climb.start.z, climb.landing.z, eased)
+        );
+        moving = true; climbingNow = true;
+        if (t >= 1) {
+          const support = groundHeight(climb.landing.x, climb.landing.z);
+          localAvatar.position.set(climb.landing.x, support, climb.landing.z);
+          localAvatar.wallClimb = null; localAvatar.wallClimbLanding = null; climbPermitReady=false;
+          localVerticalVelocity=0; jumpInProgress=false; moving=false; climbingNow=false;
+          showToast(`${climb.wall.name}を登り越えました`);
+        }
+      } else if (ladderZone && !climbPermitReady) {
+        if (!climbPermitPending) {
+          climbPermitPending = true;
+          socket.emit('player:climb-start',{x:localAvatar.position.x,z:localAvatar.position.z},r=>{
+            climbPermitPending=false;
+            if (r?.ok) { climbPermitReady=true; playSfx('climb'); }
+            else { climbPermitReady=false; showToast(r?.error||'ここからは登れません'); }
+          });
+        }
+        localVerticalVelocity=0; moving=false;
+      } else if (ladderZone && climbPermitReady) {
+        localAvatar.climbing=true; localAvatar.climbZone=ladderZone; localVerticalVelocity=0;
+        localAvatar.position.x=ladderZone.x; localAvatar.position.z=ladderZone.z;
+        localAvatar.position.y=Math.min(ladderZone.top,localAvatar.position.y+2.15*dt);
+        moving=true; climbingNow=true;
+        if(localAvatar.position.y>=ladderZone.top-.025){
+          localAvatar.position.set(ladderZone.exitX,ladderZone.top,ladderZone.exitZ);
+          localAvatar.climbing=false; localAvatar.climbZone=null; climbHeld=false; climbPermitReady=false;
+          localVerticalVelocity=0; jumpInProgress=false; climbingNow=false;
+          playSfx('land'); showToast(`${ladderZone.name}を登りました`);
+        }
+      } else {
+        localAvatar.climbing=false; localAvatar.climbZone=null;
+        const speed = sprintHeld || keys.has('ShiftLeft') || keys.has('ShiftRight') ? 5.5 : 3.65;
+        moving = dir.lengthSq() > .001;
+        if (moving) dir.normalize();
+        let nx = oldX + (moving ? dir.x * speed * dt : 0);
+        let nz = oldZ + (moving ? dir.z * speed * dt : 0);
+        nx = Math.max(-19.25, Math.min(19.25,nx)); nz = Math.max(-19.25, Math.min(19.25,nz));
+        if (collidesWithFurniture(nx,oldZ,localAvatar.position.y)) nx=oldX;
+        if (collidesWithFurniture(localAvatar.position.x,nz,localAvatar.position.y)) nz=oldZ;
+        localAvatar.position.x=nx; localAvatar.position.z=nz;
+        if (moving) localAvatar.yaw=Math.atan2(dir.x,-dir.z);
+        const support=groundHeight(nx,nz);
+        if (!blockedInput && jumpRequested && localAvatar.position.y <= support + .04) {
+          localVerticalVelocity=6.2;
+          jumpInProgress = true;
+          playSfx('jump');
+        }
+        localVerticalVelocity-=15*dt;
+        localAvatar.position.y+=localVerticalVelocity*dt;
+
+        // A jump must physically raise the hands to the wall top. If reachable, the hider grabs it.
+        if (self.team === 'hider' && jumpInProgress && localVerticalVelocity > -1.15) {
+          const candidate = findReachableClimbWall(nx,nz,localAvatar.position.y);
+          if (candidate && !climbPermitPending && !climbPermitReady) {
+            const startAt = {x:nx,y:localAvatar.position.y,z:nz};
+            const landing = wallClimbLanding(candidate,nx,nz);
+            localVerticalVelocity = 0; jumpInProgress = false; moving = false;
+            climbPermitPending = true;
+            socket.emit('player:climb-start',{x:nx,z:nz},r=>{
+              climbPermitPending=false;
+              if(!r?.ok){climbPermitReady=false;showToast(r?.error||'壁に手が届きません');return;}
+              climbPermitReady=true;
+              if(!localAvatar || !currentRoom) return;
+              localAvatar.position.set(startAt.x,startAt.y,startAt.z);
+              localAvatar.wallClimb = {wall:candidate.wall,axis:candidate.axis,side:candidate.side,start:startAt,landing,elapsed:0,duration:Math.max(.72,Math.min(1.15,.58+candidate.wall.h*.12))};
+              localAvatar.wallClimbLanding=landing;
+              playSfx('climb'); showToast(`${candidate.wall.name}につかまりました。登り越えます`);
+            });
+          }
+        }
+        if (localAvatar.position.y<=support && !localAvatar.wallClimb) {
+          const landed = jumpInProgress && localVerticalVelocity < -1;
+          localAvatar.position.y=support; localVerticalVelocity=0; jumpInProgress=false;
+          if (landed) playSfx('land');
+        }
+        if(localAvatar.position.y<0){localAvatar.position.y=0;localVerticalVelocity=0;jumpInProgress=false;}
+      }
+
+      jumpRequested=false;
+      localAvatar.root.position.copy(localAvatar.position); localAvatar.root.rotation.y=localAvatar.yaw;
+      const sprinting=!climbingNow && (sprintHeld||keys.has('ShiftLeft')||keys.has('ShiftRight'));
+      const stepNow=performance.now();
+      if(moving&&!climbingNow&&stepNow-lastFootstepAt>(sprinting?290:440)){playSfx(sprinting?'sprint-step':'step');lastFootstepAt=stepNow;}
+      let pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(self.pose||'stand'));
+      if(!climbingNow && moving && !['stand','crouch'].includes(pose)){
+        pose='stand'; self.pose='stand';
+        for(const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant']) $(id).classList.toggle('active',id==='poseStand');
+      }
+      if(localAvatar.pose!==pose)setPose(localAvatar,pose);
+      localAvatar.moving=moving; localAvatar.sprinting=sprinting;
+      if(performance.now()-lastMoveSent>55){
+        lastMoveSent=performance.now();
+        socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving,sprinting});
+      }
+    }
+
+    function updateCamera() {
+      const self = currentRoom?.players?.find(p=>p.id===localId);
+      if (self?.spectator || self?.team === 'spectator') {
+        const targetAvatar = avatars.get(spectateTargetId) || [...avatars.values()].find(a=>!a.found);
+        if (!targetAvatar) return;
+        const target = targetAvatar.position.clone().add(new THREE.Vector3(0,1.25,0));
+        const distance = Math.max(3.8,cameraDistance); const horizontal=Math.cos(cameraPitch)*distance;
+        camera.position.set(target.x-Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*distance,target.z+Math.cos(cameraYaw)*horizontal);camera.lookAt(target);return;
+      }
+      if (!localAvatar) return;
+      const distance = paintMode ? Math.max(3.2, Math.min(8.2, cameraDistance)) : cameraDistance;
+      const target = localAvatar.position.clone().add(new THREE.Vector3(0,1.15,0));
+      const horizontal = Math.cos(cameraPitch) * distance;
+      camera.position.set(
+        target.x - Math.sin(cameraYaw) * horizontal,
+        target.y + Math.sin(cameraPitch) * distance,
+        target.z + Math.cos(cameraYaw) * horizontal
+      );
+      camera.lookAt(target);
+    }
+
+    function setPointerRay(event) {
+      const rect = canvas.getBoundingClientRect();
+      pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc,camera);
+    }
+
+    function paintOnOwnAvatar(event) {
+      if (!localAvatar) return false;
+      setPointerRay(event);
+      const objects = [...localAvatar.parts.values()];
+      const hits = raycaster.intersectObjects(objects,false);
+      if (!hits.length) return false;
+      const hit = hits[0];
+      const part = hit.object.userData.paintPart;
+      if (!hit.uv || !part) return false;
+      const previous = lastPaintUvByPart.get(part);
+      const stroke = {
+        part, u: hit.uv.x, v: hit.uv.y,
+        fromU: previous?.u ?? hit.uv.x,
+        fromV: previous?.v ?? hit.uv.y,
+        color: selectedColor, size: brushSize,
+        strokeId: activePaintStrokeId || `paint_${Date.now().toString(36)}`
+      };
+      applyStroke(localAvatar, stroke, true);
+      lastPaintUvByPart.set(part, { u: hit.uv.x, v: hit.uv.y });
+      return true;
+    }
+
+    function sampleWorldColor(event) {
+      setPointerRay(event);
+      const hits = raycaster.intersectObjects(worldMeshes,false);
+      if (!hits.length) return false;
+      const object = hits[0].object;
+      let color = object.userData.sampleColor;
+      if (!color && object.material?.color) color = `#${object.material.color.getHexString()}`;
+      if (color) {
+        setPaintColor(color);
+        paintMode = false; eyedropMode = false;
+        $('paintBtn').classList.remove('active'); $('eyedropBtn').classList.remove('active');
+        $('paintOptions').classList.remove('show');
+        updateHint(); showToast(`色を取得：${color}`);
+        return true;
+      }
+      return false;
+    }
+
+    let pendingScan = null;
+    function getTargetAtPointer(event) {
+      setPointerRay(event);
+      const allTargetParts = [...avatars.values()].flatMap(a => [...a.parts.values()]);
+      const hits = raycaster.intersectObjects([...worldMeshes, ...allTargetParts], false);
+      if (!hits.length) return null;
+      const id = hits[0].object.userData.avatarOwner;
+      const avatar = id ? avatars.get(id) : null;
+      if (!avatar || avatar.found || avatar.team !== 'hider') return null;
+      const distance = avatar.position.distanceTo(localAvatar.position);
+      if (distance > 6.2) return null;
+      return avatar;
+    }
+    function beginScan(event) {
+      const me = currentRoom?.players?.find(p => p.id === localId);
+      if (!me || me.team !== 'seeker' || phase !== 'search' || scanActive) return;
+      if (Date.now() < nextScanAt) { showToast('スキャンの再使用まで少し待ってください'); return; }
+      const target = getTargetAtPointer(event);
+      if (!target) { showToast('視界内の近くに対象がいません'); return; }
+      if (pendingScan) clearTimeout(pendingScan);
+      scanActive=true;
+      playSfx('scan');
+      localAvatar.scannerPulseAt = performance.now();
+      const savedPose=localAvatar.pose==='scan'?'stand':(localAvatar.pose||'stand');
+      localAvatar.moving=false; localAvatar.sprinting=false;
+      localAvatar.yaw = cameraYaw;
+      localAvatar.root.rotation.y = localAvatar.yaw;
+      setPose(localAvatar,'scan');
+      $('crosshair').classList.remove('scan-pulse'); void $('crosshair').offsetWidth; $('crosshair').classList.add('scan-pulse');
+      socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose:'scan',moving:false,sprinting:false});
+      showToast('スキャン中…');
+      const point={clientX:event.clientX,clientY:event.clientY};
+      socket.emit('player:scan-start',{targetId:target.id},startResult=>{
+        if (!startResult?.ok) {
+          scanActive=false;
+          setPose(localAvatar,savedPose);
+          socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose:savedPose,moving:false,sprinting:false});
+          showToast(startResult?.error||'スキャンを開始できません');
+          $('crosshair').classList.remove('scan-pulse');
+          return;
+        }
+        pendingScan=setTimeout(()=>{
+          pendingScan=null;
+          scanActive=false; nextScanAt=Date.now()+1250;
+          const stillTarget=getTargetAtPointer(point);
+          if(stillTarget && stillTarget.id===target.id){
+            socket.emit('player:found',{targetId:target.id},r=>{
+              if(!r?.ok)showToast(r?.error||'発見できません');
+            });
+          } else { socket.emit('player:scan-cancel'); showToast('対象を見失いました'); }
+          if(localAvatar){setPose(localAvatar,savedPose);socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose:savedPose,moving:false,sprinting:false});}
+          $('crosshair').classList.remove('scan-pulse');
+        },520);
+      });
+    }
+    function tryFindTarget(event) { beginScan(event); }
+
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+    canvas.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') {
+        canvasTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (canvasTouches.size === 2) {
+          activeCanvasPointerId = null;
+          isPointerDown = false;
+          pointerMoved = true;
+          const pts = [...canvasTouches.values()];
+          pinchStartDistance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          pinchStartCameraDistance = cameraDistance;
+          canvas.setPointerCapture?.(event.pointerId);
+          return;
+        }
+      }
+      if (activeCanvasPointerId !== null) return;
+      if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
+      activeCanvasPointerId = event.pointerId;
+      activeCanvasButton = event.button;
+      isPointerDown = true; pointerMoved = false;
+      pointerStart = { x: event.clientX, y: event.clientY };
+      previousPointer = { x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture?.(event.pointerId);
+      if (paintMode && activeCanvasButton === 0) {
+        activePaintStrokeId = `paint_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+        lastPaintUvByPart.clear();
+        paintOnOwnAvatar(event);
+      }
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch' && canvasTouches.has(event.pointerId)) {
+        canvasTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (canvasTouches.size >= 2) {
+          const pts = [...canvasTouches.values()];
+          const distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (pinchStartDistance > 0) cameraDistance = Math.max(3.2, Math.min(11, pinchStartCameraDistance - (distance - pinchStartDistance) * .018));
+          return;
+        }
+      }
+      if (!isPointerDown || event.pointerId !== activeCanvasPointerId) return;
+      const dx = event.clientX - previousPointer.x;
+      const dy = event.clientY - previousPointer.y;
+      const dragThreshold = event.pointerType === 'touch' ? 11 : 5;
+      if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > dragThreshold) pointerMoved = true;
+      if (paintMode && activeCanvasButton === 0) paintOnOwnAvatar(event);
+      else if (!eyedropMode && (activeCanvasButton === 0 || activeCanvasButton === 2) && pointerMoved) {
+        const sensitivity = (event.pointerType === 'touch' ? 0.008 : 0.006) * (settings.sensitivity / 100);
+        cameraYaw -= dx * sensitivity;
+        cameraPitch = Math.max(-0.05, Math.min(0.78, cameraPitch + dy * sensitivity * 0.68 * (settings.invertY ? -1 : 1)));
+        if (currentRoom?.players?.find(p=>p.id===localId)?.spectator) updateCamera();
+      }
+      previousPointer = { x: event.clientX, y: event.clientY };
+    });
+    function finishCanvasPointer(event) {
+      if (event.pointerType === 'touch') {
+        canvasTouches.delete(event.pointerId);
+        if (canvasTouches.size < 2) pinchStartDistance = 0;
+      }
+      if (!isPointerDown || event.pointerId !== activeCanvasPointerId) return;
+      const wasTap = !pointerMoved;
+      if (wasTap && activeCanvasButton === 0 && !paintMode && eyedropMode) sampleWorldColor(event);
+      else if (wasTap && activeCanvasButton === 0 && !paintMode && !eyedropMode) tryFindTarget(event);
+      isPointerDown = false;
+      activeCanvasPointerId = null;
+      activePaintStrokeId = null;
+      lastPaintUvByPart.clear();
+    }
+    canvas.addEventListener('pointerup', finishCanvasPointer);
+    canvas.addEventListener('pointercancel', event => {
+      canvasTouches.delete(event.pointerId);
+      if (event.pointerId === activeCanvasPointerId) {
+        isPointerDown = false; activeCanvasPointerId = null;
+        activePaintStrokeId = null; lastPaintUvByPart.clear();
+      }
+      if (canvasTouches.size < 2) pinchStartDistance = 0;
+    });
+    canvas.addEventListener('wheel', event => {
+      cameraDistance = Math.max(3.2, Math.min(11, cameraDistance + Math.sign(event.deltaY) * 0.45));
+    }, { passive: true });
+
+    window.addEventListener('keydown', event => {
+      const uiFocused = event.target && (event.target.matches('input, textarea, select, button, [contenteditable="true"]') || event.target.isContentEditable);
+      if (uiFocused || $('game').style.display !== 'block') return;
+      keys.add(event.code);
+      if (event.code === 'Space') { event.preventDefault(); requestJump(); }
+      if (event.code === 'Digit1' || event.key === '1') { event.preventDefault(); requestWhistle(); }
+      if (event.code === 'Escape' && paintMode) togglePaint(false);
+    });
+    window.addEventListener('keyup', event => keys.delete(event.code));
+    const releaseAllControls = () => { keys.clear(); movement = { x: 0, y: 0 }; sprintHeld = false; climbHeld = false; jumpRequested = false; isPointerDown = false; activeCanvasPointerId = null; };
+    window.addEventListener('blur', releaseAllControls);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllControls(); });
+
+    // Mobile joystick.
+    const stick = $('stickBase'), knob = $('stickKnob');
+    let stickPointer = null;
+    stick.addEventListener('pointerdown',event=>{stickPointer=event.pointerId;stick.setPointerCapture(event.pointerId);moveStick(event);});
+    stick.addEventListener('pointermove',event=>{if(stickPointer===event.pointerId)moveStick(event);});
+    function moveStick(event) {
+      const r=stick.getBoundingClientRect();
+      let dx=event.clientX-(r.left+r.width/2),dy=event.clientY-(r.top+r.height/2);
+      const max=Math.max(28, (r.width / 2) - 18), len=Math.hypot(dx,dy);
+      if(len>max){dx=dx/len*max;dy=dy/len*max;}
+      knob.style.transform=`translate(${dx}px,${dy}px)`;
+      movement={x:dx/max,y:dy/max};
+    }
+    function resetStick(){stickPointer=null;knob.style.transform='';movement={x:0,y:0};}
+    stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);
+    $('jumpBtn').addEventListener('pointerdown', event => { event.preventDefault(); requestJump(); });
+    const runButton = $('runBtn');
+    runButton.addEventListener('pointerdown', event => { event.preventDefault(); sprintHeld = true; runButton.classList.add('active'); runButton.setPointerCapture?.(event.pointerId); });
+    const releaseSprint = () => { sprintHeld = false; runButton.classList.remove('active'); };
+    runButton.addEventListener('pointerup', releaseSprint);
+    runButton.addEventListener('pointercancel', releaseSprint);
+    runButton.addEventListener('lostpointercapture', releaseSprint);
+    window.addEventListener('pointerup', event => { if (event.pointerType === 'touch' && sprintHeld && !runButton.hasPointerCapture?.(event.pointerId)) releaseSprint(); });
+    const climbButton=$('climbBtn');
+    climbButton.addEventListener('pointerdown',event=>{event.preventDefault();climbHeld=true;climbButton.classList.add('active');climbButton.setPointerCapture?.(event.pointerId);});
+    const releaseClimb=()=>{climbHeld=false;climbButton.classList.remove('active');};
+    climbButton.addEventListener('pointerup',releaseClimb); climbButton.addEventListener('pointercancel',releaseClimb); climbButton.addEventListener('lostpointercapture',releaseClimb);
+    $('scanBtn').addEventListener('click',()=>{
+      const center={clientX:window.innerWidth/2,clientY:window.innerHeight/2};
+      beginScan(center);
+    });
+    $('whistleBtn').addEventListener('click', requestWhistle);
+
+    function updateWhistleButton(){
+      const button=$('whistleBtn');
+      if(!button)return;
+      const remaining=Math.max(0,whistleCooldownUntil-Date.now());
+      const seconds=Math.ceil(remaining/1000);
+      const label=whistleRequestPending?'送信中…':seconds>0?`口笛 ${seconds}`:'口笛';
+      button.disabled=whistleRequestPending||seconds>0;
+      if(whistleButtonLabel!==label){button.textContent=label;whistleButtonLabel=label;}
+      button.title=seconds>0?`口笛はあと${seconds}秒で使えます`:'鬼に音の方向を知らせる口笛';
+      button.setAttribute('aria-label',button.title);
+    }
+
+    function requestWhistle(){
+      const me=currentRoom?.players?.find(p=>p.id===localId);
+      if(!me || me.team!=='hider' || phase!=='search' || me.found || me.spectator){showToast('口笛は探索中の隠れ側だけ使えます');return;}
+      if(whistleRequestPending)return;
+      const remaining=whistleCooldownUntil-Date.now();
+      if(remaining>0){showToast(`口笛はあと${Math.ceil(remaining/1000)}秒で使えます`);return;}
+      whistleRequestPending=true;
+      updateWhistleButton();
+      audioReady();
+      socket.emit('player:whistle',{},result=>{
+        whistleRequestPending=false;
+        if(!result?.ok){
+          if(result?.remainingMs>0)whistleCooldownUntil=Date.now()+result.remainingMs;
+          updateWhistleButton();
+          showToast(result?.error||'口笛を鳴らせません');
+          return;
+        }
+        whistleCooldownUntil=Date.now()+(Number(result.cooldownMs)||8000);
+        updateWhistleButton();
+        playSfx('whistle');
+        showToast(result.heardBy>0 ? `口笛を鳴らした · 鬼${result.heardBy}人に聞こえた` : '口笛を鳴らした · 鬼には届かなかった');
+      });
+    }
+
+    function togglePaint(force) {
+      paintMode = typeof force === 'boolean' ? force : !paintMode;
+      if (paintMode && cameraDistance > 5.2) cameraDistance = 5.2;
+      eyedropMode = false;
+      $('paintBtn').classList.toggle('active',paintMode);
+      $('eyedropBtn').classList.remove('active');
+      $('paintOptions').classList.toggle('show',paintMode);
+      updateHint();
+    }
+    $('paintBtn').addEventListener('click',()=>togglePaint());
+    $('eyedropBtn').addEventListener('click',()=>{
+      eyedropMode=!eyedropMode;paintMode=false;
+      $('eyedropBtn').classList.toggle('active',eyedropMode);$('paintBtn').classList.remove('active');
+      $('paintOptions').classList.toggle('show',eyedropMode);updateHint();
+    });
+    function setPaintColor(color) {
+      selectedColor = color;
+      if (color !== '#f0f0e8') lastPaintColor = color;
+      $('paintColor').value = color;
+      document.querySelectorAll('.swatch').forEach(button => button.classList.toggle('active', button.dataset.color === color));
+      $('erasePaintBtn').classList.toggle('active', color === '#f0f0e8');
+    }
+    $('paintColor').addEventListener('input', e => setPaintColor(e.target.value));
+    document.querySelectorAll('.swatch').forEach(button => button.addEventListener('click', () => setPaintColor(button.dataset.color)));
+    $('brushSize').addEventListener('input', e => {
+      const value = Number(e.target.value);
+      brushSize = value / 500;
+      $('brushSizeValue').textContent = String(value);
+    });
+    function updateLocalPaintMaterial(send = false) {
+      paintMetalness = Number($('metalnessSlider').value) / 100;
+      paintRoughness = Number($('roughnessSlider').value) / 100;
+      $('metalnessValue').textContent = String($('metalnessSlider').value);
+      $('roughnessValue').textContent = String($('roughnessSlider').value);
+      if (localAvatar) applyAvatarMaterial(localAvatar, paintMetalness, paintRoughness);
+      if (send && socket.connected) socket.emit('player:material', { metalness: paintMetalness, roughness: paintRoughness });
+    }
+    $('metalnessSlider').addEventListener('input', () => updateLocalPaintMaterial(false));
+    $('roughnessSlider').addEventListener('input', () => updateLocalPaintMaterial(false));
+    $('metalnessSlider').addEventListener('change', () => updateLocalPaintMaterial(true));
+    $('roughnessSlider').addEventListener('change', () => updateLocalPaintMaterial(true));
+    $('erasePaintBtn').addEventListener('click', () => {
+      setPaintColor(selectedColor === '#f0f0e8' ? lastPaintColor : '#f0f0e8');
+    });
+    $('undoPaintBtn').addEventListener('click', () => {
+      if (!localAvatar || !localAvatar.strokes.length) { showToast('戻せるペイントがありません'); return; }
+      socket.emit('player:paint-undo', response => {
+        if (!response?.ok) showToast(response?.error || '元に戻せませんでした');
+      });
+    });
+    for (const [id,pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant']]) {
+      $(id).addEventListener('click',()=>{
+        if(!localAvatar||!currentRoom)return;
+        setPose(localAvatar,pose);
+        const p=currentRoom.players.find(p=>p.id===localId);if(p)p.pose=pose;
+        socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving:false,sprinting:false});
+        for(const other of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant']) $(other).classList.toggle('active',other===id);
+      });
+    }
+
+    // Context panels stay tucked away on phones so the play area remains clear.
+    const usingTouchLayout = document.body.classList.contains('touch-ui');
+    if (!usingTouchLayout) { $('playersToggleBtn').textContent = 'プレイヤー一覧を隠す'; $('chatToggleBtn').textContent = 'チャットを隠す'; }
+    $('panelsBtn').addEventListener('click', () => $('quickPanels').classList.toggle('show'));
+    $('playersToggleBtn').addEventListener('click', () => {
+      const panel = $('sidePanel');
+      if (usingTouchLayout) panel.classList.toggle('mobile-open');
+      else panel.classList.toggle('panel-hidden');
+      const open = usingTouchLayout ? panel.classList.contains('mobile-open') : !panel.classList.contains('panel-hidden');
+      $('playersToggleBtn').textContent = open ? 'プレイヤー一覧を隠す' : 'プレイヤー一覧を表示';
+      $('quickPanels').classList.remove('show');
+    });
+    $('chatToggleBtn').addEventListener('click', () => {
+      const panel = $('chatBox');
+      if (usingTouchLayout) panel.classList.toggle('mobile-open');
+      else panel.classList.toggle('panel-hidden');
+      const open = usingTouchLayout ? panel.classList.contains('mobile-open') : !panel.classList.contains('panel-hidden');
+      $('chatToggleBtn').textContent = open ? 'チャットを隠す' : 'チャットを表示';
+      $('quickPanels').classList.remove('show');
+      if (open) setTimeout(() => $('chatInput').focus(), 30);
+    });
+    $('chatInput').addEventListener('focus', () => { keys.clear(); });
+    $('copyRoomBtn').addEventListener('click', async () => {
+      const code = $('roomCodeView').textContent.trim();
+      try { await navigator.clipboard.writeText(code); showToast(`ルームコード ${code} をコピーしました`); }
+      catch { showToast(`ルームコード：${code}`); }
+    });
+
+    // Menu and room creation / joining.
+    $('mapSelect').addEventListener('change',()=>{
+      const names={school:'学校',home:'住宅',mall:'ショッピングモール',sewer:'地下水路',museum:'美術館',warehouse:'倉庫',mansion:'古い洋館',hotel:'ホテル',backrooms:'迷路の研究施設',aquarium:'海洋展示館'};
+      $('menuError').textContent=`選択中のステージ：${names[$('mapSelect').value]||'学校'}`;
+    });
+    $('roomMode').addEventListener('click',event=>{
+      const button=event.target.closest('button[data-mode]');if(!button)return;
+      roomMode=button.dataset.mode;
+      $('roomMode').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===button));
+    });
+    function playerName(){return $('playerName').value.trim().slice(0,12)||'プレイヤー';}
+    function playerAppearance(){return {bodyType:$('bodyTypeSelect').value,bodySize:$('bodySizeSelect').value};}
+    function roomCreateOptions(){return {...playerAppearance(),mapId:$('mapSelect').value};}
+    function saveResumeInfo(code, token){
+      try { sessionStorage.setItem('chameleonResume', JSON.stringify({code, token})); } catch {}
+    }
+    function clearResumeInfo(){ try { sessionStorage.removeItem('chameleonResume'); } catch {} }
+    function readResumeInfo(){
+      try { const value=JSON.parse(sessionStorage.getItem('chameleonResume')||'null'); return value && value.code && value.token ? value : null; } catch { return null; }
+    }
+    function restoreRoom(room, token){
+      mapCollidersReady=false;
+      localId=socket.id;
+      if(localAvatar){disposeAvatar(localAvatar);localAvatar=null;}
+      for(const a of avatars.values())disposeAvatar(a);avatars.clear();
+      $('menu').style.display='none';$('game').style.display='block';
+      saveResumeInfo(room.code,token);
+      setRoomState(room);
+      updateCamera();
+    }
+    function enterGame(room, resumeToken){
+      mapCollidersReady=false;
+      localId=socket.id;
+      saveResumeInfo(room.code,resumeToken);
+      if(localAvatar){disposeAvatar(localAvatar);localAvatar=null;}
+      for(const a of avatars.values())disposeAvatar(a);avatars.clear();
+      $('menu').style.display='none';$('game').style.display='block';
+      $('sidePanel').classList.remove('mobile-open'); $('chatBox').classList.remove('mobile-open'); $('quickPanels').classList.remove('show');
+      setRoomState(room);
+      cameraYaw=0;cameraPitch=.25;cameraDistance=6.8;
+      updateCamera();
+      $('menuError').textContent='';
+      $('chatMessages').innerHTML='';
+      showToast(`ルーム ${room.code} に参加しました`);
+    }
+    bindSettingsUI();
+    $('createRoom').addEventListener('click',()=>{ playSfx('ui');
+      if(!socket.connected){$('menuError').textContent='サーバーに接続できません。ページを再読み込みしてください。';return;}
+      $('createRoom').disabled=true;
+      socket.emit('room:create',{name:playerName(),mode:roomMode,...roomCreateOptions()},r=>{
+        $('createRoom').disabled=false;
+        if(!r?.ok){$('menuError').textContent=r?.error||'ルームを作成できませんでした';return;}
+        enterGame(r.room,r.resumeToken);
+      });
+    });
+    function joinCode(code,spectator=false){
+      if(!socket.connected){$('menuError').textContent='サーバーに接続できません。';return;}
+      socket.emit('room:join',{name:playerName(),code,spectator,...playerAppearance()},r=>{
+        if(!r?.ok){$('menuError').textContent=r?.error||'参加できませんでした';return;}
+        enterGame(r.room,r.resumeToken);
+      });
+    }
+    $('joinRoom').addEventListener('click',()=>joinCode($('joinCode').value.toUpperCase(),false));
+    $('spectateJoin').addEventListener('click',()=>joinCode($('joinCode').value.toUpperCase(),true));
+    $('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinCode($('joinCode').value.toUpperCase());});
+    $('refreshRooms').addEventListener('click',()=>socket.emit('rooms:request'));
+    $('spectateTargetSelect').addEventListener('change',()=>{spectateTargetId=$('spectateTargetSelect').value||null;updateCamera();});
+    $('becomeSpectatorBtn').addEventListener('click',()=>socket.emit('player:spectate',r=>{if(!r?.ok)showToast(r?.error||'観戦に切り替えられません');else showToast('観戦モードに切り替えました');}));
+    socket.on('rooms:list',rooms=>{
+      $('roomList').innerHTML='';
+      if(!rooms?.length){$('roomList').innerHTML='<div class="empty">参加できる公開ルームはありません</div>';return;}
+      for(const room of rooms){
+        const row=document.createElement('div');row.className='room-item';
+        const code=document.createElement('span');code.className='room-code';code.textContent=room.code;
+        const info=document.createElement('span');info.className='room-info';
+        const roomMapNames={school:'学校',home:'住宅',mall:'モール',sewer:'地下水路',museum:'美術館',warehouse:'倉庫',mansion:'古い洋館',hotel:'ホテル',backrooms:'研究施設',aquarium:'海洋展示館'};
+        const reservedText=room.reserved?` · 復帰待ち${room.reserved}人`:'';
+        info.textContent=`${room.host} · ${room.count}/${room.max}人 · 観戦${room.spectators||0}人${reservedText} · ${roomMapNames[room.mapId]||'学校'}`;
+        const actions=document.createElement('span');actions.className='room-actions';
+        if(room.canJoin){const btn=document.createElement('button');btn.textContent='参加';btn.addEventListener('click',()=>joinCode(room.code,false));actions.append(btn);}
+        if(room.canSpectate){const watch=document.createElement('button');watch.className='watch';watch.textContent='観戦';watch.addEventListener('click',()=>joinCode(room.code,true));actions.append(watch);}
+        row.append(code,info,actions);$('roomList').append(row);
+      }
+    });
+
+    socket.on('connect',()=>{
+      localId=socket.id;$('connectionText').textContent='オンライン';$('connectionText').style.color='#b4e36f';$('networkStatus').textContent='● 接続';$('networkStatus').style.color='#b4e36f';socket.emit('rooms:request');
+      const saved=readResumeInfo();
+      if(saved){
+        socket.emit('room:resume',saved,r=>{
+          if(r?.ok){
+            restoreRoom(r.room,r.resumeToken);
+            showToast('通信が復帰し、ゲームに再参加しました');
+          }else{
+            clearResumeInfo();
+            currentRoom=null;phase='lobby';
+            if(localAvatar){disposeAvatar(localAvatar);localAvatar=null;}
+            for(const a of avatars.values())disposeAvatar(a);avatars.clear();
+            $('game').style.display='none';$('menu').style.display='grid';
+            showToast('復帰できる時間を過ぎたため、ロビーに戻りました');
+          }
+        });
+      }
+    });
+    socket.on('disconnect',()=>{$('connectionText').textContent='再接続中…';$('connectionText').style.color='#ffad9b';$('networkStatus').textContent='● 再接続';$('networkStatus').style.color='#ffad9b';showToast('通信が切れました。再接続しています。');});
+    socket.on('connect_error',()=>{$('connectionText').textContent='接続できません';$('connectionText').style.color='#ffad9b';$('networkStatus').textContent='● 未接続';$('networkStatus').style.color='#ffad9b';});
+    socket.on('room:state',room=>{
+      if($('game').style.display!=='block')return;
+      setRoomState(room);
+    });
+    socket.on('player:position-corrected', data => {
+      if(!localAvatar || !data?.position) return;
+      localAvatar.position.set(data.position.x,data.position.y,data.position.z);
+      localAvatar.root.position.copy(localAvatar.position);
+      localAvatar.yaw=Number(data.yaw)||0;
+      if(Number.isFinite(data.viewYaw)) cameraYaw=data.viewYaw;
+      localAvatar.root.rotation.y=localAvatar.yaw;
+      localVerticalVelocity=0;
+      showToast('通信位置を補正しました');
+    });
+    socket.on('player:moved', data => {
+      const avatar = avatars.get(data.id);
+      if (!avatar) return;
+      const previousTarget = avatar.targetPosition.clone();
+      avatar.targetPosition.set(data.position.x, data.position.y, data.position.z);
+      avatar.targetYaw = data.yaw;
+      avatar.moving = typeof data.moving === 'boolean' ? data.moving : previousTarget.distanceTo(avatar.targetPosition) > .015;
+      avatar.sprinting = !!data.sprinting;
+      if (avatar.pose !== data.pose) setPose(avatar, data.pose || 'stand');
+      if (data.pose === 'scan') avatar.scannerPulseAt = performance.now();
+    });
+    socket.on('player:painted',data=>{
+      const avatar=avatars.get(data.id);if(avatar)applyStroke(avatar,data.stroke,false);
+    });
+    socket.on('player:material-changed', data => {
+      const avatar = data.id === localId ? localAvatar : avatars.get(data.id);
+      if (avatar) applyAvatarMaterial(avatar, data.metalness, data.roughness);
+      if (data.id === localId) {
+        $('metalnessSlider').value = String(Math.round(data.metalness * 100));
+        $('roughnessSlider').value = String(Math.round(data.roughness * 100));
+        paintMetalness = data.metalness; paintRoughness = data.roughness;
+        $('metalnessValue').textContent = $('metalnessSlider').value;
+        $('roughnessValue').textContent = $('roughnessSlider').value;
+      }
+    });
+    socket.on('player:paint-undone', data => {
+      const avatar = data.id === localId ? localAvatar : avatars.get(data.id);
+      if (!avatar) return;
+      const remaining = data.legacyLast
+        ? avatar.strokes.slice(0, -1)
+        : avatar.strokes.filter(stroke => stroke.strokeId !== data.strokeId);
+      redrawAvatarPaint(avatar, remaining);
+      if (data.id === localId) showToast('直前のペイントを元に戻しました');
+    });
+    socket.on('player:was-found',data=>{
+      const avatar = data.id === localId ? localAvatar : avatars.get(data.id);
+      if (avatar) { avatar.found = true; avatar.root.visible = false; }
+      playSfx('found'); showToast(`${data.name} が見つかった！`);
+    });
+    socket.on('player:score', data => {
+      const player = currentRoom?.players?.find(p => p.id === data.id);
+      if (!player) return;
+      player.score = data.score;
+      updatePlayerPanel(currentRoom.players);
+    });
+    socket.on('hider:whistle', data => {
+      playSfx('whistle');
+      const source=data.manual?'プレイヤーの口笛':'自動口笛ヒント';
+      const distance=data.distance?` · ${data.distance}`:'';
+      showToast(`${source}：${data.direction}方向${distance}`);
+    });
+    socket.on('system:message',message=>showToast(message));
+    socket.on('chat:message',data=>addChatLine(data.name,data.message));
+
+    function addChatLine(name,message){
+      const row=document.createElement('div');row.className='chat-line';
+      const strong=document.createElement('strong');strong.textContent=name;
+      const span=document.createElement('span');span.textContent=message;
+      row.append(strong,span);$('chatMessages').append(row);
+      while($('chatMessages').children.length>5)$('chatMessages').firstElementChild.remove();
+    }
+    $('chatForm').addEventListener('submit',event=>{
+      event.preventDefault();const message=$('chatInput').value.trim();if(!message)return;
+      socket.emit('chat:send',{message});$('chatInput').value='';
+    });
+    async function enterImmersiveLandscape({toggle=false}={}){
+      if(toggle&&document.fullscreenElement){
+        try{screen.orientation?.unlock?.();await document.exitFullscreen();}
+        catch{showToast('全画面表示を終了できませんでした');}
+        return;
+      }
+      try{
+        if(!document.fullscreenElement){
+          const request=document.documentElement.requestFullscreen;
+          if(!request)throw new Error('fullscreen unsupported');
+          await request.call(document.documentElement,{navigationUI:'hide'});
+        }
+        let orientationLocked=false;
+        if(coarsePointer&&screen.orientation?.lock){
+          try{await screen.orientation.lock('landscape');orientationLocked=true;}catch{orientationLocked=false;}
+        }
+        updateRotateHint();
+        if(coarsePointer){
+          const landscape=window.matchMedia('(orientation: landscape)').matches;
+          showToast(landscape?'全画面表示にしました':'全画面にしました。端末を横向きにしてください');
+          if(!orientationLocked&&!landscape)$('rotateNowBtn').textContent='端末を横向きにする';
+        }else showToast('全画面表示に切り替えました');
+      }catch{
+        if(coarsePointer){
+          $('rotateNowBtn').textContent='端末を横向きにする';
+          showToast('このブラウザでは全画面・横向き固定が制限されています。端末を横向きにしてください');
+        }else showToast('全画面表示に対応していないブラウザです');
+      }
+    }
+    $('fullscreenBtn').addEventListener('click',()=>enterImmersiveLandscape({toggle:true}));
+    $('rotateNowBtn').addEventListener('click',()=>enterImmersiveLandscape({toggle:false}));
+    document.addEventListener('fullscreenchange',()=>{
+      const active=!!document.fullscreenElement;
+      $('fullscreenBtn').textContent=active?'⤢':'⛶';
+      $('fullscreenBtn').title=active?'全画面を終了':'全画面・横画面';
+      if(!active){try{screen.orientation?.unlock?.();}catch{}}
+      updateRotateHint();
+    });
+    function updateRotateHint(){
+      if(!coarsePointer)return;
+      const landscape=window.matchMedia('(orientation: landscape)').matches;
+      $('rotateHint').textContent=landscape?'横画面でプレイ中':'縦画面です · 横向きにしてプレイしてください';
+      if(landscape)$('rotateNowBtn').textContent='全画面・横画面にする';
+    }
+    window.addEventListener('orientationchange',updateRotateHint,{passive:true});
+    window.addEventListener('resize',updateRotateHint,{passive:true});
+    updateRotateHint();
+    $('leaveBtn').addEventListener('click',()=>{$('leaveConfirm').style.display='grid';});
+    $('stayBtn').addEventListener('click',()=>{$('leaveConfirm').style.display='none';});
+    $('confirmLeaveBtn').addEventListener('click',leaveRoom);
+    $('rematchBtn').addEventListener('click',()=>socket.emit('game:restart',r=>{if(!r?.ok)showToast(r?.error||'再戦できません');}));
+    $('backLobbyBtn').textContent='ホストの再戦待ち';
+    $('backLobbyBtn').addEventListener('click',()=>showToast('ホストが再戦を開始するまでお待ちください'));
+    function leaveRoom(){
+      mapCollidersReady=false;
+      clearResumeInfo();
+      socket.emit('room:leave');
+      if(localAvatar){disposeAvatar(localAvatar);localAvatar=null;}
+      for(const a of avatars.values())disposeAvatar(a);avatars.clear();
+      currentRoom=null;localId=socket.id;phase='lobby';
+      $('game').style.display='none';$('menu').style.display='grid';$('leaveConfirm').style.display='none';$('endOverlay').style.display='none';closeSettings();
+      togglePaint(false); sprintHeld = false; $('sidePanel').classList.remove('mobile-open','panel-hidden'); $('chatBox').classList.remove('mobile-open','panel-hidden'); $('quickPanels').classList.remove('show'); socket.emit('rooms:request');
+    }
+
+    function animate(){
+      requestAnimationFrame(animate);
+      const dt=Math.min(clock.getDelta(),.04);
+      if($('game').style.display==='block'){
+        updateLocalMovement(dt);
+        if (localAvatar) updateAvatarAnimation(localAvatar, dt);
+        const remoteBlend = 1 - Math.exp(-dt * 14);
+        for (const avatar of avatars.values()) {
+          avatar.position.lerp(avatar.targetPosition, remoteBlend);
+          updateAvatarAnimation(avatar, dt);
+          let yawDelta = ((avatar.targetYaw - avatar.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          avatar.yaw += yawDelta * remoteBlend;
+          avatar.root.position.copy(avatar.position); avatar.root.rotation.y = avatar.yaw;
+        }
+        updateCamera();
+        reportVisibleHiders();
+        updateTimer();
+        if(whistleCooldownUntil>Date.now()||whistleButtonLabel!=='口笛')updateWhistleButton();
+        renderer.render(scene,camera);
+      } else renderer.render(scene,camera);
+    }
+    animate();
+
+    window.addEventListener('resize',()=>{
+      camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+      applySettings();
+    });
+    window.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('settingsOverlay').classList.contains('show'))closeSettings();});
+
+    // Default idle room preview: the menu remains visible, while the 3D scene is already rendered behind it.
+    $('connectionText').textContent='接続中…';
+  </script>
 </body>
 </html>
