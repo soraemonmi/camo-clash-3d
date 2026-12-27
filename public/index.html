@@ -909,14 +909,13 @@
         }
         for(const xOffset of [-3.5,0,3.5]) addBox(name+' 蛍光灯',cx+xOffset,5.25,0,2.1,.08,.3,'#e0dfb0',{material:{emissive:'#b5b181',emissiveIntensity:.2}});
       } else if(mapId==='aquarium') {
-        const glass={transparent:true,opacity:.42,metalness:.08,roughness:.18};
-        addBox(name+' 深海水槽',cx,3.02,-4.2,7.8,2.1,1.1,'#377f91',{solid:true,material:glass});
-        addBox(name+' 水槽水面',cx,5.16,-4.2,7.5,.04,1.0,'#6da9b6',{material:glass});
-        for(let i=0;i<5;i++) {
-          const fish=addSphere(name+' 深海の魚',cx-2.9+i*1.4,4.1+(i%2)*.42,-3.78,.34,.18,.14,['#d4a56d','#81b9b0','#d18f82'][i%3]);
-          fish.rotation.y=Math.PI/2;
-        }
-        addBox(name+' 案内パネル',cx,4.0,5.7,2.8,1.1,.12,'#365f67');
+        // Upper visitor gallery: observation windows, seating and exhibits, never a walk-in tank.
+        addBox(name+' 展示モニター',cx,4.0,-5.8,3.0,1.15,.10,'#244b57');
+        addBox(name+' 展示説明パネル',cx-3.8,3.5,-5.8,1.2,.95,.08,'#d8dfd5');
+        addBox(name+' 海洋標本ケース',cx+3.4,3.02,-2.5,1.7,1.35,1.2,'#537b81',{solid:true});
+        addBox(name+' ガラスケース',cx+3.4,4.4,-2.5,1.75,.05,1.25,'#afd0d0',{material:{transparent:true,opacity:.4}});
+        addBench(name+' 観覧ベンチ',cx-2.8,2.7,'#527b84');
+        addPlant(cx-4.2,4.2,.65,'#607f84','#4f9b9a');
       }
     }
     function addSecondFloorArchitecture(mapId,cfg) {
@@ -1291,15 +1290,10 @@
           addBox('サーバールーム 作業台',x,0,24.4,2.1,.76,1.1,'#736d55',{solid:true,platform:true});
         }
       } else if(mapId==='aquarium') {
-        const glass={transparent:true,opacity:.4,metalness:.08,roughness:.18};
+        // Open gallery furniture surrounds the main sealed display at the far side of the map.
         for(const x of [-17,-9,0,9,17]) {
-          addBox('深海展示 水槽',x,0,-24.6,4.8,3.25,1.35,'#377f91',{solid:true,material:glass});
-          addBox('深海展示 水槽上部',x,3.27,-24.6,4.8,.1,1.35,'#71aebb',{material:glass});
-          for(let i=0;i<3;i++) {
-            const fish=addSphere('深海展示 魚',x-1.0+i*.9,1.5+(i%2)*.55,-24.0,.38,.18,.15,['#d4a56d','#81b9b0','#d18f82'][i]);
-            fish.rotation.y=Math.PI/2;
-          }
-          addBench('水槽前 ベンチ',x,24.6,'#527c82');
+          addDisplayStand('海洋標本展示',x,-24.6,'#527b84',['#d29b72','#77b0b0','#93a5bc'][Math.abs(x)%3]);
+          addBench('観覧ベンチ',x,24.6,'#527c82');
         }
         for(const z of [-15,-5,5,15]) {
           addPlant(-24.5,z,.65,'#6e8d8b','#4a9697');
