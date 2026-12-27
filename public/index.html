@@ -304,6 +304,7 @@
           <div class="appearance-note">体型とサイズはルーム内の全員に表示されます。</div>
           <div class="field"><label for="mapSelect">ステージ</label>
             <select id="mapSelect">
+              <option value="alley" selected>日本の路地裏</option>
               <option value="school">学校（教室・廊下）</option>
               <option value="home">住宅（リビング・台所・寝室）</option>
               <option value="mall">ショッピングモール</option>
@@ -571,7 +572,7 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#aaa99d');
     scene.fog = new THREE.Fog('#aaa99d', 23, 58);
-    const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 120);
+    const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 220);
     const clock = new THREE.Clock();
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
@@ -581,7 +582,7 @@
     sun.position.set(-8, 17, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(mobilePerformance ? 768 : 1536, mobilePerformance ? 768 : 1536);
-    sun.shadow.camera.left = -34; sun.shadow.camera.right = 34; sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
+    sun.shadow.camera.left = -58; sun.shadow.camera.right = 58; sun.shadow.camera.top = 58; sun.shadow.camera.bottom = -58;
     scene.add(sun);
     const fill = new THREE.DirectionalLight('#dce7e7', 0.8);
     fill.position.set(12, 8, -10);
@@ -674,18 +675,18 @@
         ctx.fillStyle=((Math.floor(x/cell)+Math.floor(y/cell))%2)?alt:base;
         ctx.fillRect(x,y,cell,cell); ctx.strokeStyle='rgba(35,35,30,.08)'; ctx.strokeRect(x,y,cell,cell);
       }
-      const tex=new THREE.CanvasTexture(floorTextureCanvas); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(5.6,5.6); tex.colorSpace=THREE.SRGBColorSpace;
-      const ground=new THREE.Mesh(new THREE.PlaneGeometry(56,56),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
+      const tex=new THREE.CanvasTexture(floorTextureCanvas); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(9.6,9.6); tex.colorSpace=THREE.SRGBColorSpace;
+      const ground=new THREE.Mesh(new THREE.PlaneGeometry(96,96),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
       ground.rotation.x=-Math.PI/2; ground.position.y=-.04; ground.receiveShadow=true; ground.name='床'; ground.userData.sampleColor=base;
       scene.add(ground); worldMeshes.push(ground);
     }
     function addPerimeter(wallColor='#d4d2c7', trimColor='#77766e') {
-      addWall('北側外壁',0,-27.8,56,5.3,.45,wallColor);
-      addWall('南側外壁',0,27.8,56,5.3,.45,wallColor);
-      addWall('西側外壁',-27.8,0,.45,5.3,56,wallColor);
-      addWall('東側外壁',27.8,0,.45,5.3,56,wallColor);
-      addBox('北側巾木',0,.05,-27.48,55.5,.18,.12,trimColor);
-      addBox('南側巾木',0,.05,27.48,55.5,.18,.12,trimColor);
+      addWall('北側外壁',0,-47.8,96,5.3,.45,wallColor);
+      addWall('南側外壁',0,47.8,96,5.3,.45,wallColor);
+      addWall('西側外壁',-47.8,0,.45,5.3,96,wallColor);
+      addWall('東側外壁',47.8,0,.45,5.3,96,wallColor);
+      addBox('北側巾木',0,.05,-47.48,95.5,.18,.12,trimColor);
+      addBox('南側巾木',0,.05,47.48,95.5,.18,.12,trimColor);
     }
     function addDeskSet(x,z,turn=0,wood='#b38b5d') {
       const desk=new THREE.Group();
@@ -798,7 +799,7 @@
         const tileB=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,2.55,.035,.035,6.8,cfg.wall); tileB.rotation.x=.42;
       }
       // The ladder starts just outside the floor footprint and lands inside the upper room.
-      const ladderX=cx<0?-12.2:12.2;
+      const ladderX=cx<0?-25.2:25.2;
       addLadder(name+' 2階階段',ladderX,0,2.8,cx<0?cx+2.3:cx-2.3,0,'x');
 
       if(mapId==='school') {
@@ -869,18 +870,18 @@
       }
     }
     function addSecondFloorArchitecture(mapId,cfg) {
-      addSecondFloorWing('西側上階',-19,mapId,cfg);
-      addSecondFloorWing('東側上階',19,mapId,cfg);
+      addSecondFloorWing('西側上階',-33,mapId,cfg);
+      addSecondFloorWing('東側上階',33,mapId,cfg);
     }
     function addStageExtensions(mapId,cfg) {
       // A continuous outer circulation ring expands every venue beyond the original 40x40 core.
       for(const x of [-18,-9,0,9,18]) {
-        addBox('外周フロア誘導ライン',x,.006,-20.35,3.4,.018,.08,cfg.trim);
-        addBox('外周フロア誘導ライン',x,.006,20.35,3.4,.018,.08,cfg.trim);
+        addBox('外周フロア誘導ライン',x,.006,-36.35,3.4,.018,.08,cfg.trim);
+        addBox('外周フロア誘導ライン',x,.006,36.35,3.4,.018,.08,cfg.trim);
       }
       for(const z of [-15,-5,5,15]) {
-        addBox('外周フロア誘導ライン',-20.35,.006,z,.08,.018,3.4,cfg.trim);
-        addBox('外周フロア誘導ライン',20.35,.006,z,.08,.018,3.4,cfg.trim);
+        addBox('外周フロア誘導ライン',-36.35,.006,z,.08,.018,3.4,cfg.trim);
+        addBox('外周フロア誘導ライン',36.35,.006,z,.08,.018,3.4,cfg.trim);
       }
 
       if(mapId==='school') {
@@ -1039,8 +1040,9 @@
     }
     function buildMap(mapId='school') {
       clearWorld();
-      currentMapId=['school','home','mall','sewer','museum','warehouse','mansion','hotel','backrooms','aquarium'].includes(mapId)?mapId:'school';
+      currentMapId=['alley','school','home','mall','sewer','museum','warehouse','mansion','hotel','backrooms','aquarium'].includes(mapId)?mapId:'school';
       const maps={
+        alley:{title:'日本の路地裏',bg:'#8a9697',fog:'#8a9697',floor:['#777a74','#8b8e86'],wall:'#8f9690',trim:'#4d5654'},
         school:{title:'学校',bg:'#b8c2c1',fog:'#b8c2c1',floor:['#b9b9b0','#d0d0c8'],wall:'#d9ddd8',trim:'#7f8b89'},
         home:{title:'住宅',bg:'#b9b4a6',fog:'#b9b4a6',floor:['#947c61','#a78e70'],wall:'#e5ddcf',trim:'#806f5e'},
         mall:{title:'ショッピングモール',bg:'#bcc4c8',fog:'#bcc4c8',floor:['#c5c9c8','#d9dcda'],wall:'#e4e5e2',trim:'#899296'},
@@ -1053,7 +1055,7 @@
         aquarium:{title:'海洋展示館',bg:'#65858d',fog:'#65858d',floor:['#55777c','#6f9295'],wall:'#b8d1d0',trim:'#496d75'}
       };
       const cfg=maps[currentMapId];
-      scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=32; scene.fog.far=92;
+      scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=42; scene.fog.far=154;
       makeFloor(cfg.floor[0],cfg.floor[1],2); addPerimeter(cfg.wall,cfg.trim);
 
       if(currentMapId==='school') {
@@ -1790,7 +1792,7 @@
       if(previousSelf && !previousSelf.spectator && (nextSelf?.spectator || nextSelf?.team==='spectator')) $('chatMessages').innerHTML='';
       currentRoom = room;
       if (room.mapId && room.mapId !== currentMapId) { mapCollidersReady=false; buildMap(room.mapId); }
-      const ambientProfile={school:[58,87],home:[52,78],mall:[66,99],sewer:[42,63],museum:[49,73],warehouse:[46,69],mansion:[55,82],hotel:[60,90],backrooms:[38,57],aquarium:[64,96]}[room.mapId]||[54,81];
+      const ambientProfile={alley:[50,74],school:[58,87],home:[52,78],mall:[66,99],sewer:[42,63],museum:[49,73],warehouse:[46,69],mansion:[55,82],hotel:[60,90],backrooms:[38,57],aquarium:[64,96]}[room.mapId]||[54,81];
       if(ambienceNodes[0]){ambienceNodes[0].frequency.setTargetAtTime(ambientProfile[0],audioContext.currentTime,.35);ambienceNodes[1].frequency.setTargetAtTime(ambientProfile[1],audioContext.currentTime,.35);}
       phase = room.phase;
       if (room.hostId === localId && phase === 'lobby' && !mapCollidersReady) {
@@ -1995,7 +1997,7 @@
         if (moving) dir.normalize();
         let nx = oldX + (moving ? dir.x * speed * dt : 0);
         let nz = oldZ + (moving ? dir.z * speed * dt : 0);
-        nx = Math.max(-27.2, Math.min(27.2,nx)); nz = Math.max(-27.2, Math.min(27.2,nz));
+        nx = Math.max(-47.2, Math.min(47.2,nx)); nz = Math.max(-47.2, Math.min(47.2,nz));
         if (collidesWithFurniture(nx,oldZ,localAvatar.position.y)) nx=oldX;
         if (collidesWithFurniture(localAvatar.position.x,nz,localAvatar.position.y)) nz=oldZ;
         localAvatar.position.x=nx; localAvatar.position.z=nz;
