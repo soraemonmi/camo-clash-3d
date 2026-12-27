@@ -1663,7 +1663,7 @@
       const canvases = new Map();
       const W = mobilePerformance ? 256 : 384, H = W;
       const normalizedBodyType = ['standard','plump','cube'].includes(bodyType) ? bodyType : 'standard';
-      const sizeScale = 1;
+      const sizeScale = ({ small: .7, normal: 1, large: 1.4 })[bodySize] || 1;
 
       function makePart(part, geometry, parent, position, scale = null) {
         const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -1696,23 +1696,26 @@
       // Shape variants change the silhouette, never the left/right proportions or the overall size.
       const isPlump = normalizedBodyType === 'plump';
       const isCube = normalizedBodyType === 'cube';
+      const torsoProfile = isPlump
+        ? [[0,-.58],[.18,-.56],[.31,-.43],[.43,-.22],[.50,.02],[.51,.28],[.46,.52],[.37,.73],[.25,.91],[.13,1.01],[0,1.02]]
+        : [[0,-.58],[.16,-.56],[.29,-.43],[.40,-.22],[.45,.02],[.45,.27],[.41,.50],[.34,.72],[.23,.91],[.12,1.01],[0,1.02]];
       const bodyGeometry = isCube
         ? new RoundedBoxGeometry(.98, 1.30, .78, 8, .22)
-        : new THREE.SphereGeometry(1, 32, 24);
-      makePart('body', bodyGeometry, upperBody, v(0, .36, 0), isCube ? null : v(isPlump ? .57 : .53, .70, .43));
+        : new THREE.LatheGeometry(torsoProfile.map(([radius,y])=>new THREE.Vector2(radius,y)),48);
+      makePart('body', bodyGeometry, upperBody, v(0, .20, 0));
       if (isCube) roundedBox('head', upperBody, v(0, 1.08, 0), .58, .58, .58, .18);
-      else sphere('head', upperBody, v(0, 1.08, 0), isPlump ? v(.29, .29, .29) : v(.27, .27, .27), 32);
+      else sphere('head', upperBody, v(0, 1.08, 0), isPlump ? v(.31, .31, .31) : v(.30, .30, .30), 32);
 
       // Mirrored arms use identical geometry, shoulder height and hand size on both sides.
       const armRadius = isPlump ? .205 : .19;
       for (const side of [-1, 1]) {
         const key = side < 0 ? 'L' : 'R';
         const armPivot = new THREE.Group();
-        armPivot.position.set(side * (isPlump ? .49 : .45), .73, 0);
+        armPivot.position.set(side * (isPlump ? .43 : .37), .69, 0);
         upperBody.add(armPivot);
         pivots.set(`arm${key}`, armPivot);
         if (isCube) roundedBox(`arm${key}`, armPivot, v(0, -.29, 0), .30, .72, .30, .12);
-        else capsule(`arm${key}`, armPivot, v(0, -.29, 0), armRadius, .42);
+        else capsule(`arm${key}`, armPivot, v(0, -.30, 0), armRadius, .48);
         if (isCube) roundedBox(`hand${key}`, armPivot, v(0, -.64, .015), .30, .30, .30, .11);
         else sphere(`hand${key}`, armPivot, v(0, -.635, .015), v(armRadius*.96, armRadius*.96, armRadius*.96), 20);
       }
@@ -1870,7 +1873,7 @@
       avatar.pose=pose;
       avatar.shape.rotation.set(0,0,0);
       avatar.shape.position.set(0,0,0);
-      avatar.shape.scale.setScalar(1);
+      avatar.shape.scale.setScalar((avatar.bodyScale||1)*(avatar.roleScale||1));
       avatar.upperBody.position.set(0,.72,0);
       avatar.upperBody.rotation.set(0,0,0);
       for(const pivot of avatar.pivots.values()) pivot.rotation.set(0,0,0);
@@ -1955,7 +1958,7 @@
         function updateAvatarAnimation(avatar, dt) {
       if(!avatar||!avatar.poseBase)return;
       const moving=avatar.moving&&(avatar.pose==='stand'||avatar.pose==='crouch'||avatar.pose==='climb');
-      const hiderRun=moving&&avatar.team==='hider'&&avatar.pose==='stand';
+      const hiderRun=moving&&avatar.team==='hider'&&avatar.pose!=='climb';
       avatar.anim+=(moving?(avatar.pose==='climb'?7.4:avatar.sprinting?13.6:9.6):1.35)*dt;
       const phase=avatar.anim, base=avatar.poseBase;
       const runTarget=hiderRun?1:0;
@@ -1969,7 +1972,7 @@
       const mix=(key,target)=>avatar.poseFrom?avatar.poseFrom[key]+(target-avatar.poseFrom[key])*t:target;
       const idle=Math.sin(phase*.72);
       const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .058 : .028):idle*.016;
-      const targetScale=1;
+      const targetScale=(avatar.bodyScale||1)*(avatar.roleScale||1);
       avatar.shape.position.set(mix('shapeX',base.shapeX),mix('shapeY',base.shapeY),0);
       avatar.shape.rotation.set(0,0,mix('shapeZ',base.shapeZ));
       avatar.shape.scale.setScalar(mix('shapeScale',targetScale));
@@ -1984,13 +1987,13 @@
       if(armL){
         const normalX=mix('armLX',base.armLX)-walkSwing*.72+climbSwing-.24*run+Math.sin(phase)*.22*run;
         const targetZ=mix('armLZ',base.armLZ);
-        const raisedZ=-2.82+Math.sin(phase)*.10;
+        const raisedZ=-2.70+Math.sin(phase)*.12;
         armL.rotation.set(normalX+idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run+idleArmZ*(1-run));
       }
       if(armR){
         const normalX=mix('armRX',base.armRX)+walkSwing*.72-climbSwing-.24*run-Math.sin(phase)*.22*run;
         const targetZ=mix('armRZ',base.armRZ);
-        const raisedZ=2.82-Math.sin(phase)*.10;
+        const raisedZ=2.70-Math.sin(phase)*.12;
         armR.rotation.set(normalX-idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run-idleArmZ*(1-run));
       }
       if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing+(moving?0:idle*.012),0,mix('legLZ',base.legLZ||0));
@@ -2017,8 +2020,11 @@
       avatar.name = data.name;
       const previousTeam = avatar.team;
       avatar.team = data.team;
+      const nextRoleScale = avatar.team === 'hider' ? .34 : 1;
+      const roleScaleChanged = avatar.roleScale !== nextRoleScale;
+      avatar.roleScale = nextRoleScale;
       if (avatar.scanner) avatar.scanner.visible = avatar.team === 'seeker';
-      if (previousTeam !== avatar.team) setPose(avatar, avatar.pose || 'stand');
+      if (previousTeam !== avatar.team || roleScaleChanged) setPose(avatar, avatar.pose || 'stand');
       applyAvatarMaterial(avatar, data.metalness ?? avatar.metalness, data.roughness ?? avatar.roughness);
       avatar.found = !!data.found;
       const nextPos = new THREE.Vector3(data.position?.x || 0, data.position?.y || 0, data.position?.z || 0);
@@ -2058,7 +2064,7 @@
       const previousTeam = localAvatar.team;
       localAvatar.team = data.team;
       if (localAvatar.scanner) localAvatar.scanner.visible = localAvatar.team === 'seeker';
-      const nextRoleScale = 1;
+      const nextRoleScale = localAvatar.team === 'hider' ? .34 : 1;
       if (localAvatar.roleScale !== nextRoleScale || previousTeam !== localAvatar.team) { localAvatar.roleScale = nextRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
       localAvatar.found = !!data.found;
       localAvatar.moving = !!data.moving;
@@ -2331,6 +2337,9 @@
         localAvatar.root.position.copy(localAvatar.position);
         return;
       }
+      localAvatar.team = self.team;
+      const currentRoleScale = self.team === 'hider' ? .34 : 1;
+      if (localAvatar.roleScale !== currentRoleScale) { localAvatar.roleScale = currentRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
       const frozen = phase === 'prep' && self.team === 'seeker';
       const blockedInput = paintMode || eyedropMode || frozen || scanActive;
       let inputX = blockedInput ? 0 : movement.x;
