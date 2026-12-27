@@ -19,7 +19,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const MAX_PLAYERS = 10;
 const MAX_SPECTATORS = 8;
 const MAX_ROOM_MEMBERS = MAX_PLAYERS + MAX_SPECTATORS;
-const MAP_IDS = new Set(['school','home','mall','sewer','museum','warehouse','mansion','hotel','backrooms','aquarium']);
+const MAP_IDS = new Set(['alley','school','home','mall','sewer','museum','warehouse','mansion','hotel','backrooms','aquarium']);
 const rooms = new Map();
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -60,7 +60,7 @@ function validCollider(raw) {
   const minX=finite(raw.minX,NaN), maxX=finite(raw.maxX,NaN), minZ=finite(raw.minZ,NaN), maxZ=finite(raw.maxZ,NaN);
   const minY=finite(raw.minY,0), top=finite(raw.top,NaN);
   if (![minX,maxX,minZ,maxZ,minY,top].every(Number.isFinite)) return null;
-  if (minX < -29 || maxX > 29 || minZ < -29 || maxZ > 29 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
+  if (minX < -49 || maxX > 49 || minZ < -49 || maxZ > 49 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
   return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48)};
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
@@ -106,16 +106,18 @@ function movementBlocked(room,player,from,to,pose) {
 function pickSpawnPosition(room, player, reserved = []) {
   for (let attempt = 0; attempt < 160; attempt++) {
     const candidate = {
-      x: (Math.random() - 0.5) * 48,
+      x: (Math.random() - 0.5) * 84,
       y: 0,
-      z: (Math.random() - 0.5) * 48
+      z: (Math.random() - 0.5) * 84
     };
-    if (Math.hypot(candidate.x, candidate.z - 9) < 5.5) continue;
-    if (reserved.some(p => Math.hypot(candidate.x - p.x, candidate.z - p.z) < 3.4)) continue;
+    if (Math.hypot(candidate.x, candidate.z - 9) < 7.0) continue;
+    // The aquarium's main tank is a sealed display; never place a player inside it.
+    if (room.mapId === 'aquarium' && candidate.x > 19 && candidate.x < 43 && candidate.z > -40 && candidate.z < -15) continue;
+    if (reserved.some(p => Math.hypot(candidate.x - p.x, candidate.z - p.z) < 4.2)) continue;
     if (movementBlocked(room, player, candidate, candidate, 'stand')) continue;
     return candidate;
   }
-  return { x: (Math.random() - 0.5) * 14, y: 0, z: (Math.random() - 0.5) * 14 };
+  return room.mapId === 'aquarium' ? { x: 0, y: 0, z: 20 } : { x: 0, y: 0, z: 22 };
 }
 
 function activePlayerCount(room) { return [...room.players.values()].filter(p => !p.spectator).length; }
@@ -503,10 +505,10 @@ io.on('connection', socket => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.hostId !== socket.id) return ack({ ok:false, error:'ステージ情報を登録できるのはホストだけです。' });
     if (String(payload.mapId || '') !== room.mapId) return ack({ ok:false, error:'ステージ情報が一致しません。' });
-    if (!Array.isArray(payload.boxes) || payload.boxes.length > 700) return ack({ ok:false, error:'当たり判定データが不正です。' });
+    if (!Array.isArray(payload.boxes) || payload.boxes.length > 1100) return ack({ ok:false, error:'当たり判定データが不正です。' });
     const boxes = payload.boxes.map(validCollider).filter(Boolean);
     if (boxes.length < 4) return ack({ ok:false, error:'当たり判定データが不足しています。' });
-    const ladders = Array.isArray(payload.ladders) ? payload.ladders.slice(0,30).map(raw=>({x:clamp(finite(raw?.x),-27,27),z:clamp(finite(raw?.z),-27,27),top:clamp(finite(raw?.top,2.5),.5,6),radius:clamp(finite(raw?.radius,1.7),.5,3)})) : [];
+    const ladders = Array.isArray(payload.ladders) ? payload.ladders.slice(0,60).map(raw=>({x:clamp(finite(raw?.x),-47,47),z:clamp(finite(raw?.z),-47,47),top:clamp(finite(raw?.top,2.5),.5,6),radius:clamp(finite(raw?.radius,1.7),.5,3)})) : [];
     room.colliders=boxes; room.ladders=ladders; room.collidersReady=true;
     io.to(room.code).emit('map:colliders-ready',{code:room.code,mapId:room.mapId,count:boxes.length});
     ack({ok:true,count:boxes.length});
@@ -527,9 +529,9 @@ io.on('connection', socket => {
     if (room.phase === 'search' && player.team === 'hider' && player.found) return;
     if (room.phase === 'prep' && player.team === 'seeker') return;
     if (room.phase === 'ended') return;
-    const x = clamp(finite(payload.x, player.position.x), -27, 27);
+    const x = clamp(finite(payload.x, player.position.x), -47, 47);
     const y = clamp(finite(payload.y, player.position.y), 0, 4.5);
-    const z = clamp(finite(payload.z, player.position.z), -27, 27);
+    const z = clamp(finite(payload.z, player.position.z), -47, 47);
     const now = Date.now();
     const elapsed = clamp((now - (player.lastMoveAt || now)) / 1000, 0.04, 0.4);
     const dx = x - player.position.x;
