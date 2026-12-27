@@ -2223,7 +2223,8 @@
     }
     function collidesWithFurniture(x,z,feetY) {
       const footprint = .19 * (localAvatar?.bodyScale || 1);
-      const playerHeight = (localAvatar?.pose === 'crouch' || localAvatar?.pose === 'squat' ? 1.18 : 1.78) * (localAvatar?.bodyScale || 1);
+      const pose=localAvatar?.pose; const height=['crouch','squat','kneel','curl'].includes(pose)?1.18:pose==='lie'?.82:['sit','fold'].includes(pose)?1.42:1.78;
+      const playerHeight = height * (localAvatar?.bodyScale || 1);
       for (const b of platformBounds) {
         const overlaps = x > b.minX - footprint && x < b.maxX + footprint && z > b.minZ - footprint && z < b.maxZ + footprint;
         const minY = b.minY ?? 0;
