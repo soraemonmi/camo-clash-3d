@@ -65,7 +65,7 @@ function validCollider(raw) {
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
 function scaleOf(p) { return p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; }
-function heightOf(p) { return (p.pose==='crouch'?1.18:1.78)*scaleOf(p); }
+function heightOf(p) { return (p.pose==='crouch'||p.pose==='squat'?1.18:1.78)*scaleOf(p); }
 function groundAt(room,x,z) { let y=0; for(const b of room.colliders||[]) if(b.platform&&insideRect(x,z,b)&&b.top<=3.2)y=Math.max(y,b.top); return y; }
 function boxBlocks(box,x,z,feet,height,radius,permitBox) {
   if(permitBox===box||!insideRect(x,z,box,radius))return false;
@@ -536,7 +536,7 @@ io.on('connection', socket => {
     const dy = y - player.position.y;
     const dz = z - player.position.z;
     const horizontalDistance = Math.hypot(dx, dz);
-    const allowedPoses = new Set(['stand','crouch','lie','sit','tpose','curl','backbend','slant','scan','climb']);
+    const allowedPoses = new Set(['stand','crouch','lie','sit','tpose','curl','backbend','slant','wave','arms','squat','bow','scan','climb']);
     const nextPose = allowedPoses.has(payload.pose) ? payload.pose : player.pose;
     const maxHorizontal = nextPose === 'climb' && player.climbPermit?.ladder ? 2.5 : 6.5 * elapsed + 0.34;
     const maxVertical = 7.0 * elapsed + 0.34;
