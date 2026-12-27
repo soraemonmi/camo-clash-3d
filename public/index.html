@@ -288,7 +288,7 @@
           <h1>カメレオン<br>ハイド</h1>
           <p>白いからだに色を塗って、部屋の景色にとけこもう。見つける側は、制限時間内に全員を探し出せ！</p>
           <div class="feature-pills">
-            <span class="pill">最大10人</span><span class="pill">リアルタイム通信</span><span class="pill">自由にペイント</span><span class="pill">2階建て3Dステージ</span><span class="pill">屋根付き</span><span class="pill">3体型・3サイズ</span><span class="pill">16ポーズ</span>
+            <span class="pill">最大10人</span><span class="pill">リアルタイム通信</span><span class="pill">自由にペイント</span><span class="pill">2階建て3Dステージ</span><span class="pill">屋根付き</span><span class="pill">3体型・3サイズ</span><span class="pill">11種類の公式参考ポーズ</span>
           </div>
         </div>
         <div class="hero-foot">ブラウザでプレイ · PC / スマートフォン対応</div>
@@ -390,21 +390,17 @@
         <button id="paintBtn" class="tool-btn">筆で塗る</button>
         <button id="eyedropBtn" class="tool-btn">スポイト</button>
         <button id="poseStand" class="pose-btn active">立つ</button>
-        <button id="poseCrouch" class="pose-btn">しゃがむ</button>
-        <button id="poseSit" class="pose-btn">座る</button>
-        <button id="poseLie" class="pose-btn">寝そべる</button>
+        <button id="poseLie" class="pose-btn">横向き</button>
         <button id="poseT" class="pose-btn">Tポーズ</button>
-        <button id="poseCurl" class="pose-btn">丸まる</button>
-        <button id="poseBackbend" class="pose-btn">反る</button>
-        <button id="poseSlant" class="pose-btn">斜め</button>
-        <button id="poseWave" class="pose-btn">手を振る</button>
-        <button id="poseArmsFolded" class="pose-btn">腕組み</button>
-        <button id="poseSquat" class="pose-btn">深くしゃがむ</button>
-        <button id="poseBow" class="pose-btn">おじぎ</button>
-        <button id="poseRaise" class="pose-btn">両手を上げる</button>
-        <button id="poseKneel" class="pose-btn">正座</button>
-        <button id="poseFold" class="pose-btn">前屈</button>
+        <button id="poseCrossSit" class="pose-btn">あぐら</button>
+        <button id="poseSquat" class="pose-btn">しゃがみ</button>
+        <button id="poseOneHand" class="pose-btn">片手上げ</button>
+        <button id="poseSlant" class="pose-btn">斜め立ち</button>
+        <button id="poseSit" class="pose-btn">座り込み</button>
+        <button id="poseStarfish" class="pose-btn">大の字</button>
+        <button id="poseBridge" class="pose-btn">ブリッジ</button>
         <button id="poseHands" class="pose-btn">腰に手</button>
+        <button id="poseCurl" class="pose-btn">丸まる</button>
       </div>
       <div id="paintOptions">
         <label>色 <input id="paintColor" type="color" value="#8ca76e" /></label>
@@ -1648,7 +1644,7 @@
       const canvases = new Map();
       const W = mobilePerformance ? 256 : 384, H = W;
       const normalizedBodyType = ['standard','plump','cube'].includes(bodyType) ? bodyType : 'standard';
-      const sizeScale = ({ small: .7, normal: 1, large: 1.4 })[bodySize] || 1;
+      const sizeScale = ({ small: .84, normal: 1, large: 1.16 })[bodySize] || 1;
 
       function makePart(part, geometry, parent, position, scale = null) {
         const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -1682,18 +1678,18 @@
       const isPlump = normalizedBodyType === 'plump';
       const isCube = normalizedBodyType === 'cube';
       const bodyGeometry = isCube
-        ? new RoundedBoxGeometry(.84, 1.36, .66, 7, .19)
-        : new THREE.CapsuleGeometry(isPlump ? .46 : .39, isPlump ? .55 : .58, 10, 24);
+        ? new RoundedBoxGeometry(.90, 1.34, .72, 7, .18)
+        : new THREE.CapsuleGeometry(isPlump ? .46 : .42, isPlump ? .58 : .56, 10, 24);
       makePart('body', bodyGeometry, upperBody, v(0, .36, 0));
-      if (isCube) roundedBox('head', upperBody, v(0, 1.13, 0), .62, .62, .62, .16);
-      else sphere('head', upperBody, v(0, 1.13, 0), isPlump ? v(.31, .31, .31) : v(.29, .29, .29), 32);
+      if (isCube) roundedBox('head', upperBody, v(0, 1.12, 0), .66, .66, .66, .16);
+      else sphere('head', upperBody, v(0, 1.12, 0), isPlump ? v(.34, .34, .34) : v(.32, .32, .32), 32);
 
       // Mirrored arms use identical geometry, shoulder height and hand size on both sides.
-      const armRadius = isPlump ? .175 : .15;
+      const armRadius = isPlump ? .18 : .16;
       for (const side of [-1, 1]) {
         const key = side < 0 ? 'L' : 'R';
         const armPivot = new THREE.Group();
-        armPivot.position.set(side * (isPlump ? .48 : .405), .70, 0);
+        armPivot.position.set(side * (isPlump ? .46 : .385), .70, 0);
         upperBody.add(armPivot);
         pivots.set(`arm${key}`, armPivot);
         if (isCube) roundedBox(`arm${key}`, armPivot, v(0, -.29, 0), .30, .72, .30, .12);
@@ -1703,7 +1699,7 @@
       }
 
       // Equal-length left/right legs, with softly rounded joints and compact feet.
-      const legRadius = isPlump ? .17 : .15;
+      const legRadius = isPlump ? .18 : .16;
       for (const side of [-1, 1]) {
         const key = side < 0 ? 'L' : 'R';
         const thighPivot = new THREE.Group();
@@ -1753,7 +1749,7 @@
         roughness: Number.isFinite(Number(materialSettings.roughness)) ? Number(materialSettings.roughness) : .88,
         position: new THREE.Vector3(), targetPosition: new THREE.Vector3(),
         yaw: 0, targetYaw: 0, remoteInitialized: false,
-        pose: 'stand', poseBase: null, found: false, team: null, roleScale: 1,
+        pose: 'stand', poseBase: null, poseFrom: null, poseBlend: 1, runArmBlend: 0, found: false, team: null, roleScale: 1,
         moving: false, sprinting: false, anim: Math.random() * 10
       };
       scene.add(root);
@@ -1840,137 +1836,159 @@
 
     function setPose(avatar, pose) {
       if (!avatar) return;
-      avatar.pose = pose;
-      avatar.shape.rotation.set(0, 0, 0);
-      avatar.shape.position.set(0, 0, 0);
-      avatar.shape.scale.setScalar((avatar.bodyScale || 1) * (avatar.roleScale || 1));
-      avatar.upperBody.position.set(0, .72, 0);
-      avatar.upperBody.rotation.set(0, 0, 0);
-      for (const [key, pivot] of avatar.pivots) pivot.rotation.set(0, 0, 0);
+      const armL=avatar.pivots.get('armL'), armR=avatar.pivots.get('armR');
+      const legL=avatar.pivots.get('legL'), legR=avatar.pivots.get('legR');
+      const kneeL=avatar.pivots.get('kneeL'), kneeR=avatar.pivots.get('kneeR');
+      const previous=avatar.poseBase?{
+        shapeX:avatar.shape.position.x, shapeY:avatar.shape.position.y, shapeZ:avatar.shape.rotation.z, shapeScale:avatar.shape.scale.x,
+        bodyY:avatar.upperBody.position.y, bodyLean:avatar.upperBody.rotation.x,
+        armLX:armL?.rotation.x||0, armRX:armR?.rotation.x||0, armLZ:armL?.rotation.z||0, armRZ:armR?.rotation.z||0,
+        legLX:legL?.rotation.x||0, legRX:legR?.rotation.x||0, legLZ:legL?.rotation.z||0, legRZ:legR?.rotation.z||0,
+        kneeLX:kneeL?.rotation.x||0, kneeRX:kneeR?.rotation.x||0
+      }:null;
+      avatar.poseFrom=previous;
+      avatar.poseBlend=previous?0:1;
+      avatar.pose=pose;
+      avatar.shape.rotation.set(0,0,0);
+      avatar.shape.position.set(0,0,0);
+      avatar.shape.scale.setScalar((avatar.bodyScale||1)*(avatar.roleScale||1)*.82);
+      avatar.upperBody.position.set(0,.72,0);
+      avatar.upperBody.rotation.set(0,0,0);
+      for(const pivot of avatar.pivots.values()) pivot.rotation.set(0,0,0);
 
-      const base = {
-        bodyY: .72, bodyLean: 0,
-        armLX: 0, armRX: 0, armLZ: .045, armRZ: -.045,
-        legLX: 0, legRX: 0, legLZ: 0, legRZ: 0, kneeLX: 0, kneeRX: 0
+      const base={
+        bodyY:.72,bodyLean:0,shapeX:0,shapeY:0,shapeZ:0,
+        armLX:0,armRX:0,armLZ:.045,armRZ:-.045,
+        legLX:0,legRX:0,legLZ:0,legRZ:0,kneeLX:0,kneeRX:0
       };
-      if (avatar.team === 'seeker' && pose === 'stand') {
-        // Relaxed two-handed carry: right hand presents the scanner, left hand supports it.
-        base.armLX = .75; base.armRX = .84;
-        base.armLZ = -1.52; base.armRZ = 1.52;
+      if(avatar.team==='seeker'&&pose==='stand'){
+        base.armLX=.75;base.armRX=.84;base.armLZ=-1.52;base.armRZ=1.52;
       }
-      if (pose === 'crouch') {
-        base.bodyY = .565; base.bodyLean = .14;
-        base.armLX = -.12; base.armRX = -.12;
-        base.legLX = -.58; base.legRX = -.58;
-        base.kneeLX = .95; base.kneeRX = .95;
-      } else if (pose === 'sit') {
-        base.bodyY = .68;
-        base.legLX = -1.32; base.legRX = -1.32;
-        base.kneeLX = 1.32; base.kneeRX = 1.32;
-        base.armLX = .28; base.armRX = .28;
-      } else if (pose === 'lie') {
-        avatar.shape.rotation.z = Math.PI / 2;
-        avatar.shape.position.set(1.28 * (avatar.bodyScale || 1), .50 * (avatar.bodyScale || 1), 0);
-        base.armLX = -.10; base.armRX = -.10;
-      } else if (pose === 'tpose') {
-        base.armLZ = -Math.PI / 2; base.armRZ = Math.PI / 2;
-      } else if (pose === 'curl') {
-        base.bodyY = .55; base.bodyLean = .48;
-        base.armLX = -.85; base.armRX = -.85;
-        base.legLX = -1.05; base.legRX = -1.05;
-        base.kneeLX = 1.65; base.kneeRX = 1.65;
-      } else if (pose === 'backbend') {
-        base.bodyY = .74; base.bodyLean = -.72;
-        base.armLX = .35; base.armRX = .35;
-        base.legLX = .10; base.legRX = .10;
-      } else if (pose === 'slant') {
-        avatar.shape.rotation.z = -.42;
-        avatar.shape.position.set(.25, .16, 0);
-        base.bodyLean = .08;
-      } else if (pose === 'wave') {
-        base.armLZ = Math.PI;
-        base.armLX = -.12;
-      } else if (pose === 'arms') {
-        base.armLX = -.95; base.armRX = -.95;
-        base.armLZ = .82; base.armRZ = -.82;
-      } else if (pose === 'squat') {
-        base.bodyY = .51; base.bodyLean = .12;
-        base.armLX = .32; base.armRX = .32;
-        base.armLZ = -.22; base.armRZ = .22;
-        base.legLX = -.92; base.legRX = -.92;
-        base.kneeLX = 1.82; base.kneeRX = 1.82;
-      } else if (pose === 'bow') {
-        base.bodyY = .70; base.bodyLean = .78;
-        base.armLX = .22; base.armRX = .22;
-      } else if (pose === 'raise') {
-        // Symmetrical celebratory pose with both arms raised and both legs equally splayed.
-        base.armLZ = -2.55; base.armRZ = 2.55;
-        base.armLX = -.08; base.armRX = -.08;
-        base.legLZ = -.22; base.legRZ = .22;
-      } else if (pose === 'kneel') {
-        base.bodyY = .59; base.bodyLean = .04;
-        base.legLX = -1.45; base.legRX = -1.45;
-        base.kneeLX = 1.52; base.kneeRX = 1.52;
-        base.armLX = .12; base.armRX = .12;
-      } else if (pose === 'fold') {
-        base.bodyY = .66; base.bodyLean = 1.05;
-        base.armLX = .35; base.armRX = .35;
-        base.legLX = -.10; base.legRX = -.10;
-      } else if (pose === 'hands') {
-        base.armLX = -.55; base.armRX = -.55;
-        base.armLZ = 1.10; base.armRZ = -1.10;
-      } else if (pose === 'scan') {
-        // Two-handed scan pose, aimed forward with the ring emitter visible.
-        base.bodyY = .75; base.bodyLean = .045;
-        base.armLX = .92; base.armRX = 1.02;
-        base.armLZ = -1.58; base.armRZ = 1.58;
-      } else if (pose === 'climb') {
-        base.bodyY = .70; base.bodyLean = .12;
-        // Reach overhead to make the wall-grab and ladder-climb pose readable.
-        base.armLX = .16; base.armRX = .16;
-        base.armLZ = -2.78; base.armRZ = 2.78;
-        base.legLX = -.72; base.legRX = -.72;
-        base.kneeLX = .65; base.kneeRX = .65;
+      if(pose==='crouch'||pose==='squat'){
+        base.bodyY=.53;base.bodyLean=.10;
+        base.armLX=.28;base.armRX=.28;
+        base.armLZ=-.20;base.armRZ=.20;
+        base.legLX=-.82;base.legRX=-.82;
+        base.legLZ=-.24;base.legRZ=.24;
+        base.kneeLX=1.02;base.kneeRX=1.02;
+      }else if(pose==='sit'){
+        base.bodyY=.66;base.bodyLean=-.05;
+        base.legLX=-1.12;base.legRX=-1.12;
+        base.kneeLX=1.25;base.kneeRX=1.25;
+        base.armLX=.25;base.armRX=.25;
+      }else if(pose==='crossSit'){
+        base.bodyY=.62;base.bodyLean=.08;
+        base.legLX=-1.08;base.legRX=-1.08;
+        base.legLZ=-.48;base.legRZ=.48;
+        base.kneeLX=1.4;base.kneeRX=1.4;
+        base.armLX=-.55;base.armRX=-.55;
+        base.armLZ=1.05;base.armRZ=-1.05;
+      }else if(pose==='lie'){
+        base.shapeZ=Math.PI/2;
+        base.shapeX=.58;base.shapeY=.42;
+        base.armLX=-.08;base.armRX=-.08;
+        base.legLX=-.08;base.legRX=-.08;
+      }else if(pose==='tpose'){
+        base.armLZ=-Math.PI/2;base.armRZ=Math.PI/2;
+      }else if(pose==='curl'){
+        base.bodyY=.54;base.bodyLean=.46;
+        base.armLX=-.82;base.armRX=-.82;
+        base.legLX=-1.02;base.legRX=-1.02;
+        base.kneeLX=1.58;base.kneeRX=1.58;
+      }else if(pose==='slant'){
+        base.shapeZ=-.28;base.shapeX=.16;base.shapeY=.08;
+        base.bodyLean=.12;
+        base.legLX=-.2;base.legRX=.12;
+      }else if(pose==='oneHand'){
+        base.armRZ=2.72;base.armRX=-.22;
+        base.armLZ=.05;base.armLX=.06;
+        base.bodyLean=-.08;
+      }else if(pose==='starfish'){
+        base.armLZ=-2.25;base.armRZ=2.25;
+        base.armLX=-.10;base.armRX=-.10;
+        base.legLZ=-.25;base.legRZ=.25;
+        base.legLX=-.1;base.legRX=-.1;
+      }else if(pose==='bridge'){
+        base.bodyY=.70;base.bodyLean=-1.0;
+        base.armLX=1.05;base.armRX=1.05;
+        base.armLZ=-1.12;base.armRZ=1.12;
+        base.legLX=.22;base.legRX=.22;
+        base.kneeLX=.88;base.kneeRX=.88;
+      }else if(pose==='hands'){
+        base.armLX=-.55;base.armRX=-.55;
+        base.armLZ=1.05;base.armRZ=-1.05;
+        base.bodyLean=-.04;
+      }else if(pose==='scan'){
+        base.bodyY=.75;base.bodyLean=.045;
+        base.armLX=.92;base.armRX=1.02;
+        base.armLZ=-1.58;base.armRZ=1.58;
+      }else if(pose==='climb'){
+        base.bodyY=.70;base.bodyLean=.12;
+        base.armLX=.16;base.armRX=.16;
+        base.armLZ=-2.78;base.armRZ=2.78;
+        base.legLX=-.72;base.legRX=-.72;
+        base.kneeLX=.65;base.kneeRX=.65;
       }
-      avatar.poseBase = base;
-      updateAvatarAnimation(avatar, 0);
+      avatar.poseBase=base;
+      updateAvatarAnimation(avatar,0);
     }
 
-    function updateAvatarAnimation(avatar, dt) {
-      if (!avatar || !avatar.poseBase) return;
-      const moving = avatar.moving && (avatar.pose === 'stand' || avatar.pose === 'crouch' || avatar.pose === 'climb');
-      if (moving) avatar.anim += dt * (avatar.pose === 'climb' ? 7.2 : avatar.sprinting ? 12.5 : 9.2);
-      const phase = avatar.anim;
-      const swing = moving ? Math.sin(phase) * (avatar.sprinting ? .58 : .43) : 0;
-      const kneeL = moving ? Math.max(0, Math.sin(phase + Math.PI)) * .48 : 0;
-      const kneeR = moving ? Math.max(0, Math.sin(phase)) * .48 : 0;
-      const base = avatar.poseBase;
-      avatar.upperBody.position.y = base.bodyY + (moving ? Math.abs(Math.sin(phase * 2)) * .025 : 0);
-      avatar.upperBody.rotation.x = base.bodyLean + (moving ? Math.sin(phase) * .035 : 0);
-      const armL = avatar.pivots.get('armL'), armR = avatar.pivots.get('armR');
-      const legL = avatar.pivots.get('legL'), legR = avatar.pivots.get('legR');
-      const kneeLPivot = avatar.pivots.get('kneeL'), kneeRPivot = avatar.pivots.get('kneeR');
-      const climbSwing = avatar.pose === 'climb' ? Math.sin(phase) * .28 : 0;
-      if (armL) armL.rotation.set(base.armLX - swing * .72 + climbSwing, 0, base.armLZ);
-      if (armR) armR.rotation.set(base.armRX + swing * .72 - climbSwing, 0, base.armRZ);
-      if (legL) legL.rotation.set(base.legLX + swing, 0, base.legLZ || 0);
-      if (legR) legR.rotation.set(base.legRX - swing, 0, base.legRZ || 0);
-      if (kneeLPivot) kneeLPivot.rotation.set(base.kneeLX + kneeL, 0, 0);
-      if (kneeRPivot) kneeRPivot.rotation.set(base.kneeRX + kneeR, 0, 0);
-      if (avatar.scannerPulseRing && avatar.scannerPulseAt) {
-        const t = (performance.now() - avatar.scannerPulseAt) / 420;
-        if (t >= 0 && t < 1) {
-          avatar.scannerPulseRing.visible = true;
-          avatar.scannerPulseRing.scale.setScalar(.55 + t * 2.15);
-          avatar.scannerPulseRing.material.opacity = .9 * (1 - t);
-        } else {
-          avatar.scannerPulseRing.visible = false;
-          avatar.scannerPulseAt = 0;
-        }
+        function updateAvatarAnimation(avatar, dt) {
+      if(!avatar||!avatar.poseBase)return;
+      const moving=avatar.moving&&(avatar.pose==='stand'||avatar.pose==='crouch'||avatar.pose==='climb');
+      const hiderRun=moving&&avatar.team==='hider'&&avatar.sprinting&&avatar.pose==='stand';
+      avatar.anim+=(moving?(avatar.pose==='climb'?7.4:avatar.sprinting?13.6:9.6):1.35)*dt;
+      const phase=avatar.anim, base=avatar.poseBase;
+      const runTarget=hiderRun?1:0;
+      avatar.runArmBlend+=(runTarget-avatar.runArmBlend)*Math.min(1,dt*8);
+      const run=avatar.runArmBlend;
+      const walkSwing=moving?Math.sin(phase)*(avatar.sprinting ? .78 : .46):0;
+      const kneeL=moving?Math.max(0,Math.sin(phase+Math.PI))*(avatar.sprinting ? .72 : .46):0;
+      const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting ? .72 : .46):0;
+      if(avatar.poseFrom&&avatar.poseBlend<1)avatar.poseBlend=Math.min(1,avatar.poseBlend+dt*5.5);
+      const raw=avatar.poseBlend??1, t=raw*raw*(3-2*raw), from=avatar.poseFrom||base;
+      const mix=(key,target)=>from[key]+(target-from[key])*t;
+      const idle=Math.sin(phase*.72);
+      const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .058 : .028):idle*.008;
+      const targetScale=(avatar.bodyScale||1)*(avatar.roleScale||1)*.82;
+      avatar.shape.position.set(mix('shapeX',base.shapeX),mix('shapeY',base.shapeY),0);
+      avatar.shape.rotation.set(0,0,mix('shapeZ',base.shapeZ));
+      avatar.shape.scale.setScalar(mix('shapeScale',targetScale));
+      avatar.upperBody.position.y=mix('bodyY',base.bodyY)+bob;
+      avatar.upperBody.rotation.x=mix('bodyLean',base.bodyLean)+(moving?Math.sin(phase)*.055*(avatar.sprinting ? 1.5 : 1):idle*.018);
+      avatar.upperBody.rotation.z=idle*.012+(moving?Math.sin(phase*.5)*.025:0);
+      const armL=avatar.pivots.get('armL'),armR=avatar.pivots.get('armR');
+      const legL=avatar.pivots.get('legL'),legR=avatar.pivots.get('legR');
+      const kneeLPivot=avatar.pivots.get('kneeL'),kneeRPivot=avatar.pivots.get('kneeR');
+      const climbSwing=avatar.pose==='climb'?Math.sin(phase)*.34:0;
+      const idleArm=Math.sin(phase*.72)*.018;
+      if(armL){
+        const normalX=mix('armLX',base.armLX)-walkSwing*.72+climbSwing;
+        const targetZ=mix('armLZ',base.armLZ);
+        const raisedZ=-2.38+Math.sin(phase)*.13;
+        armL.rotation.set(normalX+idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run);
+      }
+      if(armR){
+        const normalX=mix('armRX',base.armRX)+walkSwing*.72-climbSwing;
+        const targetZ=mix('armRZ',base.armRZ);
+        const raisedZ=2.38-Math.sin(phase)*.13;
+        armR.rotation.set(normalX-idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run);
+      }
+      if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing,0,mix('legLZ',base.legLZ||0));
+      if(legR)legR.rotation.set(mix('legRX',base.legRX)-walkSwing,0,mix('legRZ',base.legRZ||0));
+      if(kneeLPivot)kneeLPivot.rotation.set(mix('kneeLX',base.kneeLX)+kneeL,0,0);
+      if(kneeRPivot)kneeRPivot.rotation.set(mix('kneeRX',base.kneeRX)+kneeR,0,0);
+      if(avatar.scannerPulseRing&&avatar.scannerPulseAt){
+        const pulse=(performance.now()-avatar.scannerPulseAt)/420;
+        if(pulse>=0&&pulse<1){
+          avatar.scannerPulseRing.visible=true;
+          avatar.scannerPulseRing.scale.setScalar(.55+pulse*2.15);
+          avatar.scannerPulseRing.material.opacity=.9*(1-pulse);
+        }else{avatar.scannerPulseRing.visible=false;avatar.scannerPulseAt=0;}
       }
     }
 
-    function updateAvatarFromData(data) {
+        function updateAvatarFromData(data) {
       if (!data || data.id === localId) return;
       let avatar = avatars.get(data.id);
       if (!avatar) {
@@ -2021,7 +2039,7 @@
       const previousTeam = localAvatar.team;
       localAvatar.team = data.team;
       if (localAvatar.scanner) localAvatar.scanner.visible = localAvatar.team === 'seeker';
-      const nextRoleScale = localAvatar.team === 'seeker' ? 1.06 : 1;
+      const nextRoleScale = 1;
       if (localAvatar.roleScale !== nextRoleScale || previousTeam !== localAvatar.team) { localAvatar.roleScale = nextRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
       localAvatar.found = !!data.found;
       localAvatar.moving = !!data.moving;
@@ -2073,7 +2091,7 @@
       $('teamTag').style.color = me?.team === 'seeker' ? '#ffad9b' : isSpectator ? 'var(--accent2)' : 'var(--accent)';
       $('paintBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
       $('eyedropBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
-      for (const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow','poseRaise','poseKneel','poseFold','poseHands']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
+      for (const id of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseOneHand','poseSlant','poseSit','poseStarfish','poseBridge','poseHands','poseCurl']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
       $('climbBtn').disabled = isSpectator || !(me?.team === 'hider' && (phase === 'prep' || phase === 'search'));
       $('scanBtn').disabled = isSpectator || !(me?.team === 'seeker' && phase === 'search');
       const canWhistle = !isSpectator && !me?.found && me?.team === 'hider' && phase === 'search';
@@ -2183,7 +2201,7 @@
       const self = room.players.find(p => p.id === localId);
       if (self) {
         updateLocalAvatarData(self);
-        for (const [id, pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow'],['poseRaise','raise'],['poseKneel','kneel'],['poseFold','fold'],['poseHands','hands']]) {
+        for (const [id, pose] of [['poseStand','stand'],['poseLie','lie'],['poseT','tpose'],['poseCrossSit','crossSit'],['poseSquat','squat'],['poseOneHand','oneHand'],['poseSlant','slant'],['poseSit','sit'],['poseStarfish','starfish'],['poseBridge','bridge'],['poseHands','hands'],['poseCurl','curl']]) {
           $(id).classList.toggle('active', pose === (self.pose || 'stand'));
         }
       }
@@ -2413,7 +2431,7 @@
       let pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(self.pose||'stand'));
       if(!climbingNow && moving && !['stand','crouch'].includes(pose)){
         pose='stand'; self.pose='stand';
-        for(const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow','poseRaise','poseKneel','poseFold','poseHands']) $(id).classList.toggle('active',id==='poseStand');
+        for(const id of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseOneHand','poseSlant','poseSit','poseStarfish','poseBridge','poseHands','poseCurl']) $(id).classList.toggle('active',id==='poseStand');
       }
       if(localAvatar.pose!==pose)setPose(localAvatar,pose);
       localAvatar.moving=moving; localAvatar.sprinting=sprinting;
@@ -2762,13 +2780,13 @@
         if (!response?.ok) showToast(response?.error || '元に戻せませんでした');
       });
     });
-    for (const [id,pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow'],['poseRaise','raise'],['poseKneel','kneel'],['poseFold','fold'],['poseHands','hands']]) {
+    for (const [id,pose] of [['poseStand','stand'],['poseLie','lie'],['poseT','tpose'],['poseCrossSit','crossSit'],['poseSquat','squat'],['poseOneHand','oneHand'],['poseSlant','slant'],['poseSit','sit'],['poseStarfish','starfish'],['poseBridge','bridge'],['poseHands','hands'],['poseCurl','curl']]) {
       $(id).addEventListener('click',()=>{
         if(!localAvatar||!currentRoom)return;
         setPose(localAvatar,pose);
         const p=currentRoom.players.find(p=>p.id===localId);if(p)p.pose=pose;
         socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving:false,sprinting:false});
-        for(const other of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow','poseRaise','poseKneel','poseFold','poseHands']) $(other).classList.toggle('active',other===id);
+        for(const other of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseOneHand','poseSlant','poseSit','poseStarfish','poseBridge','poseHands','poseCurl']) $(other).classList.toggle('active',other===id);
       });
     }
 
