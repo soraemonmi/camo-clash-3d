@@ -1949,33 +1949,33 @@
       const raw=avatar.poseBlend??1, t=raw*raw*(3-2*raw), from=avatar.poseFrom||base;
       const mix=(key,target)=>avatar.poseFrom?avatar.poseFrom[key]+(target-avatar.poseFrom[key])*t:target;
       const idle=Math.sin(phase*.72);
-      const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .058 : .028):idle*.008;
+      const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .058 : .028):idle*.016;
       const targetScale=(avatar.bodyScale||1)*(avatar.roleScale||1)*.82;
       avatar.shape.position.set(mix('shapeX',base.shapeX),mix('shapeY',base.shapeY),0);
       avatar.shape.rotation.set(0,0,mix('shapeZ',base.shapeZ));
       avatar.shape.scale.setScalar(mix('shapeScale',targetScale));
       avatar.upperBody.position.y=mix('bodyY',base.bodyY)+bob;
-      avatar.upperBody.rotation.x=mix('bodyLean',base.bodyLean)+(moving?Math.sin(phase)*.055*(avatar.sprinting ? 1.5 : 1):idle*.018);
-      avatar.upperBody.rotation.z=idle*.012+(moving?Math.sin(phase*.5)*.025:0);
+      avatar.upperBody.rotation.x=mix('bodyLean',base.bodyLean)+(moving?Math.sin(phase)*.055*(avatar.sprinting ? 1.5 : 1):idle*.028);
+      avatar.upperBody.rotation.z=idle*.024+(moving?Math.sin(phase*.5)*.025:0);
       const armL=avatar.pivots.get('armL'),armR=avatar.pivots.get('armR');
       const legL=avatar.pivots.get('legL'),legR=avatar.pivots.get('legR');
       const kneeLPivot=avatar.pivots.get('kneeL'),kneeRPivot=avatar.pivots.get('kneeR');
       const climbSwing=avatar.pose==='climb'?Math.sin(phase)*.34:0;
-      const idleArm=Math.sin(phase*.72)*.018;
+      const idleArm=Math.sin(phase*.72)*.035, idleArmZ=Math.sin(phase*.72)*.025;
       if(armL){
         const normalX=mix('armLX',base.armLX)-walkSwing*.72+climbSwing;
         const targetZ=mix('armLZ',base.armLZ);
         const raisedZ=-2.38+Math.sin(phase)*.13;
-        armL.rotation.set(normalX+idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run);
+        armL.rotation.set(normalX+idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run+idleArmZ*(1-run));
       }
       if(armR){
         const normalX=mix('armRX',base.armRX)+walkSwing*.72-climbSwing;
         const targetZ=mix('armRZ',base.armRZ);
         const raisedZ=2.38-Math.sin(phase)*.13;
-        armR.rotation.set(normalX-idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run);
+        armR.rotation.set(normalX-idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run-idleArmZ*(1-run));
       }
-      if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing,0,mix('legLZ',base.legLZ||0));
-      if(legR)legR.rotation.set(mix('legRX',base.legRX)-walkSwing,0,mix('legRZ',base.legRZ||0));
+      if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing+(moving?0:idle*.012),0,mix('legLZ',base.legLZ||0));
+      if(legR)legR.rotation.set(mix('legRX',base.legRX)-walkSwing-(moving?0:idle*.012),0,mix('legRZ',base.legRZ||0));
       if(kneeLPivot)kneeLPivot.rotation.set(mix('kneeLX',base.kneeLX)+kneeL,0,0);
       if(kneeRPivot)kneeRPivot.rotation.set(mix('kneeRX',base.kneeRX)+kneeR,0,0);
       if(avatar.scannerPulseRing&&avatar.scannerPulseAt){
