@@ -288,7 +288,7 @@
           <h1>カメレオン<br>ハイド</h1>
           <p>白いからだに色を塗って、部屋の景色にとけこもう。見つける側は、制限時間内に全員を探し出せ！</p>
           <div class="feature-pills">
-            <span class="pill">最大10人</span><span class="pill">リアルタイム通信</span><span class="pill">自由にペイント</span><span class="pill">3Dマップ</span><span class="pill">3体型・3サイズ</span><span class="pill">8ポーズ</span>
+            <span class="pill">最大10人</span><span class="pill">リアルタイム通信</span><span class="pill">自由にペイント</span><span class="pill">3Dマップ</span><span class="pill">3体型・3サイズ</span><span class="pill">12ポーズ</span>
           </div>
         </div>
         <div class="hero-foot">ブラウザでプレイ · PC / スマートフォン対応</div>
@@ -298,7 +298,7 @@
           <h2 class="card-title">プレイヤー設定</h2>
           <div class="field"><label for="playerName">プレイヤー名</label><input id="playerName" maxlength="12" autocomplete="nickname" placeholder="名前を入力" value="プレイヤー" /></div>
           <div class="appearance-grid">
-            <div class="field"><label for="bodyTypeSelect">体型</label><select id="bodyTypeSelect"><option value="standard">標準</option><option value="plump">Plump（ふっくら）</option><option value="cube">Cube（四角め）</option></select></div>
+            <div class="field"><label for="bodyTypeSelect">体型</label><select id="bodyTypeSelect"><option value="standard">標準・なめらか</option><option value="plump">丸型・ふっくら</option><option value="cube">角型・四角</option></select></div>
             <div class="field"><label for="bodySizeSelect">サイズ</label><select id="bodySizeSelect"><option value="small">小さめ 0.7×</option><option value="normal" selected>標準 1.0×</option><option value="large">大きめ 1.4×</option></select></div>
           </div>
           <div class="appearance-note">体型とサイズはルーム内の全員に表示されます。</div>
@@ -396,6 +396,10 @@
         <button id="poseCurl" class="pose-btn">丸まる</button>
         <button id="poseBackbend" class="pose-btn">反る</button>
         <button id="poseSlant" class="pose-btn">斜め</button>
+        <button id="poseWave" class="pose-btn">手を振る</button>
+        <button id="poseArmsFolded" class="pose-btn">腕組み</button>
+        <button id="poseSquat" class="pose-btn">深くしゃがむ</button>
+        <button id="poseBow" class="pose-btn">おじぎ</button>
       </div>
       <div id="paintOptions">
         <label>色 <input id="paintColor" type="color" value="#8ca76e" /></label>
@@ -1201,6 +1205,7 @@
       const v = (x, y, z) => new THREE.Vector3(x, y, z);
       const sphere = (part, parent, pos, scale, segments = 28) => makePart(part, new THREE.SphereGeometry(1, segments, Math.max(16, segments - 6)), parent, pos, scale);
       const capsule = (part, parent, pos, radius, length) => makePart(part, new THREE.CapsuleGeometry(radius, length, 7, 16), parent, pos);
+      const roundedBox = (part, parent, pos, w, h, d, radius = .08) => makePart(part, new RoundedBoxGeometry(w, h, d, 5, radius), parent, pos);
 
       // Rounded mannequin silhouette. Cube and Plump are separate body choices like the reference game.
       const isPlump = normalizedBodyType === 'plump';
@@ -1209,9 +1214,11 @@
         : new THREE.SphereGeometry(1, 32, 26);
       const bodyScale = normalizedBodyType === 'cube' ? null : (isPlump ? v(.585, .62, .415) : v(.50, .58, .345));
       makePart('body', bodyGeometry, upperBody, v(0, .36, 0), bodyScale);
-      sphere('hip', upperBody, v(0, -.015, 0), isPlump ? v(.47, .35, .39) : v(.405, .33, .315), 28);
+      if (normalizedBodyType === 'cube') roundedBox('hip', upperBody, v(0, -.015, 0), .82, .58, .64, .11);
+      else sphere('hip', upperBody, v(0, -.015, 0), isPlump ? v(.49, .37, .41) : v(.405, .33, .315), 28);
       sphere('neck', upperBody, v(0, .815, 0), v(.155, .17, .16), 24);
-      sphere('head', upperBody, v(0, 1.105, 0), normalizedBodyType === 'cube' ? v(.34, .34, .34) : v(.335, .335, .335), 32);
+      if (normalizedBodyType === 'cube') roundedBox('head', upperBody, v(0, 1.105, 0), .68, .68, .68, .14);
+      else sphere('head', upperBody, v(0, 1.105, 0), isPlump ? v(.35, .35, .35) : v(.335, .335, .335), 32);
 
       // Thick, relaxed arms are attached at the shoulder so they swing naturally while walking.
       const armRadius = isPlump ? .205 : .18;
@@ -1221,26 +1228,30 @@
         armPivot.position.set(side * (isPlump ? .49 : .445), .675, 0);
         upperBody.add(armPivot);
         pivots.set(`arm${key}`, armPivot);
-        capsule(`arm${key}`, armPivot, v(side * .015, -.285, 0), armRadius, .37);
-        sphere(`hand${key}`, armPivot, v(side * .02, -.625, .015), v(armRadius, armRadius * .95, armRadius * .95), 20);
+        if (normalizedBodyType === 'cube') roundedBox(`arm${key}`, armPivot, v(side * .015, -.285, 0), .36, .73, .36, .09);
+        else capsule(`arm${key}`, armPivot, v(side * .015, -.285, 0), armRadius, .37);
+        if (normalizedBodyType === 'cube') roundedBox(`hand${key}`, armPivot, v(side * .02, -.625, .015), .34, .34, .34, .09);
+        else sphere(`hand${key}`, armPivot, v(side * .02, -.625, .015), v(armRadius, armRadius * .95, armRadius * .95), 20);
       }
 
       // Two-segment legs with feet: the knee pivots are used for walk and sitting poses.
-      const legRadius = isPlump ? .185 : .17;
+      const legRadius = isPlump ? .19 : .17;
       for (const side of [-1, 1]) {
         const key = side < 0 ? 'L' : 'R';
         const thighPivot = new THREE.Group();
         thighPivot.position.set(side * .215, .715, 0);
         shape.add(thighPivot);
         pivots.set(`leg${key}`, thighPivot);
-        capsule(`leg${key}`, thighPivot, v(0, -.18, 0), legRadius, .28);
-
+        if (normalizedBodyType === 'cube') roundedBox(`leg${key}`, thighPivot, v(0, -.18, 0), .34, .64, .34, .08);
+        else capsule(`leg${key}`, thighPivot, v(0, -.18, 0), legRadius, .28);
         const kneePivot = new THREE.Group();
         kneePivot.position.set(0, -.365, 0);
         thighPivot.add(kneePivot);
         pivots.set(`knee${key}`, kneePivot);
-        capsule(`calf${key}`, kneePivot, v(0, -.14, 0), legRadius * .88, .26);
-        sphere(`foot${key}`, kneePivot, v(0, -.245, .075), v(.17, .105, .255), 20);
+        if (normalizedBodyType === 'cube') roundedBox(`calf${key}`, kneePivot, v(0, -.14, 0), .31, .58, .31, .075);
+        else capsule(`calf${key}`, kneePivot, v(0, -.14, 0), legRadius * .88, .26);
+        if (normalizedBodyType === 'cube') roundedBox(`foot${key}`, kneePivot, v(0, -.245, .075), .36, .20, .48, .07);
+        else sphere(`foot${key}`, kneePivot, v(0, -.245, .075), v(.17, .105, .255), 20);
       }
 
       // A bright, fictional tag-scanner (not a realistic firearm) is carried by seekers.
@@ -1391,7 +1402,7 @@
         base.armLX = .28; base.armRX = .28;
       } else if (pose === 'lie') {
         avatar.shape.rotation.z = Math.PI / 2;
-        avatar.shape.position.set(.72, .30, 0);
+        avatar.shape.position.set(1.28 * (avatar.bodyScale || 1), .50 * (avatar.bodyScale || 1), 0);
         base.armLX = -.10; base.armRX = -.10;
       } else if (pose === 'tpose') {
         base.armLZ = -Math.PI / 2; base.armRZ = Math.PI / 2;
@@ -1406,8 +1417,23 @@
         base.legLX = .10; base.legRX = .10;
       } else if (pose === 'slant') {
         avatar.shape.rotation.z = -.42;
-        avatar.shape.position.set(.20, .08, 0);
+        avatar.shape.position.set(.25, .16, 0);
         base.bodyLean = .08;
+      } else if (pose === 'wave') {
+        base.armLZ = Math.PI;
+        base.armLX = -.12;
+      } else if (pose === 'arms') {
+        base.armLX = -.95; base.armRX = -.95;
+        base.armLZ = .82; base.armRZ = -.82;
+      } else if (pose === 'squat') {
+        base.bodyY = .51; base.bodyLean = .12;
+        base.armLX = .32; base.armRX = .32;
+        base.armLZ = -.22; base.armRZ = .22;
+        base.legLX = -.92; base.legRX = -.92;
+        base.kneeLX = 1.82; base.kneeRX = 1.82;
+      } else if (pose === 'bow') {
+        base.bodyY = .70; base.bodyLean = .78;
+        base.armLX = .22; base.armRX = .22;
       } else if (pose === 'scan') {
         // Two-handed scan pose, aimed forward with the ring emitter visible.
         base.bodyY = .75; base.bodyLean = .045;
@@ -1562,7 +1588,7 @@
       $('teamTag').style.color = me?.team === 'seeker' ? '#ffad9b' : isSpectator ? 'var(--accent2)' : 'var(--accent)';
       $('paintBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
       $('eyedropBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
-      for (const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
+      for (const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
       $('climbBtn').disabled = isSpectator || !(me?.team === 'hider' && (phase === 'prep' || phase === 'search'));
       $('scanBtn').disabled = isSpectator || !(me?.team === 'seeker' && phase === 'search');
       const canWhistle = !isSpectator && !me?.found && me?.team === 'hider' && phase === 'search';
@@ -1672,7 +1698,7 @@
       const self = room.players.find(p => p.id === localId);
       if (self) {
         updateLocalAvatarData(self);
-        for (const [id, pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant']]) {
+        for (const [id, pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow']]) {
           $(id).classList.toggle('active', pose === (self.pose || 'stand'));
         }
       }
@@ -1893,7 +1919,7 @@
       let pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(self.pose||'stand'));
       if(!climbingNow && moving && !['stand','crouch'].includes(pose)){
         pose='stand'; self.pose='stand';
-        for(const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant']) $(id).classList.toggle('active',id==='poseStand');
+        for(const id of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow']) $(id).classList.toggle('active',id==='poseStand');
       }
       if(localAvatar.pose!==pose)setPose(localAvatar,pose);
       localAvatar.moving=moving; localAvatar.sprinting=sprinting;
@@ -2242,13 +2268,13 @@
         if (!response?.ok) showToast(response?.error || '元に戻せませんでした');
       });
     });
-    for (const [id,pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant']]) {
+    for (const [id,pose] of [['poseStand','stand'],['poseCrouch','crouch'],['poseSit','sit'],['poseLie','lie'],['poseT','tpose'],['poseCurl','curl'],['poseBackbend','backbend'],['poseSlant','slant'],['poseWave','wave'],['poseArmsFolded','arms'],['poseSquat','squat'],['poseBow','bow']]) {
       $(id).addEventListener('click',()=>{
         if(!localAvatar||!currentRoom)return;
         setPose(localAvatar,pose);
         const p=currentRoom.players.find(p=>p.id===localId);if(p)p.pose=pose;
         socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving:false,sprinting:false});
-        for(const other of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant']) $(other).classList.toggle('active',other===id);
+        for(const other of ['poseStand','poseCrouch','poseSit','poseLie','poseT','poseCurl','poseBackbend','poseSlant','poseWave','poseArmsFolded','poseSquat','poseBow']) $(other).classList.toggle('active',other===id);
       });
     }
 
