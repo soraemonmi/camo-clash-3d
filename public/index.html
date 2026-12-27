@@ -1049,6 +1049,24 @@
     function addExpansionDistrict(mapId,cfg) {
       // The outer ring is a real playable district, not empty padding.
       for(const [x,z] of [[-36,-36],[36,-36],[-36,36],[36,36]]) addBox('外周エリア舗装',x,-.025,z,18,.12,18,cfg.floor[1],{platform:true});
+      // Four diagonal promenades connect the original core to the outer districts; no isolated empty pads.
+      for(const sx of [-1,1]) for(const sz of [-1,1]) {
+        const route=addBox('外周連絡通路',sx*27,-.012,sz*27,6,.045,38,
+          mapId==='alley'?'#797b74':mapId==='sewer'?'#687571':mapId==='aquarium'?'#709398':cfg.floor[1]);
+        route.rotation.y=Math.atan2(sx,sz);
+        for(const t of [-.72,-.24,.24,.72]) {
+          const px=sx*(27+t*12), pz=sz*(27+t*12);
+          if(mapId==='alley') addStreetLamp('外周街灯',px+sz*3,pz-sx*3);
+          else if(mapId==='school'||mapId==='home'||mapId==='mansion'||mapId==='hotel') addPlant(px+sz*4,pz-sx*4,.72);
+          else if(mapId==='sewer') {
+            addBox('連絡通路 配管台',px+sz*3,.0,pz-sx*3,.65,.8,.65,'#536e69',{solid:true});
+            addCylinder('連絡通路 配管',px+sz*3,.85,pz-sx*3,.12,.12,1.5,'#84948b',12);
+          } else if(mapId==='warehouse') addCrateStack('連絡通路 荷物',px+sz*3,pz-sx*3,2,['#a27c51','#b18d61']);
+          else if(mapId==='mall') addVendingMachine('外周自販機',px+sz*3,pz-sx*3,'#526d70');
+          else if(mapId==='museum'||mapId==='aquarium') addBench('外周ベンチ',px+sz*3,pz-sx*3,'#8b8377');
+          else addBox('連絡通路 柱',px+sz*3,0,pz-sx*3,.45,2.2,.45,cfg.trim,{solid:true});
+        }
+      }
       if(mapId==='school') {
         addBox('屋外運動場',-36,-.01,36,17,.10,17,'#788b6d',{platform:true});
         addBox('バスケットゴール支柱',-42,0,30,.18,3.2,.18,'#59635e',{solid:true});
