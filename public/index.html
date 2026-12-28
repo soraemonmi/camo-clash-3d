@@ -181,6 +181,14 @@
       .tool-btn, .pose-btn { flex: 0 0 auto; min-height: 40px; padding: 8px 10px; font-size: 11px; white-space: nowrap; }
       #poseButtons { flex: 0 0 auto; }
       #paintOptions { gap: 8px; max-height: 28vh; overflow-x: auto; overflow-y: auto; padding-top: 7px; margin-top: 7px; justify-content: flex-start; }
+      #paintOptions.show { position:fixed; top:calc(env(safe-area-inset-top) + 74px); bottom:auto; left:50%; right:auto; transform:translateX(-50%); width:min(94vw,560px); height:54px; max-height:54px; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; justify-content:flex-start; padding:5px 8px; margin:0; border:1px solid rgba(223,237,219,.22); border-radius:13px; background:rgba(13,21,22,.94); box-shadow:0 8px 24px rgba(0,0,0,.28); backdrop-filter:blur(12px); z-index:20; }
+      #paintOptions.show label { flex:0 0 auto; }
+      #paintOptions.show label:nth-of-type(n+3), #paintOptions.show #paintHelp { display:none; }
+      #paintOptions.show #paintColor { width:34px; height:34px; }
+      #paintOptions.show #brushSize { width:62px; }
+      #paintOptions.show .swatch { width:30px; height:30px; }
+      body.painting #sidePanel, body.painting #chatBox, body.painting #hint { display:none !important; }
+      body.painting #mobileControls, body.painting #mobileActions { opacity:.14; pointer-events:none; }
       #paintColor { width: 42px; height: 36px; }
       #brushSize, #metalnessSlider, #roughnessSlider { width: 70px; }
       .swatch { width: 30px; height: 30px; }
@@ -394,13 +402,7 @@
         <button id="poseT" class="pose-btn">Tポーズ</button>
         <button id="poseCrossSit" class="pose-btn">あぐら</button>
         <button id="poseSquat" class="pose-btn">しゃがみ</button>
-        <button id="poseOneHand" class="pose-btn">片手上げ</button>
-        <button id="poseSlant" class="pose-btn">斜め立ち</button>
         <button id="poseSit" class="pose-btn">座り込み</button>
-        <button id="poseStarfish" class="pose-btn">大の字</button>
-        <button id="poseBridge" class="pose-btn">ブリッジ</button>
-        <button id="poseHands" class="pose-btn">腰に手</button>
-        <button id="poseCurl" class="pose-btn">丸まる</button>
       </div>
       <div id="paintOptions">
         <label>色 <input id="paintColor" type="color" value="#8ca76e" /></label>
@@ -571,8 +573,8 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#aaa99d');
-    scene.fog = new THREE.Fog('#aaa99d', 23, 58);
-    const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 220);
+    scene.fog = new THREE.Fog('#aaa99d', 34, 190);
+    const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 280);
     const clock = new THREE.Clock();
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
@@ -582,7 +584,7 @@
     sun.position.set(-8, 17, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(mobilePerformance ? 768 : 1536, mobilePerformance ? 768 : 1536);
-    sun.shadow.camera.left = -58; sun.shadow.camera.right = 58; sun.shadow.camera.top = 58; sun.shadow.camera.bottom = -58;
+    sun.shadow.camera.left = -72; sun.shadow.camera.right = 72; sun.shadow.camera.top = 72; sun.shadow.camera.bottom = -72;
     scene.add(sun);
     const fill = new THREE.DirectionalLight('#dce7e7', 0.8);
     fill.position.set(12, 8, -10);
@@ -721,18 +723,18 @@
         ctx.fillRect(x,y,r,r);
       }
       const tex=new THREE.CanvasTexture(floorTextureCanvas);
-      tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(9.6,9.6); tex.colorSpace=THREE.SRGBColorSpace;
-      const ground=new THREE.Mesh(new THREE.PlaneGeometry(96,96),new THREE.MeshStandardMaterial({map:tex,roughness:.96}));
+      tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(12,12); tex.colorSpace=THREE.SRGBColorSpace;
+      const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({map:tex,roughness:.96}));
       ground.rotation.x=-Math.PI/2; ground.position.y=-.04; ground.receiveShadow=true; ground.name='床'; ground.userData.sampleColor=base;
       scene.add(ground); worldMeshes.push(ground);
     }
     function addPerimeter(wallColor='#d4d2c7', trimColor='#77766e') {
-      addWall('北側外壁',0,-47.8,96,5.3,.45,wallColor);
-      addWall('南側外壁',0,47.8,96,5.3,.45,wallColor);
-      addWall('西側外壁',-47.8,0,.45,5.3,96,wallColor);
-      addWall('東側外壁',47.8,0,.45,5.3,96,wallColor);
-      addBox('北側巾木',0,.05,-47.48,95.5,.18,.12,trimColor);
-      addBox('南側巾木',0,.05,47.48,95.5,.18,.12,trimColor);
+      addWall('北側外壁',0,-59.8,120,5.3,.45,wallColor);
+      addWall('南側外壁',0,59.8,120,5.3,.45,wallColor);
+      addWall('西側外壁',-59.8,0,.45,5.3,120,wallColor);
+      addWall('東側外壁',59.8,0,.45,5.3,120,wallColor);
+      addBox('北側巾木',0,.05,-59.48,119.5,.18,.12,trimColor);
+      addBox('南側巾木',0,.05,59.48,119.5,.18,.12,trimColor);
     }
     function addDeskSet(x,z,turn=0,wood='#b38b5d') {
       const desk=new THREE.Group();
@@ -1272,6 +1274,79 @@
         addTrashBin('水族館 ゴミ箱',-17,16,'#55777b');
       }
     }
+
+    function addOuterDetailPack(mapId,cfg) {
+      const corners=[[-51,-51],[51,-51],[-51,51],[51,51]];
+      for(let i=0;i<corners.length;i++) {
+        const [x,z]=corners[i];
+        if(mapId==='alley') {
+          addCrateStack('路地裏 外周の配達箱',x,z,3,['#987653','#a77e56','#718078']);
+          addTrashBags('路地裏 外周のゴミ袋',x+2.8,z-1.6,.95);
+          addStreetLamp('路地裏 外周の街灯',x-3.4,z+2.8);
+          addOutdoorAC('路地裏 外周の室外機',x+3.2,z+2.4,'x');
+        } else if(mapId==='school') {
+          addLockerBank('学校 外周ロッカー',x,z,3,'#788984');
+          addDeskSet(x-2.8,z-2.5,i*Math.PI/2,'#9a805e');
+          addBench('学校 外周ベンチ',x+3.0,z+2.7,'#8b7358');
+          addFireExtinguisher('学校 外周消火器',x-3.1,z+3.2);
+        } else if(mapId==='home') {
+          addSofaSet('住宅 外周のソファ',x,z,'#795d50','#c1b4a4');
+          addPlant(x+3.4,z+2.8,.9,'#a18a6b','#5c8055');
+          addCafeTable('住宅 外周テラス',x-3.0,z+2.8,'#997c5d');
+          addVase('住宅 外周の花瓶',x+3.2,z-3.1);
+        } else if(mapId==='mall') {
+          addArcadeCabinet('モール 外周ゲーム筐体',x,z,'#586e7a');
+          addDisplayCase('モール 外周ショーケース',x+2.5,z+2.8,'#9b866c');
+          addShoppingCart('モール 外周ショッピングカート',x-2.8,z+2.9);
+          addCafeTable('モール 外周フードコート',x,z-3.8,'#92785b');
+        } else if(mapId==='sewer') {
+          addBox('地下水路 外周ポンプ制御盤',x,0,z,1.45,1.8,.82,'#4b625c',{solid:true});
+          addBox('地下水路 外周警告ランプ',x,1.42,z-.44,.74,.18,.05,'#c47b4e',{material:{emissive:'#8b3e2b',emissiveIntensity:.2}});
+          for(const dx of [-1.35,0,1.35]) {
+            const pipe=addCylinder('地下水路 外周配管',x+dx,2.15,z,.18,.18,4.8,'#647b73',14);
+            pipe.rotation.x=Math.PI/2;
+            addCylinder('地下水路 外周バルブ',x+dx,1.15,z-2.1,.27,.27,.12,'#b18b58',14);
+          }
+          addCrateStack('地下水路 外周資材',x+3.0,z+3.0,2,['#596e68','#8d8065','#5c6c69']);
+        } else if(mapId==='museum') {
+          addMiniStatue('美術館 外周彫像',x,z,['#a49a84','#85958d','#988a79','#8b8fa0'][i]);
+          addDisplayCase('美術館 外周展示ケース',x+3.0,z+2.6,'#968a78');
+          addVase('美術館 外周花瓶',x-3.2,z+2.7);
+          addWallSconce('美術館 外周展示灯',x-3.2,3.0,z-3.0,'#8e816e','#f0dfad');
+        } else if(mapId==='warehouse') {
+          addShelfUnit('倉庫 外周大型貨架',x,z,'#665c4f',['#a27c51','#b18d61','#7f8a7c']);
+          addCrateStack('倉庫 外周パレット',x+3.1,z+3.0,4,['#a27c51','#b18d61','#7f8a7c']);
+          addShoppingCart('倉庫 外周搬送カート',x-3.0,z+3.0);
+          addFireExtinguisher('倉庫 外周消火器',x+3.0,z-3.0);
+        } else if(mapId==='mansion') {
+          addSofaSet('洋館 外周応接家具',x,z,'#604b42','#a98e7b');
+          addShelfUnit('洋館 外周書棚',x+3.1,z+3.0,'#5f4639',['#986b56','#6f8478','#b99a65','#7889a0']);
+          addPlant(x-3.0,z+3.0,.9,'#8f765d','#536f50');
+          addVase('洋館 外周花瓶',x+3.0,z-3.0);
+        } else if(mapId==='hotel') {
+          addLuggageCart('ホテル 外周荷物カート',x,z);
+          addCafeTable('ホテル 外周ラウンジ',x+3.0,z+3.0,'#9b8061');
+          addPlant(x-3.0,z+3.0,.85,'#9a8068','#63835e');
+          addRoomServiceTray('ホテル 外周ルームサービス',x+3.0,z-3.0);
+        } else if(mapId==='backrooms') {
+          addMonitorDesk('研究施設 外周PC席',x,z,'#77735e');
+          addLockerBank('研究施設 外周ロッカー',x+3.1,z+3.0,3,'#928e68');
+          addWaterCooler('研究施設 外周給水器',x-3.0,z+3.0);
+          addBox('研究施設 外周間仕切り',x+3.0,0,z-3.0,4.2,2.5,.18,'#aaa77b',{solid:true,climbable:true});
+        } else if(mapId==='aquarium') {
+          addDisplayCase('水族館 外周標本ケース',x,z,'#527b84');
+          addDisplayStand('水族館 外周海洋展示',x+3.0,z+3.0,'#557e87',['#d29b72','#77b0b0','#93a5bc'][i%3]);
+          addBench('水族館 外周観覧ベンチ',x-3.0,z+3.0,'#527b84');
+          addPlant(x+3.0,z-3.0,.8,'#6e8d8b','#4a9697');
+          addSphere('水族館 外周クラゲ模型',x-2.8,1.5,z-3.0,.28,.42,.28,'#b7c9d8');
+        }
+      }
+      for(const p of [-52,52]) {
+        addBox('外周誘導ライン',0,.008,p,108,.018,.09,cfg.trim);
+        addBox('外周誘導ライン',p,.008,0,.09,.018,108,cfg.trim);
+      }
+    }
+
     function addStageDetailPack(mapId,cfg) {
       if(mapId==='alley') {
         addTrashBin('路地裏 分別ゴミ箱',-22,-33,'#4e5c59');
@@ -1975,6 +2050,7 @@
       addStageExtensions(currentMapId,cfg);
       addStageDetailPack(currentMapId,cfg);
       addStageMicroDetails(currentMapId,cfg);
+      addOuterDetailPack(currentMapId,cfg);
     }
     buildMap(currentMapId);
 
@@ -2022,52 +2098,50 @@
       const capsule = (part, parent, pos, radius, length) => makePart(part, new THREE.CapsuleGeometry(radius, length, 7, 16), parent, pos);
       const roundedBox = (part, parent, pos, w, h, d, radius = .08) => makePart(part, new RoundedBoxGeometry(w, h, d, 5, radius), parent, pos);
 
-      // A single soft, blank mannequin silhouette: long rounded torso, small round head and matching limbs.
-      // Shape variants change the silhouette, never the left/right proportions or the overall size.
+      // Compact, soft-edged blank chameleon avatar with rounded torso and short limbs.
+      // Both sides share identical dimensions to keep the silhouette precisely symmetrical.
       const isPlump = normalizedBodyType === 'plump';
       const isCube = normalizedBodyType === 'cube';
       const torsoProfile = isPlump
-        ? [[0,-.62],[.22,-.62],[.39,-.47],[.53,-.23],[.56,.02],[.56,.30],[.51,.53],[.42,.76],[.29,.94],[.15,1.02],[0,1.04]]
-        : [[0,-.62],[.20,-.62],[.34,-.48],[.46,-.25],[.51,.00],[.51,.28],[.47,.50],[.38,.73],[.26,.92],[.13,1.00],[0,1.02]];
+        ? [[0,-.50],[.15,-.50],[.31,-.44],[.46,-.27],[.50,-.05],[.49,.18],[.43,.40],[.34,.58],[.24,.71],[.13,.79],[0,.81]]
+        : [[0,-.50],[.14,-.50],[.29,-.44],[.41,-.27],[.44,-.05],[.41,.19],[.35,.42],[.26,.60],[.17,.73],[.09,.79],[0,.81]];
       const bodyGeometry = isCube
-        ? new RoundedBoxGeometry(1.04, 1.34, .82, 8, .22)
-        : new THREE.LatheGeometry(torsoProfile.map(([radius,y])=>new THREE.Vector2(radius,y)),56);
-      makePart('body', bodyGeometry, upperBody, v(0, .19, 0));
-      if (isCube) roundedBox('head', upperBody, v(0, 1.06, 0), .62, .62, .62, .18);
-      else sphere('head', upperBody, v(0, 1.06, 0), isPlump ? v(.34, .34, .34) : v(.32, .32, .32), 36);
+        ? new RoundedBoxGeometry(.94,1.30,.80,8,.25)
+        : new THREE.LatheGeometry(torsoProfile.map(([radius,y])=>new THREE.Vector2(radius,y)),64);
+      makePart('body',bodyGeometry,upperBody,v(0,.10,0));
+      if(isCube) roundedBox('head',upperBody,v(0,.79,.015),.58,.58,.58,.19);
+      else sphere('head',upperBody,v(0,.79,.015),isPlump?v(.305,.29,.29):v(.28,.275,.275),40);
 
-      // Mirrored arms use identical geometry, shoulder height and hand size on both sides.
-      const armRadius = isPlump ? .22 : .205;
-      for (const side of [-1, 1]) {
-        const key = side < 0 ? 'L' : 'R';
-        const armPivot = new THREE.Group();
-        armPivot.position.set(side * (isPlump ? .40 : .34), .68, 0);
+      const armRadius=isPlump?.17:.155;
+      for(const side of [-1,1]) {
+        const key=side<0?'L':'R';
+        const armPivot=new THREE.Group();
+        armPivot.position.set(side*(isPlump ? .43 : .39),.46,0);
         upperBody.add(armPivot);
-        pivots.set(`arm${key}`, armPivot);
-        if (isCube) roundedBox(`arm${key}`, armPivot, v(0, -.29, 0), .30, .72, .30, .12);
-        else capsule(`arm${key}`, armPivot, v(0, -.30, 0), armRadius, .50);
-        if (isCube) roundedBox(`hand${key}`, armPivot, v(0, -.64, .015), .30, .30, .30, .11);
-        else sphere(`hand${key}`, armPivot, v(0, -.635, .015), v(armRadius*.96, armRadius*.96, armRadius*.96), 20);
+        pivots.set(`arm${key}`,armPivot);
+        if(isCube) roundedBox(`arm${key}`,armPivot,v(0,-.205,0),.27,.72,.27,.12);
+        else capsule(`arm${key}`,armPivot,v(0,-.205,0),armRadius,.40);
+        if(isCube) roundedBox(`hand${key}`,armPivot,v(0,-.47,.015),.27,.25,.27,.10);
+        else sphere(`hand${key}`,armPivot,v(0,-.455,.015),v(armRadius*.98,armRadius*.98,armRadius*.98),24);
       }
 
-      // Equal-length left/right legs, with softly rounded joints and compact feet.
-      const legRadius = isPlump ? .22 : .205;
-      for (const side of [-1, 1]) {
-        const key = side < 0 ? 'L' : 'R';
-        const thighPivot = new THREE.Group();
-        thighPivot.position.set(side * .18, .715, 0);
+      const legRadius=isPlump?.18:.16;
+      for(const side of [-1,1]) {
+        const key=side<0?'L':'R';
+        const thighPivot=new THREE.Group();
+        thighPivot.position.set(side*.18,.46,0);
         shape.add(thighPivot);
-        pivots.set(`leg${key}`, thighPivot);
-        if (isCube) roundedBox(`leg${key}`, thighPivot, v(0, -.18, 0), .30, .62, .30, .11);
-        else capsule(`leg${key}`, thighPivot, v(0, -.18, 0), legRadius, .38);
-        const kneePivot = new THREE.Group();
-        kneePivot.position.set(0, -.365, 0);
+        pivots.set(`leg${key}`,thighPivot);
+        if(isCube) roundedBox(`leg${key}`,thighPivot,v(0,-.12,0),.27,.48,.28,.11);
+        else capsule(`leg${key}`,thighPivot,v(0,-.12,0),legRadius,.22);
+        const kneePivot=new THREE.Group();
+        kneePivot.position.set(0,-.22,0);
         thighPivot.add(kneePivot);
-        pivots.set(`knee${key}`, kneePivot);
-        if (isCube) roundedBox(`calf${key}`, kneePivot, v(0, -.14, 0), .28, .56, .28, .10);
-        else capsule(`calf${key}`, kneePivot, v(0, -.14, 0), legRadius*.94, .34);
-        if (isCube) roundedBox(`foot${key}`, kneePivot, v(0, -.245, .075), .32, .18, .44, .09);
-        else sphere(`foot${key}`, kneePivot, v(0, -.245, .075), v(.155, .095, .225), 20);
+        pivots.set(`knee${key}`,kneePivot);
+        if(isCube) roundedBox(`calf${key}`,kneePivot,v(0,-.07,0),.25,.34,.26,.10);
+        else capsule(`calf${key}`,kneePivot,v(0,-.07,0),legRadius*.94,.16);
+        if(isCube) roundedBox(`foot${key}`,kneePivot,v(0,-.18,.055),.28,.14,.40,.085);
+        else sphere(`foot${key}`,kneePivot,v(0,-.18,.055),v(.14,.085,.19),24);
       }
 
       // A bright, fictional tag-scanner (not a realistic firearm) is carried by seekers.
@@ -2075,17 +2149,17 @@
       const armR = pivots.get('armR');
       const scanner = new THREE.Group();
       scanner.name = 'tag-scanner';
-      scanner.position.set(.02, -.675, -.025);
+      scanner.position.set(.02, -.47, -.025);
       armR.add(scanner);
       const scannerShellMat = new THREE.MeshStandardMaterial({color:'#29434a', metalness:.52, roughness:.32});
       const scannerAccentMat = new THREE.MeshStandardMaterial({color:'#e8c96b', metalness:.25, roughness:.42});
       const scannerGlowMat = new THREE.MeshStandardMaterial({color:'#9af7f0', emissive:'#26cfc4', emissiveIntensity:1.4, metalness:.12, roughness:.2});
       const scannerShell = new THREE.Mesh(new RoundedBoxGeometry(.25,.17,.38,4,.045), scannerShellMat);
-      scannerShell.position.set(0,.015,-.105); scanner.add(scannerShell);
+      scannerShell.position.set(0,.015,-.085); scanner.add(scannerShell);
       const scannerRing = new THREE.Mesh(new THREE.TorusGeometry(.112,.022,10,28), scannerGlowMat);
-      scannerRing.position.set(0,.015,-.315); scanner.add(scannerRing);
+      scannerRing.position.set(0,.015,-.265); scanner.add(scannerRing);
       const scannerCore = new THREE.Mesh(new THREE.CircleGeometry(.073,24), scannerGlowMat);
-      scannerCore.position.set(0,.015,-.319); scanner.add(scannerCore);
+      scannerCore.position.set(0,.015,-.269); scanner.add(scannerCore);
       const scannerBand = new THREE.Mesh(new RoundedBoxGeometry(.275,.045,.09,3,.015), scannerAccentMat);
       scannerBand.position.set(0,.083,-.06); scanner.add(scannerBand);
       const scannerPulseMat = new THREE.MeshBasicMaterial({color:'#9ffff6', transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false});
@@ -2289,45 +2363,45 @@
       if(!avatar||!avatar.poseBase)return;
       const moving=avatar.moving&&(avatar.pose==='stand'||avatar.pose==='crouch'||avatar.pose==='climb');
       const hiderRun=moving&&avatar.team==='hider'&&avatar.pose!=='climb';
-      avatar.anim+=(moving?(avatar.pose==='climb'?7.4:avatar.sprinting?13.6:9.6):1.35)*dt;
-      const phase=avatar.anim, base=avatar.poseBase;
-      const runTarget=hiderRun?1:0;
-      avatar.runArmBlend+=(runTarget-avatar.runArmBlend)*Math.min(1,dt*8);
-      const run=avatar.runArmBlend;
-      const walkSwing=moving?Math.sin(phase)*(avatar.sprinting ? .78 : .46):0;
-      const kneeL=moving?Math.max(0,Math.sin(phase+Math.PI))*(avatar.sprinting ? .72 : .46):0;
-      const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting ? .72 : .46):0;
-      if(avatar.poseFrom&&avatar.poseBlend<1)avatar.poseBlend=Math.min(1,avatar.poseBlend+dt*5.5);
-      const raw=avatar.poseBlend??1, t=raw*raw*(3-2*raw), from=avatar.poseFrom||base;
+      avatar.anim+=(moving?(avatar.pose==='climb'?7.4:avatar.sprinting?14.8:10.8):1.65)*dt;
+      const phase=avatar.anim,base=avatar.poseBase;
+      avatar.runArmBlend+=(Number(hiderRun)-avatar.runArmBlend)*Math.min(1,dt*24);
+      const run=hiderRun?1:0;
+      const walkSwing=moving?Math.sin(phase)*(avatar.sprinting ? .92 : .58):0;
+      const kneeL=moving?Math.max(0,Math.sin(phase+Math.PI))*(avatar.sprinting ? .86 : .55):0;
+      const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting ? .86 : .55):0;
+      if(avatar.poseFrom&&avatar.poseBlend<1)avatar.poseBlend=Math.min(1,avatar.poseBlend+dt*6.5);
+      const raw=avatar.poseBlend??1,t=raw*raw*(3-2*raw);
       const mix=(key,target)=>avatar.poseFrom?avatar.poseFrom[key]+(target-avatar.poseFrom[key])*t:target;
-      const idle=Math.sin(phase*.72);
-      const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .058 : .028):idle*.016;
+      const idle=Math.sin(phase*.82),breathing=Math.sin(phase*1.35);
+      const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .075 : .038):.022+Math.abs(breathing)*.012;
       const targetScale=(avatar.bodyScale||1)*(avatar.roleScale||1);
       avatar.shape.position.set(mix('shapeX',base.shapeX),mix('shapeY',base.shapeY),0);
       avatar.shape.rotation.set(0,0,mix('shapeZ',base.shapeZ));
       avatar.shape.scale.setScalar(mix('shapeScale',targetScale));
       avatar.upperBody.position.y=mix('bodyY',base.bodyY)+bob;
-      avatar.upperBody.rotation.x=mix('bodyLean',base.bodyLean)+(moving?Math.sin(phase)*.055*(avatar.sprinting ? 1.5 : 1):idle*.028);
-      avatar.upperBody.rotation.z=idle*.024+(moving?Math.sin(phase*.5)*.025:0);
+      avatar.upperBody.rotation.x=mix('bodyLean',base.bodyLean)+(moving?Math.sin(phase)*.075*(avatar.sprinting?1.35:1):idle*.045);
+      avatar.upperBody.rotation.z=idle*.035+(moving?Math.sin(phase*.52)*.035:0);
       const armL=avatar.pivots.get('armL'),armR=avatar.pivots.get('armR');
       const legL=avatar.pivots.get('legL'),legR=avatar.pivots.get('legR');
       const kneeLPivot=avatar.pivots.get('kneeL'),kneeRPivot=avatar.pivots.get('kneeR');
-      const climbSwing=avatar.pose==='climb'?Math.sin(phase)*.34:0;
-      const idleArm=Math.sin(phase*.72)*.035, idleArmZ=Math.sin(phase*.72)*.025;
+      const climbSwing=avatar.pose==='climb'?Math.sin(phase)*.42:0;
+      const idleArm=Math.sin(phase*.82)*.065,idleArmZ=Math.sin(phase*.82)*.045;
+      const runWave=Math.sin(phase*1.7),raisedAngle=2.82+runWave*.13;
       if(armL){
-        const normalX=mix('armLX',base.armLX)-walkSwing*.72+climbSwing-.24*run+Math.sin(phase)*.22*run;
-        const targetZ=mix('armLZ',base.armLZ);
-        const raisedZ=-2.70+Math.sin(phase)*.12;
-        armL.rotation.set(normalX+idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run+idleArmZ*(1-run));
+        const normalX=mix('armLX',base.armLX)-walkSwing*.72+climbSwing;
+        const normalZ=mix('armLZ',base.armLZ);
+        const raisedZ=-raisedAngle;
+        armL.rotation.set(normalX+idleArm+run*(-.42+runWave*.20),run*runWave*.18,normalZ+(raisedZ-normalZ)*run+idleArmZ*(1-run));
       }
       if(armR){
-        const normalX=mix('armRX',base.armRX)+walkSwing*.72-climbSwing-.24*run-Math.sin(phase)*.22*run;
-        const targetZ=mix('armRZ',base.armRZ);
-        const raisedZ=2.70-Math.sin(phase)*.12;
-        armR.rotation.set(normalX-idleArm-.30*run,0,targetZ+(raisedZ-targetZ)*run-idleArmZ*(1-run));
+        const normalX=mix('armRX',base.armRX)+walkSwing*.72-climbSwing;
+        const normalZ=mix('armRZ',base.armRZ);
+        const raisedZ=raisedAngle;
+        armR.rotation.set(normalX-idleArm+run*(-.42-runWave*.20),-run*runWave*.18,normalZ+(raisedZ-normalZ)*run-idleArmZ*(1-run));
       }
-      if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing+(moving?0:idle*.012),0,mix('legLZ',base.legLZ||0));
-      if(legR)legR.rotation.set(mix('legRX',base.legRX)-walkSwing-(moving?0:idle*.012),0,mix('legRZ',base.legRZ||0));
+      if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing+(moving?0:idle*.022),0,mix('legLZ',base.legLZ||0));
+      if(legR)legR.rotation.set(mix('legRX',base.legRX)-walkSwing-(moving?0:idle*.022),0,mix('legRZ',base.legRZ||0));
       if(kneeLPivot)kneeLPivot.rotation.set(mix('kneeLX',base.kneeLX)+kneeL,0,0);
       if(kneeRPivot)kneeRPivot.rotation.set(mix('kneeRX',base.kneeRX)+kneeR,0,0);
       if(avatar.scannerPulseRing&&avatar.scannerPulseAt){
@@ -2340,7 +2414,7 @@
       }
     }
 
-        function updateAvatarFromData(data) {
+    function updateAvatarFromData(data) {
       if (!data || data.id === localId) return;
       let avatar = avatars.get(data.id);
       if (!avatar) {
@@ -2446,7 +2520,7 @@
       $('teamTag').style.color = me?.team === 'seeker' ? '#ffad9b' : isSpectator ? 'var(--accent2)' : 'var(--accent)';
       $('paintBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
       $('eyedropBtn').disabled = isSpectator || (phase !== 'lobby' && !(phase === 'prep' && isHider));
-      for (const id of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseOneHand','poseSlant','poseSit','poseStarfish','poseBridge','poseHands','poseCurl']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
+      for (const id of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseSit']) $(id).disabled = phase === 'search' && me?.team === 'seeker';
       $('climbBtn').disabled = isSpectator || !(me?.team === 'hider' && (phase === 'prep' || phase === 'search'));
       $('scanBtn').disabled = isSpectator || !(me?.team === 'seeker' && phase === 'search');
       const canWhistle = !isSpectator && !me?.found && me?.team === 'hider' && phase === 'search';
@@ -2740,7 +2814,7 @@
         if (moving) dir.normalize();
         let nx = oldX + (moving ? dir.x * speed * dt : 0);
         let nz = oldZ + (moving ? dir.z * speed * dt : 0);
-        nx = Math.max(-47.2, Math.min(47.2,nx)); nz = Math.max(-47.2, Math.min(47.2,nz));
+        nx = Math.max(-59.2, Math.min(59.2,nx)); nz = Math.max(-59.2, Math.min(59.2,nz));
         if (collidesWithFurniture(nx,oldZ,localAvatar.position.y)) nx=oldX;
         if (collidesWithFurniture(localAvatar.position.x,nz,localAvatar.position.y)) nz=oldZ;
         localAvatar.position.x=nx; localAvatar.position.z=nz;
@@ -2790,7 +2864,7 @@
       let pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(self.pose||'stand'));
       if(!climbingNow && moving && !['stand','crouch'].includes(pose)){
         pose='stand'; self.pose='stand';
-        for(const id of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseOneHand','poseSlant','poseSit','poseStarfish','poseBridge','poseHands','poseCurl']) $(id).classList.toggle('active',id==='poseStand');
+        for(const id of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseSit']) $(id).classList.toggle('active',id==='poseStand');
       }
       if(localAvatar.pose!==pose)setPose(localAvatar,pose);
       localAvatar.moving=moving; localAvatar.sprinting=sprinting;
@@ -2810,8 +2884,9 @@
         camera.position.set(target.x-Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*distance,target.z+Math.cos(cameraYaw)*horizontal);camera.lookAt(target);return;
       }
       if (!localAvatar) return;
-      const distance = paintMode ? Math.max(3.2, Math.min(8.2, cameraDistance)) : cameraDistance;
-      const target = localAvatar.position.clone().add(new THREE.Vector3(0,1.15,0));
+      const avatarScale=(localAvatar.bodyScale||1)*(localAvatar.roleScale||1);
+      const distance = paintMode ? Math.max(1.15,Math.min(5.2,4.6*avatarScale)) : cameraDistance;
+      const target = localAvatar.position.clone().add(new THREE.Vector3(0,1.12*avatarScale,0));
       const horizontal = Math.cos(cameraPitch) * distance;
       camera.position.set(
         target.x - Math.sin(cameraYaw) * horizontal,
@@ -3090,7 +3165,6 @@
 
     function togglePaint(force) {
       paintMode = typeof force === 'boolean' ? force : !paintMode;
-      if (paintMode && cameraDistance > 5.2) cameraDistance = 5.2;
       eyedropMode = false;
       $('paintBtn').classList.toggle('active',paintMode);
       $('eyedropBtn').classList.remove('active');
@@ -3139,13 +3213,13 @@
         if (!response?.ok) showToast(response?.error || '元に戻せませんでした');
       });
     });
-    for (const [id,pose] of [['poseStand','stand'],['poseLie','lie'],['poseT','tpose'],['poseCrossSit','crossSit'],['poseSquat','squat'],['poseOneHand','oneHand'],['poseSlant','slant'],['poseSit','sit'],['poseStarfish','starfish'],['poseBridge','bridge'],['poseHands','hands'],['poseCurl','curl']]) {
+    for (const [id,pose] of [['poseStand','stand'],['poseLie','lie'],['poseT','tpose'],['poseCrossSit','crossSit'],['poseSquat','squat'],['poseSit','sit']]) {
       $(id).addEventListener('click',()=>{
         if(!localAvatar||!currentRoom)return;
         setPose(localAvatar,pose);
         const p=currentRoom.players.find(p=>p.id===localId);if(p)p.pose=pose;
         socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving:false,sprinting:false});
-        for(const other of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseOneHand','poseSlant','poseSit','poseStarfish','poseBridge','poseHands','poseCurl']) $(other).classList.toggle('active',other===id);
+        for(const other of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseSit']) $(other).classList.toggle('active',other===id);
       });
     }
 
@@ -3179,7 +3253,7 @@
 
     // Menu and room creation / joining.
     $('mapSelect').addEventListener('change',()=>{
-      const names={school:'学校',home:'住宅',mall:'ショッピングモール',sewer:'地下水路',museum:'美術館',warehouse:'倉庫',mansion:'古い洋館',hotel:'ホテル',backrooms:'迷路の研究施設',aquarium:'海洋展示館'};
+      const names={alley:'日本の路地裏',school:'学校',home:'住宅',mall:'ショッピングモール',sewer:'地下水路',museum:'美術館',warehouse:'倉庫',mansion:'古い洋館',hotel:'ホテル',backrooms:'迷路の研究施設',aquarium:'海洋展示館'};
       $('menuError').textContent=`選択中のステージ：${names[$('mapSelect').value]||'学校'}`;
     });
     $('roomMode').addEventListener('click',event=>{

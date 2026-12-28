@@ -60,12 +60,12 @@ function validCollider(raw) {
   const minX=finite(raw.minX,NaN), maxX=finite(raw.maxX,NaN), minZ=finite(raw.minZ,NaN), maxZ=finite(raw.maxZ,NaN);
   const minY=finite(raw.minY,0), top=finite(raw.top,NaN);
   if (![minX,maxX,minZ,maxZ,minY,top].every(Number.isFinite)) return null;
-  if (minX < -49 || maxX > 49 || minZ < -49 || maxZ > 49 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
+  if (minX < -61 || maxX > 61 || minZ < -61 || maxZ > 61 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
   return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48)};
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
 function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.34:1; return size*teamScale; }
-function heightOf(p) { const pose=p.pose; const height=['crouch','squat','curl'].includes(pose)?1.36:pose==='lie'?.92:['sit','crossSit','bridge'].includes(pose)?1.58:2.08; return height*scaleOf(p); }
+function heightOf(p) { const pose=p.pose; const height=['crouch','squat'].includes(pose)?1.18:pose==='lie'?.52:['sit','crossSit'].includes(pose)?1.06:1.84; return height*scaleOf(p); }
 function groundAt(room,x,z) { let y=0; for(const b of room.colliders||[]) if(b.platform&&insideRect(x,z,b)&&b.top<=3.2)y=Math.max(y,b.top); return y; }
 function boxBlocks(box,x,z,feet,height,radius,permitBox) {
   if(permitBox===box||!insideRect(x,z,box,radius))return false;
@@ -95,7 +95,7 @@ function findClimbPermit(room,player,payload) {
   return null;
 }
 function movementBlocked(room,player,from,to,pose) {
-  const scale=scaleOf(player),radius=.31*scale,height=heightOf({...player,pose}),dist=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(dist/.16));
+  const scale=scaleOf(player),radius=.38*scale,height=heightOf({...player,pose}),dist=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(dist/.16));
   const permit=player.climbPermit&&player.climbPermit.expiresAt>=Date.now()?player.climbPermit:null;
   if(pose==='climb'&&permit){const top=permit.box?.top??permit.ladder?.top??3.2;if(to.y>top+.95||to.y<-.05)return true;if(permit.box&&!insideRect(to.x,to.z,permit.box,1.15))return true;if(permit.ladder&&Math.hypot(to.x-permit.ladder.x,to.z-permit.ladder.z)>2.2)return true;}
   for(let i=1;i<=steps;i++){const t=i/steps,x=from.x+(to.x-from.x)*t,y=from.y+(to.y-from.y)*t,z=from.z+(to.z-from.z)*t;for(const b of room.colliders||[])if(boxBlocks(b,x,z,y,height,radius,pose==='climb'&&permit?.box===b?b:null))return true;}
@@ -106,9 +106,9 @@ function movementBlocked(room,player,from,to,pose) {
 function pickSpawnPosition(room, player, reserved = []) {
   for (let attempt = 0; attempt < 160; attempt++) {
     const candidate = {
-      x: (Math.random() - 0.5) * 84,
+      x: (Math.random() - 0.5) * 108,
       y: 0,
-      z: (Math.random() - 0.5) * 84
+      z: (Math.random() - 0.5) * 108
     };
     if (Math.hypot(candidate.x, candidate.z - 9) < 7.0) continue;
     // The aquarium's main tank is a sealed display; never place a player inside it.
@@ -505,7 +505,7 @@ io.on('connection', socket => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.hostId !== socket.id) return ack({ ok:false, error:'ステージ情報を登録できるのはホストだけです。' });
     if (String(payload.mapId || '') !== room.mapId) return ack({ ok:false, error:'ステージ情報が一致しません。' });
-    if (!Array.isArray(payload.boxes) || payload.boxes.length > 1100) return ack({ ok:false, error:'当たり判定データが不正です。' });
+    if (!Array.isArray(payload.boxes) || payload.boxes.length > 1600) return ack({ ok:false, error:'当たり判定データが不正です。' });
     const boxes = payload.boxes.map(validCollider).filter(Boolean);
     if (boxes.length < 4) return ack({ ok:false, error:'当たり判定データが不足しています。' });
     const ladders = Array.isArray(payload.ladders) ? payload.ladders.slice(0,60).map(raw=>({x:clamp(finite(raw?.x),-47,47),z:clamp(finite(raw?.z),-47,47),top:clamp(finite(raw?.top,2.5),.5,6),radius:clamp(finite(raw?.radius,1.7),.5,3)})) : [];
@@ -529,16 +529,16 @@ io.on('connection', socket => {
     if (room.phase === 'search' && player.team === 'hider' && player.found) return;
     if (room.phase === 'prep' && player.team === 'seeker') return;
     if (room.phase === 'ended') return;
-    const x = clamp(finite(payload.x, player.position.x), -47, 47);
+    const x = clamp(finite(payload.x, player.position.x), -59, 59);
     const y = clamp(finite(payload.y, player.position.y), 0, 4.5);
-    const z = clamp(finite(payload.z, player.position.z), -47, 47);
+    const z = clamp(finite(payload.z, player.position.z), -59, 59);
     const now = Date.now();
     const elapsed = clamp((now - (player.lastMoveAt || now)) / 1000, 0.04, 0.4);
     const dx = x - player.position.x;
     const dy = y - player.position.y;
     const dz = z - player.position.z;
     const horizontalDistance = Math.hypot(dx, dz);
-    const allowedPoses = new Set(['stand','crouch','lie','sit','crossSit','tpose','curl','slant','squat','oneHand','starfish','bridge','hands','scan','climb']);
+    const allowedPoses = new Set(['stand','crouch','lie','sit','crossSit','tpose','squat','scan','climb']);
     const nextPose = allowedPoses.has(payload.pose) ? payload.pose : player.pose;
     const maxHorizontal = nextPose === 'climb' && player.climbPermit?.ladder ? 2.5 : 6.5 * elapsed + 0.34;
     const maxVertical = 7.0 * elapsed + 0.34;
