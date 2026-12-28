@@ -103,16 +103,26 @@ function hasServerLineOfSight(room,seeker,target) {
 function findClimbPermit(room,player,payload) {
   const x=finite(payload.x,player.position.x),z=finite(payload.z,player.position.z);
   const bodySizeScale=player.bodySize==='small'?.7:player.bodySize==='large'?1.4:1;
-  const reach=2.65*bodySizeScale;
-  if(Math.hypot(x-player.position.x,z-player.position.z)>1.55)return null;
-  for(const b of room.colliders||[]){if(!b.climbable)continue;const dx=x<b.minX?b.minX-x:x>b.maxX?x-b.maxX:0;const dz=z<b.minZ?b.minZ-z:z>b.maxZ?z-b.maxZ:0;const d=Math.hypot(dx,dz);if(d<=1.30&&Date.now()-(player.lastJumpAt||0)<1900&&b.top>=player.position.y+.35&&b.top<=player.position.y+reach+1.25)return {box:b,expiresAt:Date.now()+2400};}
-  for(const l of room.ladders||[])if(Math.hypot(x-l.x,z-l.z)<=Math.min(2,l.radius+.25))return {ladder:l,expiresAt:Date.now()+2400};
+  const reach=3.05*bodySizeScale;
+  if(Math.hypot(x-player.position.x,z-player.position.z)>1.85)return null;
+  for(const b of room.colliders||[]){
+    if(!b.climbable)continue;
+    const dx=x<b.minX?b.minX-x:x>b.maxX?x-b.maxX:0;
+    const dz=z<b.minZ?b.minZ-z:z>b.maxZ?z-b.maxZ:0;
+    const d=Math.hypot(dx,dz);
+    if(d<=1.65&&Date.now()-(player.lastJumpAt||0)<2300&&b.top>=player.position.y+.24&&b.top<=player.position.y+reach+1.45)
+      return {box:b,expiresAt:Date.now()+2800};
+  }
+  for(const l of room.ladders||[]){
+    if(Math.hypot(x-l.x,z-l.z)<=Math.min(2.45,l.radius+.25))
+      return {ladder:l,expiresAt:Date.now()+3000};
+  }
   return null;
 }
 function movementBlocked(room,player,from,to,pose) {
   const scale=scaleOf(player),radius=PLAYER_COLLISION_RADIUS*scale,height=heightOf({...player,pose}),dist=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(dist/.16));
   const permit=player.climbPermit&&player.climbPermit.expiresAt>=Date.now()?player.climbPermit:null;
-  if(pose==='climb'&&permit){const top=permit.box?.top??permit.ladder?.top??3.2;if(to.y>top+.95||to.y<-.05)return true;if(permit.box&&!insideRect(to.x,to.z,permit.box,1.15))return true;if(permit.ladder&&Math.hypot(to.x-permit.ladder.x,to.z-permit.ladder.z)>2.2)return true;}
+  if(pose==='climb'&&permit){const top=permit.box?.top??permit.ladder?.top??3.2;if(to.y>top+.95||to.y<-.05)return true;if(permit.box&&!insideRect(to.x,to.z,permit.box,1.15))return true;if(permit.ladder&&Math.hypot(to.x-permit.ladder.x,to.z-permit.ladder.z)>2.55)return true;}
   for(let i=1;i<=steps;i++){const t=i/steps,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t;for(const b of room.colliders||[])if(boxBlocks(b,x,z,from.y,height,radius,pose==='climb'&&permit?.box===b?b:null))return true;}
   const support=groundAt(room,to.x,to.z,to.y);if(pose!=='climb'&&to.y>support+1.8*scale)return true;
   return false;

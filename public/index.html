@@ -660,17 +660,17 @@
     }
     function addLadder(name, x, z, top=2.55, exitX=x+1.4, exitZ=z, orientation='z') {
       const railColor='#747b78';
-      if (orientation === 'z') {
-        addCylinder(`${name} rail L`,x-.38,0,z,.055,.055,top+.45,railColor,10);
-        addCylinder(`${name} rail R`,x+.38,0,z,.055,.055,top+.45,railColor,10);
-        for(let y=.28;y<top+.2;y+=.42){ const rung=addCylinder(`${name} rung`,x,y,z,.035,.035,.76,'#aab1ad',10); rung.rotation.z=Math.PI/2; }
-      } else {
-        addCylinder(`${name} rail L`,x,0,z-.38,.055,.055,top+.45,railColor,10);
-        addCylinder(`${name} rail R`,x,0,z+.38,.055,.055,top+.45,railColor,10);
-        for(let y=.28;y<top+.2;y+=.42){ const rung=addCylinder(`${name} rung`,x,y,z,.035,.035,.76,'#aab1ad',10); rung.rotation.x=Math.PI/2; }
+      if(orientation==='z'){
+        addCylinder(`${name} rail L`,x-.42,0,z,.06,.06,top+.45,railColor,10);
+        addCylinder(`${name} rail R`,x+.42,0,z,.06,.06,top+.45,railColor,10);
+        for(let y=.22;y<top+.2;y+=.32){const rung=addCylinder(`${name} rung`,x,y,z,.042,.042,.84,'#b4bbb5',10);rung.rotation.z=Math.PI/2;}
+      }else{
+        addCylinder(`${name} rail L`,x,0,z-.42,.06,.06,top+.45,railColor,10);
+        addCylinder(`${name} rail R`,x,0,z+.42,.06,.06,top+.45,railColor,10);
+        for(let y=.22;y<top+.2;y+=.32){const rung=addCylinder(`${name} rung`,x,y,z,.042,.042,.84,'#b4bbb5',10);rung.rotation.x=Math.PI/2;}
       }
-      addBox(`${name} landing`,exitX,top,exitZ,2.8,.2,2.4,'#7b7568',{platform:true});
-      climbZones.push({name,x,z,top:top+.2,exitX,exitZ,radius:1.7});
+      addBox(`${name} landing`,exitX,top,exitZ,3.0,.2,2.6,'#7b7568',{platform:true});
+      climbZones.push({name,x,z,top:top+.2,exitX,exitZ,radius:2.2});
     }
     function makeFloor(base, alt, tile=2) {
       const ctx=floorCtx; ctx.clearRect(0,0,512,512); ctx.fillStyle=base; ctx.fillRect(0,0,512,512);
@@ -2350,6 +2350,86 @@
       addExpansionDistrict(mapId,cfg);
       addSecondFloorArchitecture(mapId,cfg);
     }
+
+    function addStageDetailInstances(mapId) {
+      const batches=new Map();
+      const put=(x,y,z,w,h,d,color,rotation=0)=>{
+        if(![x,y,z,w,h,d,rotation].every(Number.isFinite)||w<=0||h<=0||d<=0)return;
+        if(!batches.has(color))batches.set(color,[]);
+        batches.get(color).push({x,y,z,w,h,d,rotation});
+      };
+      const sides=[-1,1];
+      if(mapId==='alley'){
+        for(const side of sides)for(let i=0;i<9;i++){const z=-36+i*9,x=side*47;
+          put(x,.72,z,.64,1.42,.24,'#69746f');put(x,.82,z-.30,.44,.68,.035,'#b9c4b8');
+          put(x,1.72,z,.80,.08,.30,'#4b5652');put(side*39,.48,z+.7,.52,.92,.55,'#77766b');
+          put(side*39,.98,z+.7,.42,.08,.46,'#b0a68f');put(side*33,.28,z+2,.52,.56,.42,'#526a64');
+        }
+        for(let z=-36;z<=36;z+=8)for(let x=-24;x<=24;x+=8){put(x,.025,z,.92,.035,.12,'#9a9e96');put(x,.012,z+.28,.70,.02,.045,'#515b57');}
+        for(const side of sides)for(let i=0;i<7;i++){const z=-30+i*10;put(side*29,.12,z,.42,.24,.42,'#a3a69b');put(side*29,.30,z,.20,.16,.20,'#6c7770');}
+      }else if(mapId==='school'){
+        for(const side of sides)for(let i=0;i<10;i++){const x=side*39,z=-33+i*7;
+          put(x,1,z,1.4,1.95,.18,'#788681');
+          for(let j=0;j<3;j++){put(x-.43+j*.43,1,z-.11,.025,1.68,.04,'#b1b8b1');put(x-.43+j*.43,1,z-.15,.18,.045,.055,'#4c5e5a');}
+          put(x,2.02,z-.16,1.12,.12,.04,'#d7d6c9');
+        }
+        for(const x of [-27,-18,18,27])for(let z=-24;z<=24;z+=12){put(x,.82,z,1.25,.10,.78,'#a58a62');put(x,1.28,z,.08,.86,.08,'#776048');put(x,.50,z+.56,.10,.88,.10,'#776048');put(x,.94,z-.18,.8,.04,.50,'#d4d1c7');}
+        for(let z=-30;z<=30;z+=10){put(0,1.72,z,2.25,1.28,.08,'#806f58');put(0,1.75,z-.055,1.85,.94,.025,'#e5e0d2');put(-.78,2.23,z-.09,.08,.08,.04,'#bd8d5b');put(.78,2.23,z-.09,.08,.08,.04,'#bd8d5b');}
+      }else if(mapId==='home'){
+        for(const side of sides)for(let i=0;i<9;i++){const x=side*(20+i%3*4),z=-28+Math.floor(i/3)*18;
+          put(x,1.02,z,1.25,1.55,.14,'#9d8d76');put(x-.34,1.02,z-.09,.035,.18,.04,'#625d53');put(x+.34,1.02,z-.09,.035,.18,.04,'#625d53');
+          put(x,.65,z-.10,1.10,.04,.05,'#c5b9a3');put(x,1.85,z-.12,.38,.28,.05,'#ded8cd');
+        }
+        for(const x of [-28,-20,-12,12,20,28])for(const z of [-20,-8,4,16]){put(x,.90,z,.48,.045,.32,'#b58f65');put(x,.99,z,.16,.12,.16,'#b67e50');put(x+.4,.91,z-.1,.12,.18,.12,'#d6ddd7');put(x-.4,1,z+.32,.42,.05,.28,'#ded8ca');}
+        for(const side of sides)for(let i=0;i<5;i++){const x=side*35,z=-26+i*13;put(x,.72,z,.90,1.3,.12,'#8b7761');put(x,1.44,z-.09,.62,.55,.035,'#b4b9ad');put(x,1.46,z-.12,.48,.38,.02,'#d8d2c3');}
+      }else if(mapId==='mall'){
+        for(const side of sides)for(let i=0;i<9;i++){const x=side*(22+(i%2)*7),z=-32+Math.floor(i/2)*8;put(x,.95,z,1.65,1.8,.46,'#7d786d');
+          for(let row=0;row<4;row++)for(let col=0;col<3;col++)put(x-.52+col*.52,.25+row*.43,z-.28,.34,.31,.32,['#bd8b67','#849b8e','#b19b6e','#8597a7'][(row+col+i)%4]);
+          put(x,1.92,z-.34,1.38,.15,.06,'#e5dfd2');
+        }
+        for(let z=-30;z<=30;z+=10)for(const x of [-15,15]){put(x,.52,z,.10,1,.10,'#a79a82');put(x,1.05,z,.20,.20,.20,'#c2a66e');put(x,.08,z,.36,.12,.36,'#5b6663');}
+        for(const x of [-35,35])for(let i=0;i<5;i++){const z=-26+i*13;put(x,1.15,z,.72,2.1,.10,'#968b79');for(let k=0;k<3;k++)put(x-.23+k*.23,.55+k*.42,z-.08,.16,.26,.08,'#c1a477');}
+      }else if(mapId==='sewer'){
+        for(const side of sides)for(let i=0;i<10;i++){const x=side*(25+(i%2)*4),z=-34+i*7;put(x,2.45,z,.22,.22,3.8,'#7a8981');put(x,1.5,z-.22,.48,.60,.16,'#455a54');put(x,1.52,z-.32,.28,.38,.025,'#c9c5ac');put(x,3.35,z,.44,.35,.42,'#5b6962');put(x,3.55,z-.24,.23,.08,.035,'#b18a59');}
+        for(let z=-32;z<=32;z+=8){put(0,.18,z,6.2,.08,.82,'#6e7e77');for(let i=-10;i<=10;i++)put(i*.29,.235,z,.035,.035,.72,'#b0b4a8');}
+        for(const side of sides)for(let i=0;i<7;i++){const x=side*17,z=-27+i*9;put(x,2.95,z,.72,.12,1,'#485a55');put(x,3.08,z,.58,.08,.04,'#c1a66d');}
+      }else if(mapId==='museum'){
+        for(const side of sides)for(let i=0;i<9;i++){const x=side*37,z=-32+i*8;put(x,1.7,z,1.1,1.55,.09,'#947d5d');put(x,1.72,z-.055,.82,1.22,.025,['#9d8a70','#7d9185','#8f8399'][i%3]);put(x,2.55,z-.09,.14,.08,.04,'#c5aa75');put(x+1.35,.42,z,1,.72,1,'#9b927f');put(x+1.35,.84,z,.68,.10,.66,'#d1c9b9');}
+        for(let z=-28;z<=28;z+=14)for(const x of [-16,16]){put(x,.55,z,.8,1,.8,'#a9a18f');put(x,1.12,z,.45,.16,.45,'#8f8573');put(x,1.36,z,.26,.38,.26,'#b8a98a');}
+      }else if(mapId==='warehouse'){
+        for(const side of sides)for(let i=0;i<8;i++){const x=side*38,z=-30+i*8;put(x,1.35,z,.18,2.7,.18,'#54625d');put(x,2.55,z,3.6,.16,.28,'#a17d50');put(x,.95,z,3.6,.12,.24,'#98764d');put(x,2,z-.20,.34,.20,.05,'#dfd2b7');for(let col=0;col<3;col++)put(x-1.1+col*1.1,.55,z+.4,.9,.9,.82,['#b69669','#aa875d','#8b806b'][col]);}
+        for(const x of [-26,-13,13,26])for(let z=-28;z<=28;z+=14){put(x,.12,z,1.8,.22,1.25,'#98744c');put(x,.32,z,.86,.12,.8,'#b99768');put(x,.72,z,.78,.68,.72,'#b69669');put(x,1.12,z,.72,.08,.66,'#d1b455');}
+      }else if(mapId==='mansion'){
+        for(const side of sides)for(let i=0;i<9;i++){const x=side*38,z=-32+i*8;put(x,1.72,z,1.2,1.6,.12,'#85694d');put(x,1.72,z-.08,.94,1.32,.03,['#9d8a70','#7d9185','#8f8399'][i%3]);put(x,2.60,z-.11,1.3,.08,.06,'#bba27e');put(x+1.5,.9,z,.18,.9,.18,'#a68b5e');put(x+1.5,1.4,z,.09,.18,.09,'#e0c47b');}
+        for(const x of [-26,-13,13,26])for(let z=-22;z<=22;z+=11){put(x,.92,z,1.5,.12,.64,'#73563f');for(let k=0;k<4;k++)put(x-.52+k*.34,1.13,z,.25,.34,.30,['#8d604e','#6c8374','#b49a67'][k%3]);}
+      }else if(mapId==='hotel'){
+        for(const side of sides)for(let i=0;i<9;i++){const x=side*38,z=-32+i*8;put(x,1.22,z,1.22,2,.15,'#8a7a66');put(x,1.96,z-.09,.58,.30,.04,'#c8b891');put(x+.43,1,z-.15,.10,.24,.10,'#b49b6d');put(x,2.18,z-.12,.85,.18,.05,'#d9d1c3');}
+        for(const x of [-27,-18,18,27])for(let z=-24;z<=24;z+=12){put(x,.42,z,.9,.62,.55,'#9a8062');put(x,.80,z,.74,.08,.42,'#d6c5a1');put(x,1.22,z,.12,.62,.12,'#6e7472');put(x,1.58,z,.62,.10,.42,'#a18a68');}
+      }else if(mapId==='backrooms'){
+        for(const side of sides)for(let i=0;i<10;i++){const x=side*38,z=-36+i*8;put(x,1.35,z,.82,1.65,.16,'#73775f');put(x,1.36,z-.10,.62,1.35,.035,'#92916f');for(let k=0;k<4;k++)put(x-.24+k*.16,1.65,z-.14,.045,.045,.025,['#a3b18a','#c1a56b','#a36f5d'][k%3]);put(x,2.45,z,.20,.20,2.8,'#77775f');}
+        for(let z=-32;z<=32;z+=8)for(const x of [-16,16]){put(x,3.12,z,1.8,.08,.28,'#d8d5a6');put(x,.04,z,.20,.08,3,'#64694f');}
+      }else if(mapId==='aquarium'){
+        for(const side of sides)for(let i=0;i<9;i++){const x=side*37,z=-32+i*8;put(x,.95,z,1.25,1.65,.16,'#527b84');put(x,1,z-.10,1.02,1.32,.035,'#9fc9ca');put(x,1.90,z-.12,1.35,.20,.08,'#d5dfd8');put(x,.26,z+.55,.82,.20,.72,'#6d8e87');}
+        for(const x of [-16,-8,8,16])for(let z=-24;z<=24;z+=12){put(x,.65,z,.90,1.2,.16,'#507983');put(x,1.30,z-.10,.68,.24,.04,'#b6ceca');put(x,.16,z+.28,.72,.18,.58,'#6f978d');}
+      }
+      for(const cx of [-33,33,-13,13])for(let i=0;i<5;i++){
+        const side=i%2?1:-1,x=cx+side*(2.6+(i%3)*.45),z=-4.7+i*2;
+        put(x,3.55,z,.72,.95,.58,'#89745d');put(x,3.95,z-.31,.58,.10,.04,'#d5c7ad');
+        put(x,4.22,z,.50,.07,.40,'#786f60');put(x,4.37,z,.34,.20,.28,['#a16d54','#738c7d','#b39a6c'][i%3]);
+      }
+      const helper=new THREE.Object3D();
+      for(const [color,items] of batches){
+        const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat(color,.88),items.length);
+        mesh.name=`ステージ配置小物 ${mapId} ${color}`;
+        mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;mesh.userData.sampleColor=color;
+        mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        items.forEach((item,index)=>{
+          helper.position.set(item.x,item.y+item.h/2,item.z);helper.rotation.set(0,item.rotation,0);
+          helper.scale.set(item.w,item.h,item.d);helper.updateMatrix();mesh.setMatrixAt(index,helper.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);worldMeshes.push(mesh);
+      }
+    }
     function buildMap(mapId='school') {
       clearWorld();
       currentMapId=['alley','school','home','mall','sewer','museum','warehouse','mansion','hotel','backrooms','aquarium'].includes(mapId)?mapId:'school';
@@ -2656,6 +2736,7 @@
       addStageSignaturePack(currentMapId,cfg);
       addStagePropDensityPack(currentMapId,cfg);
       addStageRealismPack(currentMapId,cfg);
+      addStageDetailInstances(currentMapId);
       addStageRoofPack(currentMapId,cfg);
       addStageCanopy(currentMapId,cfg);
     }
@@ -3304,19 +3385,19 @@
       let best=null, bestDistance=Infinity;
       for(const zone of climbZones){
         const distance=Math.hypot(x-zone.x,z-zone.z);
-        if(distance<Math.min(zone.radius,.85) && distance<bestDistance){best=zone;bestDistance=distance;}
+        if(distance<Math.min(zone.radius,1.9) && distance<bestDistance){best=zone;bestDistance=distance;}
       }
       return best;
     }
     function findReachableClimbWall(x,z,feetY) {
       let best = null, bestDistance = Infinity;
-      const reach = 2.65 * (localAvatar?.bodyScale || 1);
+      const reach = 3.05 * (localAvatar?.bodyScale || 1);
       for (const wall of climbSurfaces) {
         const dx = x < wall.minX ? wall.minX - x : x > wall.maxX ? x - wall.maxX : 0;
         const dz = z < wall.minZ ? wall.minZ - z : z > wall.maxZ ? z - wall.maxZ : 0;
         const distance = Math.hypot(dx, dz);
-        if (distance > 1.28 || distance >= bestDistance) continue;
-        if (wall.top > feetY + reach || wall.top < feetY + .42) continue;
+        if (distance > 1.62 || distance >= bestDistance) continue;
+        if (wall.top > feetY + reach || wall.top < feetY + .24) continue;
         // Determine which side the player approached from. Wall segments are thin on one axis.
         let axis, side;
         if (wall.w <= wall.d) {
@@ -3333,7 +3414,7 @@
     }
     function wallClimbLanding(candidate, fromX, fromZ) {
       const { wall, axis, side } = candidate;
-      const offset = .42;
+      const offset = .32;
       if (axis === 'x') {
         const exitX = wall.x - side * (wall.w / 2 + offset);
         const margin = Math.min(.38, wall.d * .18);
@@ -3420,12 +3501,21 @@
       } else if (ladderZone && climbPermitReady) {
         localMoveVelocity.set(0,0,0);
         localAvatar.climbing=true; localAvatar.climbZone=ladderZone; localVerticalVelocity=0;
-        localAvatar.position.x=ladderZone.x; localAvatar.position.z=ladderZone.z;
-        localAvatar.position.y=Math.min(ladderZone.top,localAvatar.position.y+2.15*dt);
+        const toLadderX=ladderZone.x-localAvatar.position.x,toLadderZ=ladderZone.z-localAvatar.position.z;
+        const alignDistance=Math.hypot(toLadderX,toLadderZ);
+        if(alignDistance>.16){
+          const step=Math.min(alignDistance,5.0*dt);
+          localAvatar.position.x+=toLadderX/alignDistance*step;
+          localAvatar.position.z+=toLadderZ/alignDistance*step;
+        }else{
+          localAvatar.position.x=ladderZone.x;localAvatar.position.z=ladderZone.z;
+          localAvatar.position.y=Math.min(ladderZone.top,localAvatar.position.y+3.25*dt);
+        }
         moving=true; climbingNow=true;
         if(localAvatar.position.y>=ladderZone.top-.025){
           localAvatar.position.set(ladderZone.exitX,ladderZone.top,ladderZone.exitZ);
           localAvatar.climbing=false; localAvatar.climbZone=null; climbHeld=false; climbPermitReady=false;
+          $('climbBtn').classList.remove('active');
           localVerticalVelocity=0; jumpInProgress=false; climbingNow=false;
           playSfx('land'); showToast(`${ladderZone.name}を登りました`);
         }
@@ -3446,12 +3536,7 @@
         if(isMovementPathBlocked(oldX,oldZ,nx,oldZ,localAvatar.position.y)){nx=oldX;localMoveVelocity.x=0;}
         if(isMovementPathBlocked(nx,oldZ,nx,nz,localAvatar.position.y)){nz=oldZ;localMoveVelocity.z=0;}
         localAvatar.position.x=nx;localAvatar.position.z=nz;
-        const facing=wantsMove?dir:localMoveVelocity;
-        if(facing.lengthSq()>.015){
-          const targetYaw=Math.atan2(facing.x,-facing.z);
-          const yawDelta=Math.atan2(Math.sin(targetYaw-localAvatar.yaw),Math.cos(targetYaw-localAvatar.yaw));
-          localAvatar.yaw+=yawDelta*(1-Math.exp(-dt*16));
-        }
+        // Movement is camera-relative; body heading follows the rear camera (local -Z faces forward).
         const support=groundHeight(nx,nz);
         if (!blockedInput && jumpRequested && localAvatar.position.y <= support + .04) {
           localVerticalVelocity=7.0;
@@ -3491,6 +3576,9 @@
         if(localAvatar.position.y<0){localAvatar.position.y=0;localVerticalVelocity=0;jumpInProgress=false;}
       }
 
+      const rearViewYaw=cameraYaw;
+      const rearViewYawDelta=Math.atan2(Math.sin(rearViewYaw-localAvatar.yaw),Math.cos(rearViewYaw-localAvatar.yaw));
+      localAvatar.yaw+=rearViewYawDelta*(1-Math.exp(-dt*12));
       jumpRequested=false;
       localAvatar.root.position.copy(localAvatar.position).add(localCorrectionOffset); localAvatar.root.rotation.y=localAvatar.yaw;
       const sprinting=!climbingNow && (sprintHeld||keys.has('ShiftLeft')||keys.has('ShiftRight'));
@@ -3757,9 +3845,14 @@
     runButton.addEventListener('lostpointercapture', releaseSprint);
     window.addEventListener('pointerup', event => { if (event.pointerType === 'touch' && sprintHeld && !runButton.hasPointerCapture?.(event.pointerId)) releaseSprint(); });
     const climbButton=$('climbBtn');
-    climbButton.addEventListener('pointerdown',event=>{event.preventDefault();climbHeld=true;climbButton.classList.add('active');climbButton.setPointerCapture?.(event.pointerId);});
-    const releaseClimb=()=>{climbHeld=false;climbButton.classList.remove('active');};
-    climbButton.addEventListener('pointerup',releaseClimb); climbButton.addEventListener('pointercancel',releaseClimb); climbButton.addEventListener('lostpointercapture',releaseClimb);
+    climbButton.addEventListener('click',event=>{
+      event.preventDefault();
+      const nearLadder=localAvatar?nearestClimbZone(localAvatar.position.x,localAvatar.position.z):null;
+      if(!nearLadder){requestJump();showToast('壁に向かってジャンプすると登れます');return;}
+      climbHeld=!climbHeld;
+      climbButton.classList.toggle('active',climbHeld);
+      if(climbHeld)showToast(`${nearLadder.name}に近づいて登ります`);
+    });
     $('scanBtn').addEventListener('click',()=>{
       const center={clientX:window.innerWidth/2,clientY:window.innerHeight/2};
       beginScan(center);
