@@ -518,6 +518,7 @@
     const avatars = new Map();
     const platformBounds = [];
     const worldMeshes = [];
+    const worldLights = [];
     const roofMeshes = [];
     const PLAYER_COLLISION_RADIUS = .34;
 
@@ -614,6 +615,8 @@
         for (const material of materials) material?.dispose?.();
       }
       worldMeshes.length = 0;
+      for(const light of worldLights) scene.remove(light);
+      worldLights.length = 0;
       roofMeshes.length = 0;
       platformBounds.length = 0;
       climbZones.length = 0;
@@ -631,7 +634,7 @@
       const climbable=!!options.climbable || (!!options.solid && thinWall && h>=1.2 && h<=4.4);
       if (options.platform || options.solid || climbable) {
         const standable = !!options.platform || (!!options.solid && h <= 1.45 && y >= -.05);
-        platformBounds.push({ minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y,top:y+h,platform:standable,climbable,name,shape:'box',mesh,width:w,depth:d });
+        platformBounds.push({ minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y,top:y+h,platform:standable,climbable,name,shape:'obb',mesh,width:w,depth:d,centerX:x,centerZ:z,halfWidth:w/2,halfDepth:d/2,rotationY:0 });
       }
       if (climbable) climbSurfaces.push({name,x,z,w,d,h:y+h,top:y+h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
       return mesh;
@@ -660,6 +663,21 @@
         collider.minX=bounds.min.x;collider.maxX=bounds.max.x;
         collider.minY=bounds.min.y;collider.top=bounds.max.y;
         collider.minZ=bounds.min.z;collider.maxZ=bounds.max.z;
+        const mesh=collider.mesh;
+        if(Math.abs(mesh.rotation.x)<.001&&Math.abs(mesh.rotation.z)<.001) {
+          const yaw=mesh.rotation.y,c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
+          collider.shape='obb';
+          collider.centerX=mesh.position.x;collider.centerZ=mesh.position.z;
+          collider.halfWidth=(collider.width||bounds.max.x-bounds.min.x)/2;
+          collider.halfDepth=(collider.depth||bounds.max.z-bounds.min.z)/2;
+          collider.rotationY=yaw;
+          const halfX=c*collider.halfWidth+s*collider.halfDepth;
+          const halfZ=s*collider.halfWidth+c*collider.halfDepth;
+          collider.minX=collider.centerX-halfX;collider.maxX=collider.centerX+halfX;
+          collider.minZ=collider.centerZ-halfZ;collider.maxZ=collider.centerZ+halfZ;
+        } else {
+          collider.shape='box';
+        }
       }
     }
     function addPlant(x,z,scale=1,potColor='#ad8061',leafColor='#547852',baseY=0) {
@@ -669,7 +687,18 @@
       for(let i=0;i<7;i++) { const a=i*Math.PI*2/7; const leaf=addSphere('葉',x+Math.cos(a)*.28*scale,baseY+.95*scale+Math.sin(i*1.6)*.12*scale,z+Math.sin(a)*.28*scale,.18*scale,.37*scale,.09*scale,leafColor); leaf.rotation.z=-Math.cos(a)*.65; leaf.rotation.x=Math.sin(a)*.55; }
     }
     function addWall(name, x, z, w, h, d, color) {
-      return addBox(name,x,0,z,w,h,d,color,{solid:true,climbable:h>=1.2&&h<=4.4});
+      const wall=addBox(name,x,0,z,w,h,d,color,{solid:true,climbable:h>=1.2&&h<=4.4});
+      if(h>=1.0&&Math.min(w,d)<=1.2) {
+        const alongX=w>=d,trimSize=Math.min(.105,Math.max(.045,(alongX?d:w)*.62));
+        for(const side of [-1,1]) {
+          const tx=alongX?x:x+side*((w-trimSize)/2-.008);
+          const tz=alongX?z+side*((d-trimSize)/2-.008):z;
+          const tw=alongX?w:trimSize,td=alongX?trimSize:d;
+          addBox(name+' 巾木',tx,0,tz,tw,.15,td,'#68716b',{roughness:.82});
+          addBox(name+' 上部見切り',tx,h-.09,tz,tw,.09,td,'#a49b87',{roughness:.86});
+        }
+      }
+      return wall;
     }
     function addFrame(name,x,y,z,w,h,color='#9a7956',front='z') {
       addBox(`${name} frame`,x,y,z,w,h,.09,color);
@@ -2481,12 +2510,28 @@
             const c=Math.abs(Math.cos(item.rotation)),s=Math.abs(Math.sin(item.rotation));
             const halfX=(c*item.w+s*item.d)/2,halfZ=(s*item.w+c*item.d)/2;
             const platform=(item.h<=.22 && item.w>=.65 && item.d>=.45 && minY>=.25 && minY<=1.4);
-            platformBounds.push({minX:item.x-halfX,maxX:item.x+halfX,minZ:item.z-halfZ,maxZ:item.z+halfZ,minY,top,platform,climbable:false,name:'ステージ配置小物',shape:'box'});
+            platformBounds.push({minX:item.x-halfX,maxX:item.x+halfX,minZ:item.z-halfZ,maxZ:item.z+halfZ,minY,top,platform,climbable:false,name:'ステージ配置小物',shape:'obb',centerX:item.x,centerZ:item.z,halfWidth:item.w/2,halfDepth:item.d/2,rotationY:item.rotation});
           }
         });
         mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);worldMeshes.push(mesh);
       }
     }
+    function addStageLighting(mapId) {
+      const palettes={
+        alley:'#ffd49a',school:'#fff1d7',home:'#ffd0a0',mall:'#d9ecff',
+        sewer:'#a8d4c4',museum:'#ffe4b4',warehouse:'#ffd19a',mansion:'#f3c08a',
+        hotel:'#ffe1b8',backrooms:'#d9dfa3',aquarium:'#83d5e2'
+      };
+      const color=palettes[mapId]||'#f4e5c5';
+      const intensity=mapId==='aquarium'||mapId==='sewer'?46:58;
+      const fixtures=[[-23,3.1,-22],[23,3.1,-22],[0,3.25,23]];
+      for(const [x,y,z] of fixtures) {
+        const light=new THREE.PointLight(color,intensity,34,2);
+        light.position.set(x,y,z);light.castShadow=false;
+        scene.add(light);worldLights.push(light);
+      }
+    }
+
     function buildMap(mapId='school') {
       clearWorld();
       currentMapId=['alley','school','home','mall','sewer','museum','warehouse','mansion','hotel','backrooms','aquarium'].includes(mapId)?mapId:'school';
@@ -2505,7 +2550,7 @@
       };
       const cfg=maps[currentMapId];
       scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=34; scene.fog.far=126;
-      makeFloor(cfg.floor[0],cfg.floor[1],2); addPerimeter(cfg.wall,cfg.trim);
+      makeFloor(cfg.floor[0],cfg.floor[1],2); addPerimeter(cfg.wall,cfg.trim); addStageLighting(currentMapId);
 
       if(currentMapId==='alley') {
         addBox('左歩道',-18.3,-.025,0,9.0,.12,88,'#9b9a8e',{platform:true});
@@ -3358,7 +3403,7 @@
       phase = room.phase;
       if (room.hostId === localId && phase === 'lobby' && !mapCollidersReady) {
         syncCollisionBounds();
-        const boxes = platformBounds.map(b => ({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,minY:b.minY ?? 0,top:b.top,platform:!!b.platform,climbable:!!b.climbable,name:b.name,shape:b.shape||'box',centerX:b.centerX,centerZ:b.centerZ,radius:b.radius}));
+        const boxes = platformBounds.map(b => ({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,minY:b.minY ?? 0,top:b.top,platform:!!b.platform,climbable:!!b.climbable,name:b.name,shape:b.shape||'box',centerX:b.centerX,centerZ:b.centerZ,radius:b.radius,halfWidth:b.halfWidth,halfDepth:b.halfDepth,rotationY:b.rotationY}));
         const ladders = climbZones.map(z => ({x:z.x,z:z.z,top:z.top,radius:z.radius}));
         const stairs = stairZones.map(stair => ({...stair}));
         socket.emit('map:colliders',{mapId:room.mapId,boxes,ladders,stairs},r=>{mapCollidersReady=!!r?.ok;if(!r?.ok)showToast(r?.error||'ステージ判定を登録できませんでした');updateGameControls();});
@@ -3408,8 +3453,13 @@
     }
 
     // Scene collision, platforms and marked climb routes.
+    function colliderLocalPoint(x,z,b) {
+      const dx=x-b.centerX,dz=z-b.centerZ,c=Math.cos(b.rotationY||0),s=Math.sin(b.rotationY||0);
+      return {x:dx*c-dz*s,z:dx*s+dz*c};
+    }
     function isInsidePlatform(x,z,b) {
       if(b.shape==='cylinder') return Math.hypot(x-b.centerX,z-b.centerZ)<=b.radius;
+      if(b.shape==='obb') { const p=colliderLocalPoint(x,z,b);return Math.abs(p.x)<=b.halfWidth&&Math.abs(p.z)<=b.halfDepth; }
       return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
     }
     function groundHeight(x,z,feetY=localAvatar?.position.y??0) {
@@ -3432,9 +3482,14 @@
         const dx=x-b.centerX,dz=z-b.centerZ,total=radius+b.radius;
         return dx*dx+dz*dz<total*total;
       }
-      const nearestX=Math.max(b.minX,Math.min(b.maxX,x));
-      const nearestZ=Math.max(b.minZ,Math.min(b.maxZ,z));
-      const dx=x-nearestX,dz=z-nearestZ;
+      let px=x,pz=z,minX=b.minX,maxX=b.maxX,minZ=b.minZ,maxZ=b.maxZ;
+      if(b.shape==='obb') {
+        const p=colliderLocalPoint(x,z,b);px=p.x;pz=p.z;
+        minX=-b.halfWidth;maxX=b.halfWidth;minZ=-b.halfDepth;maxZ=b.halfDepth;
+      }
+      const nearestX=Math.max(minX,Math.min(maxX,px));
+      const nearestZ=Math.max(minZ,Math.min(maxZ,pz));
+      const dx=px-nearestX,dz=pz-nearestZ;
       return dx*dx+dz*dz<radius*radius;
     }
     function localAvatarCollisionHeight(pose=localAvatar?.pose) {

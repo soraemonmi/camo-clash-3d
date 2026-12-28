@@ -82,17 +82,39 @@ function validCollider(raw) {
   const minY=finite(raw.minY,0), top=finite(raw.top,NaN);
   if (![minX,maxX,minZ,maxZ,minY,top].every(Number.isFinite)) return null;
   if (minX < -61 || maxX > 61 || minZ < -61 || maxZ > 61 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
-  const shape=raw.shape==='cylinder'?'cylinder':'box';
-  const centerX=shape==='cylinder'?finite(raw.centerX,(minX+maxX)/2):undefined;
-  const centerZ=shape==='cylinder'?finite(raw.centerZ,(minZ+maxZ)/2):undefined;
+  const shape=raw.shape==='cylinder'?'cylinder':raw.shape==='obb'?'obb':'box';
+  const centerX=shape==='cylinder'||shape==='obb'?finite(raw.centerX,(minX+maxX)/2):undefined;
+  const centerZ=shape==='cylinder'||shape==='obb'?finite(raw.centerZ,(minZ+maxZ)/2):undefined;
   const radius=shape==='cylinder'?clamp(finite(raw.radius,Math.min(maxX-minX,maxZ-minZ)/2),.01,20):undefined;
-  return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48),shape,centerX,centerZ,radius};
+  const halfWidth=shape==='obb'?finite(raw.halfWidth,(maxX-minX)/2):undefined;
+  const halfDepth=shape==='obb'?finite(raw.halfDepth,(maxZ-minZ)/2):undefined;
+  const rotationY=shape==='obb'?finite(raw.rotationY,0):undefined;
+  if(shape==='obb'&&(!Number.isFinite(halfWidth)||!Number.isFinite(halfDepth)||halfWidth<=0||halfDepth<=0||halfWidth>30||halfDepth>30||Math.abs(rotationY)>Math.PI*8))return null;
+  return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48),shape,centerX,centerZ,radius,halfWidth,halfDepth,rotationY};
+}
+function colliderLocalPoint(x,z,b) {
+  const dx=x-b.centerX,dz=z-b.centerZ,c=Math.cos(b.rotationY||0),s=Math.sin(b.rotationY||0);
+  return {x:dx*c-dz*s,z:dx*s+dz*c};
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
-function insideCollider(x,z,b) { return b.shape==='cylinder' ? Math.hypot(x-b.centerX,z-b.centerZ)<=b.radius : insideRect(x,z,b); }
+function insideCollider(x,z,b,r=0) {
+  if(b.shape==='cylinder')return Math.hypot(x-b.centerX,z-b.centerZ)<=b.radius+r;
+  if(b.shape==='obb'){const p=colliderLocalPoint(x,z,b);return Math.abs(p.x)<=b.halfWidth+r&&Math.abs(p.z)<=b.halfDepth+r;}
+  return insideRect(x,z,b,r);
+}
+function colliderDistanceXZ(x,z,b) {
+  if(b.shape==='cylinder')return Math.max(0,Math.hypot(x-b.centerX,z-b.centerZ)-b.radius);
+  let px=x,pz=z,minX=b.minX,maxX=b.maxX,minZ=b.minZ,maxZ=b.maxZ;
+  if(b.shape==='obb'){const p=colliderLocalPoint(x,z,b);px=p.x;pz=p.z;minX=-b.halfWidth;maxX=b.halfWidth;minZ=-b.halfDepth;maxZ=b.halfDepth;}
+  const nx=clamp(px,minX,maxX),nz=clamp(pz,minZ,maxZ);
+  return Math.hypot(px-nx,pz-nz);
+}
 function circleOverlapsRect(x,z,b,radius) {
   if(b.shape==='cylinder'){const dx=x-b.centerX,dz=z-b.centerZ,total=radius+b.radius;return dx*dx+dz*dz<total*total;}
-  const nx=clamp(x,b.minX,b.maxX),nz=clamp(z,b.minZ,b.maxZ),dx=x-nx,dz=z-nz;return dx*dx+dz*dz<radius*radius;
+  let px=x,pz=z,minX=b.minX,maxX=b.maxX,minZ=b.minZ,maxZ=b.maxZ;
+  if(b.shape==='obb'){const p=colliderLocalPoint(x,z,b);px=p.x;pz=p.z;minX=-b.halfWidth;maxX=b.halfWidth;minZ=-b.halfDepth;maxZ=b.halfDepth;}
+  const nx=clamp(px,minX,maxX),nz=clamp(pz,minZ,maxZ),dx=px-nx,dz=pz-nz;
+  return dx*dx+dz*dz<radius*radius;
 }
 function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.24:.60; return size*teamScale; }
 function heightOf(p) { const pose=p.pose; const height=['crouch','squat'].includes(pose)?1.28:pose==='lie'?.62:['sit','crossSit'].includes(pose)?1.14:1.88; return height*scaleOf(p); }
@@ -115,8 +137,26 @@ function boxBlocks(box,x,z,feet,height,radius,permitBox) {
   return true;
 }
 function segmentHitsBox(from,to,b) {
+  if(b.shape==='cylinder') {
+    let lo=0,hi=1;const dy=to.y-from.y;
+    if(Math.abs(dy)<1e-8){if(from.y<b.minY||from.y>b.top)return false;}
+    else {
+      let a=(b.minY-from.y)/dy,c=(b.top-from.y)/dy;if(a>c)[a,c]=[c,a];
+      lo=Math.max(lo,a);hi=Math.min(hi,c);if(lo>hi)return false;
+    }
+    const dx=to.x-from.x,dz=to.z-from.z,den=dx*dx+dz*dz;
+    const t=den>1e-10?clamp(((b.centerX-from.x)*dx+(b.centerZ-from.z)*dz)/den,lo,hi):lo;
+    const px=from.x+dx*t-b.centerX,pz=from.z+dz*t-b.centerZ;
+    return px*px+pz*pz<=b.radius*b.radius;
+  }
+  let fromX=from.x,fromZ=from.z,toX=to.x,toZ=to.z,minX=b.minX,maxX=b.maxX,minZ=b.minZ,maxZ=b.maxZ;
+  if(b.shape==='obb') {
+    const p1=colliderLocalPoint(from.x,from.z,b),p2=colliderLocalPoint(to.x,to.z,b);
+    fromX=p1.x;fromZ=p1.z;toX=p2.x;toZ=p2.z;
+    minX=-b.halfWidth;maxX=b.halfWidth;minZ=-b.halfDepth;maxZ=b.halfDepth;
+  }
   let lo=0,hi=1;
-  for(const [o,d,mx,Mx] of [[from.x,to.x-from.x,b.minX,b.maxX],[from.y,to.y-from.y,b.minY,b.top],[from.z,to.z-from.z,b.minZ,b.maxZ]]){
+  for(const [o,d,mx,Mx] of [[fromX,toX-fromX,minX,maxX],[from.y,to.y-from.y,b.minY,b.top],[fromZ,toZ-fromZ,minZ,maxZ]]){
     if(Math.abs(d)<1e-8){if(o<mx||o>Mx)return false;continue;}
     let a=(mx-o)/d,c=(Mx-o)/d;if(a>c)[a,c]=[c,a];lo=Math.max(lo,a);hi=Math.min(hi,c);if(lo>hi)return false;
   }
@@ -136,9 +176,7 @@ function findClimbPermit(room,player,payload) {
   if(Math.hypot(x-player.position.x,z-player.position.z)>1.85)return null;
   for(const b of room.colliders||[]){
     if(!b.climbable)continue;
-    const dx=x<b.minX?b.minX-x:x>b.maxX?x-b.maxX:0;
-    const dz=z<b.minZ?b.minZ-z:z>b.maxZ?z-b.maxZ:0;
-    const d=Math.hypot(dx,dz);
+    const d=colliderDistanceXZ(x,z,b);
     if(d<=1.65&&Date.now()-(player.lastJumpAt||0)<2300&&b.top>=player.position.y+.24&&b.top<=player.position.y+reach+1.45)
       return {box:b,expiresAt:Date.now()+2800};
   }
@@ -151,7 +189,7 @@ function findClimbPermit(room,player,payload) {
 function movementBlocked(room,player,from,to,pose) {
   const scale=scaleOf(player),radius=PLAYER_COLLISION_RADIUS*scale,height=heightOf({...player,pose}),dist=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(dist/.16));
   const permit=player.climbPermit&&player.climbPermit.expiresAt>=Date.now()?player.climbPermit:null;
-  if(pose==='climb'&&permit){const top=permit.box?.top??permit.ladder?.top??3.2;if(to.y>top+.95||to.y<-.05)return true;if(permit.box&&!insideRect(to.x,to.z,permit.box,1.15))return true;if(permit.ladder&&Math.hypot(to.x-permit.ladder.x,to.z-permit.ladder.z)>2.55)return true;}
+  if(pose==='climb'&&permit){const top=permit.box?.top??permit.ladder?.top??3.2;if(to.y>top+.95||to.y<-.05)return true;if(permit.box&&!insideCollider(to.x,to.z,permit.box,1.15))return true;if(permit.ladder&&Math.hypot(to.x-permit.ladder.x,to.z-permit.ladder.z)>2.55)return true;}
   for(let i=1;i<=steps;i++){
     const t=i/steps,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t;
     const feet=from.y+(to.y-from.y)*t;
