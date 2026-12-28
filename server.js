@@ -531,7 +531,7 @@ io.on('connection', socket => {
 
   socket.on('player:climb-start', (payload = {}, ack = () => {}) => {
     const room=rooms.get(socket.data.roomCode), player=room?.players.get(socket.id);
-    if(!room||!player||player.spectator||player.team!=='hider'||!['prep','search'].includes(room.phase))return ack({ok:false});
+    if(!room||!player||player.spectator||!['prep','search'].includes(room.phase))return ack({ok:false});
     const permit=findClimbPermit(room,player,payload);
     if(!permit)return ack({ok:false,error:'登れる場所に届いていません。'});
     player.climbPermit=permit; ack({ok:true});

@@ -1606,7 +1606,7 @@
             addBox('美術館 展示説明パネル',x,1.2,z,1.1,1.5,.08,'#c8c0b1');
             addBox('美術館 説明札',x,1.6,z-.06,.72,.48,.025,'#ece6d9');
             addDisplayStand('美術館 小型展示台',x+2.0,z,'#9d9280',['#a78969','#788a81','#8a8297'][Math.abs(z)%3]);
-            addMiniStatue('美術館 小彫刻',x+2.0,z,.0);
+            addMiniStatue('美術館 小彫刻',x+2.0,z,'#a69b89');
           }
         }
         for(const x of [-12,0,12]){
@@ -3113,7 +3113,7 @@
       let best=null, bestDistance=Infinity;
       for(const zone of climbZones){
         const distance=Math.hypot(x-zone.x,z-zone.z);
-        if(distance<Math.min(zone.radius,.45) && distance<bestDistance){best=zone;bestDistance=distance;}
+        if(distance<Math.min(zone.radius,.85) && distance<bestDistance){best=zone;bestDistance=distance;}
       }
       return best;
     }
@@ -3188,7 +3188,7 @@
       const forward = new THREE.Vector3(Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
       const right = new THREE.Vector3(Math.cos(cameraYaw),0,Math.sin(cameraYaw));
       const dir = right.multiplyScalar(inputX).add(forward.multiplyScalar(-inputY));
-      const wantsLadder = !blockedInput && self.team === 'hider' && (climbHeld || keys.has('KeyE'));
+      const wantsLadder = !blockedInput && (climbHeld || keys.has('KeyE'));
       const ladderZone = wantsLadder ? nearestClimbZone(localAvatar.position.x,localAvatar.position.z) : null;
       if (!wantsLadder && !localAvatar.climbing && !localAvatar.wallClimb) climbPermitReady=false;
       const oldX=localAvatar.position.x, oldZ=localAvatar.position.z;
@@ -3271,7 +3271,7 @@
         localAvatar.position.y+=localVerticalVelocity*dt;
 
         // A jump must physically raise the hands to the wall top. If reachable, the hider grabs it.
-        if (self.team === 'hider' && jumpInProgress && localVerticalVelocity > -1.15) {
+        if (jumpInProgress && localVerticalVelocity > -1.15) {
           const candidate = findReachableClimbWall(nx,nz,localAvatar.position.y);
           if (candidate && !climbPermitPending && !climbPermitReady) {
             const startAt = {x:nx,y:localAvatar.position.y,z:nz};
