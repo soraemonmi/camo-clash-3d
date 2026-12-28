@@ -66,7 +66,7 @@ function validCollider(raw) {
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
 function circleOverlapsRect(x,z,b,radius) { const nx=clamp(x,b.minX,b.maxX),nz=clamp(z,b.minZ,b.maxZ),dx=x-nx,dz=z-nz; return dx*dx+dz*dz<radius*radius; }
-function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.30:1; return size*teamScale; }
+function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.24:.60; return size*teamScale; }
 function heightOf(p) { const pose=p.pose; const height=['crouch','squat'].includes(pose)?1.28:pose==='lie'?.62:['sit','crossSit'].includes(pose)?1.14:1.88; return height*scaleOf(p); }
 function groundAt(room,x,z,feetY=0) {
   let y=0;
@@ -103,9 +103,9 @@ function hasServerLineOfSight(room,seeker,target) {
 function findClimbPermit(room,player,payload) {
   const x=finite(payload.x,player.position.x),z=finite(payload.z,player.position.z);
   const bodySizeScale=player.bodySize==='small'?.7:player.bodySize==='large'?1.4:1;
-  const reach=2.15*bodySizeScale;
-  if(Math.hypot(x-player.position.x,z-player.position.z)>1.0)return null;
-  for(const b of room.colliders||[]){if(!b.climbable)continue;const dx=x<b.minX?b.minX-x:x>b.maxX?x-b.maxX:0;const dz=z<b.minZ?b.minZ-z:z>b.maxZ?z-b.maxZ:0;const d=Math.hypot(dx,dz);if(d<=.95&&Date.now()-(player.lastJumpAt||0)<1400&&b.top>=player.position.y+.55&&b.top<=player.position.y+reach+.85)return {box:b,expiresAt:Date.now()+1900};}
+  const reach=2.65*bodySizeScale;
+  if(Math.hypot(x-player.position.x,z-player.position.z)>1.55)return null;
+  for(const b of room.colliders||[]){if(!b.climbable)continue;const dx=x<b.minX?b.minX-x:x>b.maxX?x-b.maxX:0;const dz=z<b.minZ?b.minZ-z:z>b.maxZ?z-b.maxZ:0;const d=Math.hypot(dx,dz);if(d<=1.30&&Date.now()-(player.lastJumpAt||0)<1900&&b.top>=player.position.y+.35&&b.top<=player.position.y+reach+1.25)return {box:b,expiresAt:Date.now()+2400};}
   for(const l of room.ladders||[])if(Math.hypot(x-l.x,z-l.z)<=Math.min(2,l.radius+.25))return {ladder:l,expiresAt:Date.now()+2400};
   return null;
 }
@@ -556,7 +556,7 @@ io.on('connection', socket => {
     const allowedPoses = new Set(['stand','crouch','lie','sit','crossSit','tpose','squat','scan','climb']);
     const nextPose = allowedPoses.has(payload.pose) ? payload.pose : player.pose;
     const maxHorizontal = nextPose === 'climb' && player.climbPermit?.ladder ? 2.5 : 7.2 * elapsed + 0.45;
-    const maxVertical = 8.0 * elapsed + 0.42;
+    const maxVertical = 9.0 * elapsed + 0.48;
     const nextYaw = normalizeAngle(payload.yaw, player.yaw);
     const nextViewYaw = normalizeAngle(payload.viewYaw, player.viewYaw ?? player.yaw);
     const pendingScan = room.pendingScans.get(socket.id);

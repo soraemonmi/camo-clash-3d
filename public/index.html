@@ -389,7 +389,7 @@
     <div id="mobileActions">
       <button id="jumpBtn" aria-label="ジャンプ">ジャンプ</button>
       <button id="runBtn" aria-label="押している間ダッシュ">ダッシュ</button>
-      <button id="climbBtn" aria-label="ハシゴを登る">ハシゴ</button>
+      <button id="climbBtn" aria-label="壁やはしごを登る">登る</button>
       <button id="scanBtn" aria-label="スキャンパルス">スキャン</button>
       <button id="whistleBtn" aria-label="口笛を鳴らす">口笛</button>
     </div>
@@ -477,6 +477,7 @@
     let paintMetalness = 0;
     let paintRoughness = .88;
     let activePaintStrokeId = null;
+    let paintGestureMode = null;
     const lastPaintUvByPart = new Map();
     let lastMoveSent = 0;
     let toastTimer = null;
@@ -1136,11 +1137,31 @@
         addPlant(cx-4.2,4.2,.65,'#607f84','#4f9b9a');
       }
     }
+
+    function addSecondFloorLifePack(mapId,cx,cfg,index) {
+      const side=index%2?1:-1,x=cx+side*4.65,z=4.65;
+      const deco=(name,px,y,pz,w,h,d,color)=>{const m=addBox(name,px,y,pz,w,h,d,color);m.castShadow=false;m.receiveShadow=false;return m;};
+      const wood=mapId==='mansion'?'#73563f':mapId==='school'?'#9b805f':mapId==='aquarium'?'#557b82':'#89745d';
+      deco('2階 収納キャビネット',x,3.02,z,.82,1.35,.72,wood);
+      deco('2階 収納扉',x,3.22,z-.38,.64,.88,.035,'#aa9477');
+      deco('2階 収納取手',x+.24,3.64,z-.415,.04,.18,.035,'#5d625d');
+      deco('2階 壁面掲示板',cx-side*2.7,4.02,6.12,1.25,.84,.07,mapId==='school'?'#82775e':'#94856f');
+      deco('2階 掲示板の用紙',cx-side*2.7,4.05,6.07,.96,.62,.025,'#e2ddcf');
+      deco('2階 棚板',cx+side*2.85,3.62,-4.35,1.15,.08,.52,wood);
+      for(let i=0;i<3;i++)deco('2階 棚の本',cx+side*(2.5+i*.22),3.72,-4.35,.17,.30,.38,['#9d6352','#718b7e','#b89a63'][i]);
+      deco('2階 壁照明ベース',cx-side*4.7,4.24,5.98,.20,.28,.07,wood);
+      deco('2階 壁照明シェード',cx-side*4.7,4.05,5.90,.34,.12,.20,'#d9cba8');
+      deco('2階 小物置きトレー',cx,3.92,-4.6,.62,.035,.38,'#b9aa8d');
+      deco('2階 小物ケース',cx+.30,3.96,-4.6,.18,.12,.18,'#8d9c91');
+      const floorMat=mapId==='home'?'#9f8a72':mapId==='school'?'#8e927f':mapId==='mall'?'#a8b3ac':'#8b816e';
+      deco('2階 小型ラグ',cx,3.015,4.55,1.8,.025,1.05,floorMat);
+    }
     function addSecondFloorArchitecture(mapId,cfg) {
       addSecondFloorWing('西側上階',-33,mapId,cfg);
       addSecondFloorWing('東側上階',33,mapId,cfg);
       addSecondFloorWing('中央上階 西',-13,mapId,cfg,true);
       addSecondFloorWing('中央上階 東',13,mapId,cfg,true);
+      for(const [index,cx] of [-33,33,-13,13].entries())addSecondFloorLifePack(mapId,cx,cfg,index);
       addBox('中央2階連絡ブリッジ',0,2.8,0,13.65,.20,2.45,cfg.floor[1],{solid:true,platform:true});
       for(const z of [-1.30,1.30])addBox('中央2階連絡ブリッジ 手すり',0,3.0,z,13.65,.82,.12,cfg.trim,{solid:true});
       for(const x of [-6.7,6.7])addBox('中央2階連絡ブリッジ 支柱',x,0,0,.26,3.0,.26,cfg.trim,{solid:true});
@@ -1684,6 +1705,175 @@
         for(const x of [-12,0,12]){
           addSphere('水族館 クラゲ模型',x,3.0,-42,.32,.38,.32,'#b3d0d1');
           for(let i=0;i<5;i++)addCylinder('水族館 クラゲ触手',x+(i-2)*.10,2.52,-42,.018,.018,.55,'#b3d0d1',8);
+        }
+      }
+    }
+
+    function addStageRealismPack(mapId,cfg) {
+      const b=(name,x,y,z,w,h,d,color)=>{const m=addBox(name,x,y,z,w,h,d,color);m.castShadow=false;m.receiveShadow=false;return m;};
+      const c=(name,x,y,z,rTop,rBottom,height,color,segments=12)=>{const m=addCylinder(name,x,y,z,rTop,rBottom,height,color,segments);m.castShadow=false;m.receiveShadow=false;return m;};
+      const s=(name,x,y,z,sx,sy,sz,color)=>{const m=addSphere(name,x,y,z,sx,sy,sz,color);m.castShadow=false;m.receiveShadow=false;return m;};
+      if(mapId==='alley'){
+        for(const x of [-44,44])for(const z of [-27,-13,1,15,29]){
+          b('路地裏 壁付け電力量計',x,1.0,z,.52,.76,.22,'#77847d');
+          b('路地裏 電力量計の窓',x+(x<0?.27:-.27),1.18,z,.025,.28,.15,'#b7c9be');
+          c('路地裏 ガス配管',x,0,z,.035,.035,1.6,'#8b9b91',8);
+          b('路地裏 配管バンド',x,1.25,z,.20,.055,.20,'#a0a69c');
+          b('路地裏 防犯ボックス',x,1.85,z+1.0,.34,.42,.22,'#5b6863');
+        }
+        for(const z of [-31,-19,-7,5,17,29]){
+          b('路地裏 排水溝',0,.025,z,2.1,.035,.26,'#59625f');
+          for(let i=-4;i<=4;i++)b('路地裏 排水溝の格子',i*.21,.048,z,.035,.018,.23,'#a2a7a0');
+          for(const x of [-24,24]){b('路地裏 店先の小看板',x,.02,z,.42,.88,.11,'#785d46');b('路地裏 看板の縁',x,.48,z-.065,.34,.035,.02,'#d5c7a8');}
+        }
+        for(const x of [-40,-28,28,40])for(const z of [-22,22]){
+          b('路地裏 ガス管保護カバー',x,.35,z,.42,.62,.36,'#697871');
+          c('路地裏 バルブ',x,.84,z,.14,.14,.10,'#b18b58',12);
+          s('路地裏 鉢植えの花',x+.75,.38,z,.18,.25,.18,'#bd8d73');
+        }
+      }else if(mapId==='school'){
+        for(const x of [-35,35])for(const z of [-16,-4,8,20]){
+          b('学校 傘立ての仕切り',x,0,z,.86,.10,.48,'#74857f');
+          for(let i=0;i<6;i++){c('学校 傘の柄',x-.32+i*.13,.70,z,.018,.018,1.1,['#647f93','#9a7e63','#718c71'][i%3],8);s('学校 傘の先',x-.32+i*.13,1.23,z,.045,.07,.045,'#555f60');}
+          b('学校 清掃用具箱',x,0,z+2,1.1,1.35,.72,'#89958e');
+          b('学校 清掃用具箱の札',x,1.1,z+1.62,.45,.16,.035,'#e0dbca');
+        }
+        for(const x of [-30,-22,22,30])for(const z of [-25,-13,11,23]){
+          b('学校 教室の配線モール',x,2.65,z,.08,.10,1.8,'#7b8983');
+          b('学校 壁の非常ベル',x,2.25,z,.22,.30,.12,'#ad6654');
+          s('学校 非常ベルのボタン',x,2.26,z-.08,.055,.055,.025,'#e8c27b');
+        }
+        for(const z of [-20,-8,4,16]){
+          b('学校 廊下の掲示物',0,1.65,z,2.1,1.22,.08,'#8b765d');
+          b('学校 掲示物の用紙',0,1.68,z-.05,1.76,.91,.025,'#e4dfd0');
+          b('学校 掲示物のピン',-.72,2.05,z-.075,.07,.07,.035,'#c08c58');
+          b('学校 掲示物のピン',.72,2.05,z-.075,.07,.07,.035,'#c08c58');
+        }
+      }else if(mapId==='home'){
+        for(const x of [-28,-20,20,28])for(const z of [-20,-8,4,16]){
+          b('住宅 キッチン収納の扉',x,1.0,z,.62,.72,.045,'#a58f75');
+          b('住宅 キッチン収納の取手',x+.24,1.0,z-.05,.035,.18,.035,'#6b6458');
+          b('住宅 コンセント',x,1.35,z-.44,.18,.24,.035,'#ddd8cc');
+          c('住宅 調味料びん',x-.33,1.0,z-.35,.055,.055,.24,['#a78f69','#849b92','#af795c'][Math.abs(x+z)%3],12);
+          b('住宅 タオル掛け',x+.8,1.8,z,.8,.055,.08,'#8d9892');
+          b('住宅 タオル',x+.8,1.52,z-.045,.48,.48,.035,'#d8d4c8');
+        }
+        for(const [x,z] of [[-25,-14],[-20,-14],[20,-14],[25,-14]]){
+          c('住宅 皿',x,.88,z,.22,.22,.045,'#e5e0d6',20);
+          s('住宅 果物',x,.99,z,.10,.08,.10,'#c77c50');
+          c('住宅 コップ',x+.36,.86,z,.07,.08,.15,'#d9e1dd',16);
+          b('住宅 まな板',x-.38,.86,z+.22,.55,.04,.34,'#b28d66');
+        }
+        for(const x of [-26,26])for(const z of [8,20]){
+          b('住宅 洗濯かご',x,0,z,.72,.62,.56,'#b6bdb5');
+          for(let i=0;i<4;i++)b('住宅 洗濯かごの穴',x-.25+i*.16,.24,z-.29,.06,.11,.025,'#727e79');
+          b('住宅 収納ボックス',x,0,z+1.2,.85,.58,.68,'#9ca79f');
+        }
+      }else if(mapId==='mall'){
+        for(const x of [-30,-22,22,30])for(const z of [-18,-6,6,18]){
+          b('モール 商品棚の背板',x,1.05,z,1.0,1.75,.09,'#827766');
+          for(let row=0;row<3;row++)for(let col=0;col<2;col++){
+            b('モール 商品箱',x-.26+col*.48,.35+row*.50,z-.13,.32,.34,.30,['#bd8c67','#8da49a','#b4a16f','#8797a8'][ (row+col)%4 ]);
+            b('モール 商品ラベル',x-.26+col*.48,.38+row*.50,z-.30,.20,.10,.025,'#e5ddc9');
+          }
+          b('モール 棚の価格表示',x,1.98,z-.35,.82,.16,.035,'#eee7d5');
+        }
+        for(const z of [-21,-9,3,15,27])for(const x of [-14,14]){
+          c('モール 行列ポール',x,.02,z,.055,.055,.95,'#9e9d91',12);
+          s('モール 行列ポールの頭',x,.98,z,.09,.09,.09,'#b99d65');
+          c('モール ポール台座',x,.05,z,.16,.16,.08,'#555f60',12);
+        }
+        for(const x of [-26,26]){
+          b('モール 店舗案内端末',x,0,25,.82,1.45,.62,'#667c7d');
+          b('モール 案内画面',x,1.10,24.66,.62,.55,.035,'#a7c8c7');
+          b('モール 案内ボタン',x,.38,24.65,.25,.12,.035,'#ddc578');
+        }
+      }else if(mapId==='sewer'){
+        for(const x of [-29,-21,21,29])for(const z of [-18,-6,6,18]){
+          c('水路 管継手',x,2.1,z,.24,.24,.20,'#9a9b8a',16);
+          c('水路 ボルトフランジ',x,2.1,z-.18,.29,.29,.08,'#b08c58',16);
+          b('水路 圧力計本体',x,1.45,z-.42,.34,.48,.12,'#4d615b');
+          c('水路 圧力計文字盤',x,1.55,z-.50,.12,.12,.035,'#d1d0bd',20);
+          b('水路 配電ケーブル箱',x,3.15,z,.48,.30,.36,'#455a54');
+        }
+        for(const z of [-21,-9,3,15,27]){
+          b('水路 点検用グレーチング',0,.16,z,5.3,.07,.65,'#697a73');
+          for(let i=-7;i<=7;i++)b('水路 格子桟',i*.34,.205,z,.035,.035,.58,'#a4aaa1');
+          for(const x of [-12,12])b('水路 警告灯',x,2.75,z,.24,.38,.20,'#b07b4b');
+        }
+      }else if(mapId==='museum'){
+        for(const x of [-30,-22,22,30])for(const z of [-18,-6,6,18]){
+          b('美術館 展示説明プレート',x,1.35,z,.95,1.35,.06,'#c9c2b4');
+          b('美術館 説明テキスト面',x,1.40,z-.045,.72,.95,.025,'#e7e1d6');
+          b('美術館 展示番号',x,.45,z-.055,.24,.18,.025,'#9d8d72');
+          c('美術館 ロープ支柱',x+1.0,.02,z,.055,.055,.92,'#a78c5c',12);
+          s('美術館 支柱の先端',x+1.0,.98,z,.10,.10,.10,'#c7ab72');
+        }
+        for(const z of [-21,-7,7,21])for(const x of [-12,12]){
+          b('美術館 展示ケース台',x,0,z,1.6,.78,1.35,'#9a907f');
+          b('美術館 ガラス展示ケース',x,.82,z,1.5,.75,1.25,'#a8c1c0');
+          b('美術館 展示ケースの台紙',x,.88,z-.63,1.2,.06,.035,'#e0dbce');
+        }
+      }else if(mapId==='warehouse'){
+        for(const x of [-30,-22,22,30])for(const z of [-18,-6,6,18]){
+          b('倉庫 パレット荷札',x,.62,z-.72,.32,.22,.025,'#d9cfb5');
+          b('倉庫 荷札の帯',x,.69,z-.75,.20,.025,.018,'#806d52');
+          b('倉庫 荷崩れ防止バンド',x,1.05,z,.08,1.25,1.0,'#d1b455');
+          b('倉庫 棚番号プレート',x,2.65,z-.55,.75,.25,.035,'#586d68');
+          c('倉庫 ドラム缶',x+1.45,.03,z,.30,.30,.92,['#647b79','#8c8068','#9a7058'][Math.abs(x+z)%3],16);
+          b('倉庫 ドラム缶帯',x+1.45,.72,z,.64,.09,.64,'#b6aa81');
+        }
+        for(const x of [-18,18])for(const z of [-22,22]){
+          b('倉庫 床面注意ライン',x,.012,z,5.4,.025,.10,'#d8b650');
+          b('倉庫 安全標識板',x,2.2,z,.72,.62,.08,'#d6bd75');
+          b('倉庫 安全標識文字面',x,2.22,z-.05,.53,.35,.025,'#4a514d');
+        }
+      }else if(mapId==='mansion'){
+        for(const x of [-30,-22,22,30])for(const z of [-18,-6,6,18]){
+          b('洋館 壁面額縁',x,1.55,z,.92,1.25,.10,'#8d704f');
+          b('洋館 額縁の絵',x,1.58,z-.06,.72,1.02,.025,['#9d8a70','#7d9185','#8f8399'][Math.abs(x+z)%3]);
+          b('洋館 額縁の金具',x,2.24,z-.09,.10,.06,.025,'#b69b70');
+          c('洋館 蝋燭立て',x+1.3,1.0,z,.10,.10,.45,'#a58a60',12);
+          s('洋館 蝋燭の炎',x+1.3,1.49,z,.045,.11,.045,'#e6c17b');
+        }
+        for(const x of [-24,-12,12,24]){
+          b('洋館 装飾モールディング',x,2.95,-20,.10,.12,2.2,'#b79d7b');
+          b('洋館 壁照明ベース',x,2.35,20,.26,.40,.12,'#967b57');
+          s('洋館 壁照明ガラス',x,2.1,19.9,.12,.16,.12,'#e4d4a4');
+        }
+      }else if(mapId==='hotel'){
+        for(const x of [-30,-22,22,30])for(const z of [-18,-6,6,18]){
+          b('ホテル 客室番号プレート',x,1.9,z,.42,.24,.045,'#8d7c65');
+          b('ホテル 番号表示',x,1.92,z-.035,.28,.12,.018,'#e5dfd1');
+          b('ホテル ドアノブ',x+.58,1.05,z-.12,.12,.12,.12,'#b59a6a');
+          b('ホテル 荷物タグ',x+.9,.75,z,.28,.16,.035,'#d9cfb7');
+          c('ホテル タオルロール',x-.85,.95,z,.10,.10,.48,'#e0ded4',16);
+          b('ホテル ルームカード',x,1.15,z-.08,.20,.08,.015,'#c9b98a');
+        }
+      }else if(mapId==='backrooms'){
+        for(const x of [-30,-22,22,30])for(const z of [-18,-6,6,18]){
+          b('研究施設 分電盤',x,1.15,z,.72,1.35,.16,'#72765f');
+          b('研究施設 パネル扉',x,1.15,z-.095,.56,1.12,.035,'#92916f');
+          for(let i=0;i<4;i++)s('研究施設 状態ランプ',x-.22+i*.15,1.50,z-.13,.035,.035,.025,['#9fb08a','#bd9b68','#a36e5e'][i%3]);
+          b('研究施設 配線モール',x,2.6,z,.20,.18,2.8,'#76765c');
+        }
+        for(const z of [-20,-8,4,16,28])for(const x of [-16,16]){
+          b('研究施設 床用配線カバー',x,.035,z,.16,.07,4.0,'#6a6e55');
+          b('研究施設 非常誘導灯',x,2.8,z,.52,.18,.12,'#d3c98e');
+          b('研究施設 誘導灯の発光面',x,2.82,z-.07,.38,.09,.025,'#e7e1ad');
+        }
+      }else if(mapId==='aquarium'){
+        for(const x of [-30,-22,22,30])for(const z of [-18,-6,6,18]){
+          b('水族館 展示案内端末',x,0,z,.72,1.42,.50,'#527b84');
+          b('水族館 タッチ画面',x,1.12,z-.27,.56,.55,.035,'#9fc9ca');
+          b('水族館 説明札',x,1.85,z-.10,.90,.28,.035,'#d3ded8');
+          c('水族館 アクリル水槽の縁',x,1.05,z+.72,.42,.42,.04,'#86b7b8',18);
+          for(let i=0;i<3;i++)s('水族館 珊瑚の小枝',x-.22+i*.22,.45,z+.72,.07,.23,.07,['#d28b77','#d8bd7a','#83afa4'][i]);
+        }
+        for(const x of [-16,0,16])for(const z of [-40,40]){
+          b('水族館 青い誘導灯',x,3.1,z,1.25,.16,.12,'#5b9299');
+          s('水族館 クラゲの傘',x,2.65,z,.24,.28,.24,'#b6d0d3');
+          for(let i=0;i<4;i++)c('水族館 クラゲの触手',x+(i-1.5)*.10,2.25,z,.014,.014,.5,'#c6d9d9',8);
         }
       }
     }
@@ -2465,6 +2655,7 @@
       addOuterDetailPack(currentMapId,cfg);
       addStageSignaturePack(currentMapId,cfg);
       addStagePropDensityPack(currentMapId,cfg);
+      addStageRealismPack(currentMapId,cfg);
       addStageRoofPack(currentMapId,cfg);
       addStageCanopy(currentMapId,cfg);
     }
@@ -2834,7 +3025,7 @@
       avatar.name = data.name;
       const previousTeam = avatar.team;
       avatar.team = data.team;
-      const nextRoleScale = avatar.team === 'hider' ? .30 : 1;
+      const nextRoleScale = avatar.team === 'hider' ? .24 : .60;
       const roleScaleChanged = avatar.roleScale !== nextRoleScale;
       avatar.roleScale = nextRoleScale;
       if (avatar.scanner) avatar.scanner.visible = avatar.team === 'seeker';
@@ -2878,7 +3069,7 @@
       const previousTeam = localAvatar.team;
       localAvatar.team = data.team;
       if (localAvatar.scanner) localAvatar.scanner.visible = localAvatar.team === 'seeker';
-      const nextRoleScale = localAvatar.team === 'hider' ? .30 : 1;
+      const nextRoleScale = localAvatar.team === 'hider' ? .24 : .60;
       if (localAvatar.roleScale !== nextRoleScale || previousTeam !== localAvatar.team) { localAvatar.roleScale = nextRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
       localAvatar.found = !!data.found;
       localAvatar.moving = !!data.moving;
@@ -3119,13 +3310,13 @@
     }
     function findReachableClimbWall(x,z,feetY) {
       let best = null, bestDistance = Infinity;
-      const reach = 2.15 * (localAvatar?.bodyScale || 1);
+      const reach = 2.65 * (localAvatar?.bodyScale || 1);
       for (const wall of climbSurfaces) {
         const dx = x < wall.minX ? wall.minX - x : x > wall.maxX ? x - wall.maxX : 0;
         const dz = z < wall.minZ ? wall.minZ - z : z > wall.maxZ ? z - wall.maxZ : 0;
         const distance = Math.hypot(dx, dz);
-        if (distance > .82 || distance >= bestDistance) continue;
-        if (wall.top > feetY + reach || wall.top < feetY + .72) continue;
+        if (distance > 1.28 || distance >= bestDistance) continue;
+        if (wall.top > feetY + reach || wall.top < feetY + .42) continue;
         // Determine which side the player approached from. Wall segments are thin on one axis.
         let axis, side;
         if (wall.w <= wall.d) {
@@ -3142,7 +3333,7 @@
     }
     function wallClimbLanding(candidate, fromX, fromZ) {
       const { wall, axis, side } = candidate;
-      const offset = .58;
+      const offset = .42;
       if (axis === 'x') {
         const exitX = wall.x - side * (wall.w / 2 + offset);
         const margin = Math.min(.38, wall.d * .18);
@@ -3171,7 +3362,7 @@
         return;
       }
       localAvatar.team = self.team;
-      const currentRoleScale = self.team === 'hider' ? .30 : 1;
+      const currentRoleScale = self.team === 'hider' ? .24 : .60;
       if (localAvatar.roleScale !== currentRoleScale) { localAvatar.roleScale = currentRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
       const frozen = phase === 'prep' && self.team === 'seeker';
       const blockedInput = paintMode || eyedropMode || frozen || scanActive;
@@ -3263,7 +3454,7 @@
         }
         const support=groundHeight(nx,nz);
         if (!blockedInput && jumpRequested && localAvatar.position.y <= support + .04) {
-          localVerticalVelocity=6.2;
+          localVerticalVelocity=7.0;
           jumpInProgress = true;
           playSfx('jump');
         }
@@ -3271,13 +3462,15 @@
         localAvatar.position.y+=localVerticalVelocity*dt;
 
         // A jump must physically raise the hands to the wall top. If reachable, the hider grabs it.
-        if (jumpInProgress && localVerticalVelocity > -1.15) {
+        if (jumpInProgress && localVerticalVelocity > -2.8) {
           const candidate = findReachableClimbWall(nx,nz,localAvatar.position.y);
           if (candidate && !climbPermitPending && !climbPermitReady) {
             const startAt = {x:nx,y:localAvatar.position.y,z:nz};
             const landing = wallClimbLanding(candidate,nx,nz);
             localVerticalVelocity = 0; jumpInProgress = false; moving = false;
             climbPermitPending = true;
+            // Ensure the server receives the jump before checking lastJumpAt for a wall grab.
+            socket.emit('player:move',{x:nx,y:localAvatar.position.y,z:nz,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose:localAvatar.pose||'stand',moving:true,sprinting:false});
             socket.emit('player:climb-start',{x:nx,z:nz},r=>{
               climbPermitPending=false;
               if(!r?.ok){climbPermitReady=false;showToast(r?.error||'壁に手が届きません');return;}
@@ -3303,11 +3496,7 @@
       const sprinting=!climbingNow && (sprintHeld||keys.has('ShiftLeft')||keys.has('ShiftRight'));
       const stepNow=performance.now();
       if(moving&&!climbingNow&&stepNow-lastFootstepAt>(sprinting?260:350)){playSfx(sprinting?'sprint-step':'step');lastFootstepAt=stepNow;}
-      let pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(self.pose||'stand'));
-      if(!climbingNow && moving && !['stand','crouch'].includes(pose)){
-        pose='stand'; self.pose='stand';
-        for(const id of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseSit']) $(id).classList.toggle('active',id==='poseStand');
-      }
+      const pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(localAvatar.pose||self.pose||'stand'));
       if(localAvatar.pose!==pose)setPose(localAvatar,pose);
       localAvatar.moving=moving; localAvatar.sprinting=sprinting;
       if(performance.now()-lastMoveSent>45){
@@ -3469,7 +3658,8 @@
       if (paintMode && activeCanvasButton === 0) {
         activePaintStrokeId = `paint_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
         lastPaintUvByPart.clear();
-        paintOnOwnAvatar(event);
+        paintGestureMode=paintOnOwnAvatar(event)?'paint':'orbit';
+        if(paintGestureMode!=='paint')activePaintStrokeId=null;
       }
     });
     canvas.addEventListener('pointermove', event => {
@@ -3487,8 +3677,14 @@
       const dy = event.clientY - previousPointer.y;
       const dragThreshold = event.pointerType === 'touch' ? 11 : 5;
       if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > dragThreshold) pointerMoved = true;
-      if (paintMode && activeCanvasButton === 0) paintOnOwnAvatar(event);
-      else if (!eyedropMode && (activeCanvasButton === 0 || activeCanvasButton === 2) && pointerMoved) {
+      if (paintMode && activeCanvasButton === 0) {
+        if(paintGestureMode==='paint') paintOnOwnAvatar(event);
+        else if(paintGestureMode==='orbit'&&pointerMoved){
+          const sensitivity=(event.pointerType==='touch' ? 0.008 : 0.006)*(settings.sensitivity/100);
+          cameraYaw-=dx*sensitivity;
+          cameraPitch=Math.max(-.05,Math.min(.78,cameraPitch+dy*sensitivity*.68*(settings.invertY?-1:1)));
+        }
+      } else if (!eyedropMode && (activeCanvasButton === 0 || activeCanvasButton === 2) && pointerMoved) {
         const sensitivity = (event.pointerType === 'touch' ? 0.008 : 0.006) * (settings.sensitivity / 100);
         cameraYaw -= dx * sensitivity;
         cameraPitch = Math.max(-0.05, Math.min(0.78, cameraPitch + dy * sensitivity * 0.68 * (settings.invertY ? -1 : 1)));
@@ -3508,6 +3704,7 @@
       isPointerDown = false;
       activeCanvasPointerId = null;
       activePaintStrokeId = null;
+      paintGestureMode = null;
       lastPaintUvByPart.clear();
     }
     canvas.addEventListener('pointerup', finishCanvasPointer);
@@ -3515,7 +3712,7 @@
       canvasTouches.delete(event.pointerId);
       if (event.pointerId === activeCanvasPointerId) {
         isPointerDown = false; activeCanvasPointerId = null;
-        activePaintStrokeId = null; lastPaintUvByPart.clear();
+        activePaintStrokeId = null; paintGestureMode=null; lastPaintUvByPart.clear();
       }
       if (canvasTouches.size < 2) pinchStartDistance = 0;
     });
@@ -3659,8 +3856,11 @@
       $(id).addEventListener('click',()=>{
         if(!localAvatar||!currentRoom)return;
         setPose(localAvatar,pose);
-        const p=currentRoom.players.find(p=>p.id===localId);if(p)p.pose=pose;
-        socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving:false,sprinting:false});
+        const p=currentRoom.players.find(p=>p.id===localId);
+        const stillMoving=!!localAvatar.moving||localMoveVelocity.length()>.16;
+        const stillSprinting=!!localAvatar.sprinting||sprintHeld;
+        if(p){p.pose=pose;p.moving=stillMoving;p.sprinting=stillSprinting;}
+        socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving:stillMoving,sprinting:stillSprinting});
         for(const other of ['poseStand','poseLie','poseT','poseCrossSit','poseSquat','poseSit']) $(other).classList.toggle('active',other===id);
       });
     }
