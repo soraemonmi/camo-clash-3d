@@ -2631,10 +2631,10 @@
         addBox(name+' drawer body',x,.10,z,1.28,.62,.78,'#9b805f',{solid:true});
         addBox(name+' desk top',x,.73,z,1.42,.10,.86,wood,{solid:true,platform:true});
         for(const dx of [-.58,.58])for(const dz of [-.34,.34])addBox(name+' leg',x+dx,.02,z+dz,.06,.16,.06,'#69665c');
-        const cx=x+chairSide*1.14;
-        addBox(name+' chair seat',cx,.49,z,.68,.13,.66,'#8b795c',{solid:true});
-        addBox(name+' chair back',cx+chairSide*.30,.74,z,.11,.56,.65,'#79694f',{solid:true});
-        for(const dz of [-.25,.25])addBox(name+' chair leg',cx,.06,z+dz,.055,.42,.055,'#595d59');
+        const cz=z+1.14;
+        addBox(name+' chair seat',x,.49,cz,.68,.13,.66,'#8b795c',{solid:true});
+        addBox(name+' chair back',x,.74,cz+.30,.68,.56,.11,'#79694f',{solid:true});
+        for(const dx of [-.25,.25])addBox(name+' chair leg',x+dx,.06,cz,.055,.42,.055,'#595d59');
       };
       const addBoard=(name,x,z,face='x',color='#31574f')=>{
         if(face==='x'){
@@ -2654,23 +2654,14 @@
         wallRunX(label+' corridor partition',xInner,zCenter-7.9,zCenter+7.9,[{at:zCenter,width:1.9,kind:'door'}],3.65,'#d4d8d2');
         wallRunZ(label+' north partition',zCenter-8,side<0?-24.6:4.5,side<0?-4.35:24.6,[],3.65,'#d4d8d2');
         wallRunZ(label+' south partition',zCenter+8,side<0?-24.6:4.5,side<0?-4.35:24.6,[],3.65,'#d4d8d2');
-        const outer=side*24.7;
-        const winOffsets=[zCenter-5.0,zCenter+5.0];
         const boardLine=boardZ;
-        addBoard(label+' blackboard',outer-side*.22,boardLine,'z');
-        addBox(label+' teacher desk',side*20.8,.06,boardLine+1.8,1.85,.78,1.05,'#8b6849',{solid:true});
-        addOfficeChair(side*20.8,boardLine+3.1,'#65716e');
+        addBoard(label+' blackboard',side*14.4,boardLine,'z');
+        addBox(label+' teacher desk',side*14.4,.06,boardLine+1.8,1.85,.78,1.05,'#8b6849',{solid:true});
+        addOfficeChair(side*14.4,boardLine+3.1,'#65716e');
         for(const rowZ of [zCenter-4.5,zCenter-.5,zCenter+3.5]){
           for(const colX of [side*9.5,side*14.2,side*18.7])classroomDesk(label+' student desk',colX,rowZ,1,'#b18a5b');
         }
-        for(const z of winOffsets){
-          addBox(label+' window lower',outer,0,z,.20,.88,1.75,cfg.wall,{solid:true});
-          addBox(label+' window upper',outer,2.78,z,.20,.88,1.75,cfg.wall,{solid:true});
-          addBox(label+' window glass',outer+side*.03,1.0,z,.05,1.72,1.62,'#9fc2c6',{solid:true,material:{transparent:true,opacity:.48,roughness:.2}});
-          addBox(label+' window frame top',outer,2.0,z,.10,.07,1.78,'#e4e0d6');
-          addBox(label+' window mullion',outer,1.0,z,.10,1.72,.06,'#e4e0d6');
-        }
-        textSign(label+' room name',side*4.12,2.16,zCenter,label,'#'+(side<0?'x':'x'),'#64756c',1.55,.42);
+        textSign(label+' room name',side*4.12,2.16,zCenter,label,side<0?'+x':'-x','#64756c',1.55,.42);
         ceilingLamp(label+' ceiling light A',side*12,zCenter-3,3.55);
         ceilingLamp(label+' ceiling light B',side*12,zCenter+3,3.55);
         roomLight(label+' room light',side*14,zCenter,3.0,'#fff0d7',6,16);
@@ -2691,11 +2682,12 @@
         // A compact, believable school block: four classrooms face one clear corridor.
         wallRunX('school west exterior',-25,-24,24,[
           {at:-20,width:1.9,kind:'window'},{at:-10,width:1.9,kind:'window'},
-          {at:0,width:1.9,kind:'window'},{at:16,width:1.9,kind:'window'}
+          {at:-3.5,width:1.9,kind:'window'},{at:6.5,width:1.9,kind:'window'},{at:17,width:1.9,kind:'window'}
         ],3.75);
         wallRunX('school east exterior',25,-24,24,[
           {at:-20,width:1.9,kind:'window'},{at:-10,width:1.9,kind:'window'},
-          {at:0,width:1.9,kind:'window'},{at:16,width:1.9,kind:'window'}
+          {at:-3.5,width:1.9,kind:'window'},{at:6.5,width:1.9,kind:'window'},
+          {at:17,width:1.9,kind:'door'}
         ],3.75);
         wallRunZ('school north exterior',-24,-25,25,[{at:0,width:2.2,kind:'door'}],3.75);
         wallRunZ('school south exterior',24,-25,25,[{at:0,width:3.0,kind:'door'}],3.75);
@@ -2712,13 +2704,14 @@
         addClassroom('2年1組',1,-15,-22.0);
         addClassroom('2年2組',1,1.5,-6.8);
         // Four south-side school rooms: staff room, nurse room, library and science lab.
-        wallRunZ('school special-room divider',10.2,-24.7,24.7,[],3.65,'#d4d8d2');
+        wallRunZ('school west special-room divider',10.2,-24.7,-4.35,[],3.65,'#d4d8d2');
+        wallRunZ('school east special-room divider',10.2,4.35,24.7,[],3.65,'#d4d8d2');
         wallRunX('school west special divider',-14.4,10.3,23.8,[{at:17,width:1.5,kind:'door'}],3.5,'#d4d8d2');
         wallRunX('school east special divider',14.4,10.3,23.8,[{at:17,width:1.5,kind:'door'}],3.5,'#d4d8d2');
-        addDoorSign('職員室 sign',-4.12,16.7,'職員室','+x','#596f68');
-        addDoorSign('保健室 sign',-4.12,21.0,'保健室','+x','#718c88');
-        addDoorSign('図書室 sign',4.12,16.7,'図書室','-x','#75634e');
-        addDoorSign('理科室 sign',4.12,21.0,'理科室','-x','#54727a');
+        addDoorSign('保健室 sign',-4.12,17,'保健室','+x','#718c88');
+        addDoorSign('職員室 sign',-14.25,17,'職員室','+x','#596f68');
+        addDoorSign('図書室 sign',4.12,17,'図書室','-x','#75634e');
+        addDoorSign('理科室 sign',14.25,17,'理科室','-x','#54727a');
         // Staff room: orderly desks, shared printer and filing storage.
         roomFloor('staff room floor',-19.5,17,9.5,13,'#9c9d93');
         addBox('職員室 work table',-19.1,.08,15.0,6.5,.88,1.25,'#896b4d',{solid:true});
@@ -2735,8 +2728,8 @@
         addBox('保健室 screen partition',-12.0,0,18.2,.08,2.0,2.7,'#d2d7d1');
         addBox('保健室 medicine cabinet',-6.4,0,13.0,.6,1.8,1.1,'#d8ded8',{solid:true});
         // Library: perimeter shelving, grouped reading tables and a lending counter.
-        roomFloor('library floor',19.5,17,9.5,13,'#9e927f');
-        for(const z of [13.0,17.0,21.0])addBookshelf('図書室 bookshelf',21.5,z,0,'#76583f');
+        roomFloor('library floor',9.5,17,9.5,13,'#9e927f');
+        for(const z of [13.0,17.0,21.0])addBookshelf('図書室 bookshelf',12.0,z,0,'#76583f');
         for(const z of [14.5,19.0]){
           addBox('図書室 reading table',8.2,.08,z,2.1,.78,1.05,'#9a7958',{solid:true});
           addOfficeChair(7.0,z+1.15);addOfficeChair(9.4,z+1.15);
@@ -2855,7 +2848,7 @@
         addCafeTable('庭 terrace table',9,31,'#967d5c');
       }else if(mapId==='mall'){
         // Main concourse with three shop bays on both sides; storefronts face the central aisle.
-        wallRunX('mall west exterior',-26,-27,27,[{at:-18,width:2,kind:'window'},{at:0,width:2,kind:'window'},{at:18,width:2,kind:'window'}],4.6);
+        wallRunX('mall west exterior',-26,-27,27,[{at:-18,width:2,kind:'window'},{at:0,width:2,kind:'window'},{at:13,width:2.2,kind:'door'}],4.6);
         wallRunX('mall east exterior',26,-27,27,[{at:-18,width:2,kind:'window'},{at:0,width:2,kind:'window'},{at:18,width:2,kind:'window'}],4.6);
         wallRunZ('mall north exterior',-27,-26,26,[{at:0,width:3,kind:'door'}],4.6);
         wallRunZ('mall south exterior',27,-26,26,[{at:0,width:4,kind:'door'}],4.6);
@@ -2887,13 +2880,20 @@
         addBox('mall information desk',0,0,21,4.2,1.05,1.25,'#849894',{solid:true});
         addBox('mall directory screen',0,1.15,20.35,2.0,1.0,.06,'#29454b');
         for(const x of [-5,5])addPlant(x,16,1.05,'#8d7965','#63805c');
-        for(const x of [-9,-3,3,9])addCafeTable('food court table',x,-34,'#a18a6c');
-        addBox('food court counter',0,0,-42,16,.98,1.25,'#927a60',{solid:true});
-        addBox('food court menu board',0,2.2,-42.65,7,1.2,.08,'#465c5d');
-        addBox('mall kitchen pass',0,1.0,-43,2.2,.65,.08,'#d0c8b5');
-        for(const x of [-13,13])addBox('food court waste station',x,0,-34,1.1,1.25,.95,'#64756f',{solid:true});
-        addBox('mall cinema facade',-35,0,13,16,4.0,20,'#646a70',{solid:true});
-        addBox('cinema ticket window',-26.8,1.2,17,1.2,.9,.08,'#293e46');
+        for(const x of [-9,-3,3,9])addCafeTable('food court table',x,-17,'#a18a6c');
+        addBox('food court counter',0,0,-24.5,15,.98,1.25,'#927a60',{solid:true});
+        addBox('food court menu board',0,2.2,-25.1,7,1.2,.08,'#465c5d');
+        addBox('mall kitchen pass',0,1.0,-25.15,2.2,.65,.08,'#d0c8b5');
+        for(const x of [-13,13])addBox('food court waste station',x,0,-17,1.1,1.25,.95,'#64756f',{solid:true});
+        // Connected cinema wing behind the west storefront, with its own ticket entrance and seating.
+        wallRunX('cinema west wall',-44,3,23,[],4.8,'#777d82');
+        wallRunX('cinema east wall',-26,3,23,[{at:13,width:2.2,kind:'door'}],4.8,'#777d82');
+        wallRunZ('cinema north wall',3,-44,-26,[],4.8,'#777d82');
+        wallRunZ('cinema south wall',23,-44,-26,[{at:-35,width:2.2,kind:'door'}],4.8,'#777d82');
+        addBox('cinema screen',-43.7,1.1,13,.08,2.8,9.0,'#d7d9d3');
+        addBox('cinema stage',-42.3,0,13,1.5,.3,10.0,'#42474a',{solid:true});
+        for(const z of [7,11,15,19])addBench('cinema seat row',-34.5,z,'#596b70');
+        addBox('cinema ticket counter',-29.5,0,18,2.6,.95,1.0,'#806a54',{solid:true});
         textSign('cinema sign',-35,4.2,3,'CINEMA','-z','#4b5862',3.6,.8);
         roomLight('mall concourse lighting',0,0,4.0,'#e5f0f3',12,32);
       }else if(mapId==='sewer'){
@@ -3060,10 +3060,22 @@
         addBox('hotel lobby sofa east',7,0,15,3.2,.58,1.2,'#637d7c',{solid:true,platform:true});
         addPlant(-10,21,.9);addPlant(10,21,.9);
         // Restaurant dining area, separated at the rear from the guest rooms.
-        for(const x of [-8,-2,4,10])addCafeTable('hotel restaurant table',x,-34,'#8f765d');
-        addBox('hotel restaurant counter',0,0,-42,12,.98,1.25,'#806b53',{solid:true});
+        // A separate restaurant annex connects through the north lobby doors.
+        wallRunX('hotel restaurant west wall',-15,-43,-28,[],3.8);
+        wallRunX('hotel restaurant east wall',15,-43,-28,[],3.8);
+        wallRunZ('hotel restaurant north wall',-43,-15,15,[{at:0,width:2.2,kind:'door'}],3.8);
+        wallRunZ('hotel restaurant south wall',-28,-15,15,[{at:0,width:2.2,kind:'door'}],3.8);
+        for(const x of [-8,-2,4,10])addCafeTable('hotel restaurant table',x,-35,'#8f765d');
+        addBox('hotel restaurant counter',0,0,-41,12,.98,1.25,'#806b53',{solid:true});
+        // Linen and laundry room is attached to the restaurant's east side.
+        wallRunX('hotel laundry west wall',15,-43,-28,[{at:-35,width:1.4,kind:'door'}],3.4);
+        wallRunX('hotel laundry east wall',25,-43,-28,[],3.4);
+        wallRunZ('hotel laundry north wall',-43,15,25,[],3.4);
+        wallRunZ('hotel laundry south wall',-28,15,25,[],3.4);
+        addBox('hotel laundry washer',18,0,-36,1.2,1.1,1.1,'#d4dad8',{solid:true});
+        addBox('hotel laundry dryer',22,0,-36,1.2,1.1,1.1,'#bfcac7',{solid:true});
+        addBookshelf('hotel linen shelf',20,-31,0,'#87745f');
         addVendingMachine('hotel vending machine',-19,-40,'#526f73');
-        addBox('hotel laundry room',19,0,-40,5.5,2.8,6.5,'#8d9995',{solid:true});
         for(const x of [-12,12])ceilingLamp('hotel corridor lamp',x,0,3.85,'#f1e3c5');
         roomLight('hotel lobby light',0,16,3.2,'#ffe2b7',10,22);
       }else if(mapId==='backrooms'){
@@ -3109,7 +3121,7 @@
         for(const [x,z,c] of [[-7,-20,'#d78d73'],[-4,-16,'#83b2a0'],[0,-20,'#d4b16d'],[4,-16,'#99a7c0'],[7,-20,'#c17e82']]){
           addSphere('aquarium reef rock',x,.35,z,.8,.45,.65,'#52756f');
           for(let n=0;n<4;n++)addCylinder('aquarium coral',x+(n-1.5)*.22,.58,z,.07,.12,.62,['#d47d6c','#d5b36e','#85a99c'][n%3],8);
-          const fish=addSphere('aquarium fish',x+.5,2.2+(n%2)*.16,z+.4,.52,.20,.22,c);fish.rotation.y=Math.PI/2;
+          const fish=addSphere('aquarium fish',x+.5,2.2+(Math.abs(Math.floor(x*10))%2)*.16,z+.4,.52,.20,.22,c);fish.rotation.y=Math.PI/2;
         }
         // Exhibit island, touch pool and walk-through tunnel are placed off the main aisle.
         addDisplayCase('aquarium specimen case',-17,-4,'#557d83');
@@ -3123,8 +3135,10 @@
         for(const z of [-4,0,4])for(const x of [-2.5,2.5])addSphere('aquarium tunnel fish',x,2.3,z,.20,.12,.15,'#d7c58f');
         addBox('aquarium ticket counter',0,0,19,5.5,.95,1.25,'#718b88',{solid:true});
         addBox('aquarium ticket monitor',0,1.05,18.35,1.2,.65,.08,'#24464d');
-        addBox('aquarium staff lab wall',20,0,13,.20,3.8,17,'#c1d1ce');
-        addBox('aquarium quarantine tanks',22,0,13,3.0,1.4,5.5,'#5b8a91',{solid:true});
+        wallRunX('aquarium lab west wall',15,7,23,[{at:15,width:1.6,kind:'door'}],3.8,'#b5c9c6');
+        wallRunZ('aquarium lab north wall',7,15,24,[],3.8,'#b5c9c6');
+        wallRunZ('aquarium lab south wall',23,15,24,[],3.8,'#b5c9c6');
+        addBox('aquarium quarantine tanks',20,0,13,3.0,1.4,5.5,'#5b8a91',{solid:true});
         addBox('aquarium staff desk',17,0,20,2.1,.8,1.0,'#8c9c97',{solid:true});
         addBench('aquarium visitor bench',-8,7,'#527b84');addBench('aquarium visitor bench',8,7,'#527b84');
         addPlant(-21,20,.8,'#648b8a','#53979c');
@@ -3140,13 +3154,18 @@
             wallRunX('商店街 rear wall',cx+side*5.5,zc-7,zc+7,[],4.1,'#7f8882');
             wallRunZ('商店街 shop north wall',zc-7,cx-side*5.5,cx+side*5.5,[],4.1,'#89938c');
             wallRunZ('商店街 shop south wall',zc+7,cx-side*5.5,cx+side*5.5,[{at:cx,width:2.2,kind:'door'}],4.1,'#89938c');
-            addBox('商店街 shop front',cx,0,zc+7,8.8,2.5,.16,'#8e958d',{solid:true});
-            addBox('商店街 shop front glazing',cx,1.2,zc+6.89,6.5,1.9,.045,'#a3c4c4',{material:{transparent:true,opacity:.38,roughness:.18}});
-            addDoorSign('商店街 shop sign',cx,zc+5.6,side<0?(['青果','喫茶','書店','雑貨'][Math.round((zc+32)/20)]):(['惣菜','文具','薬局','食堂'][Math.round((zc+32)/20)]),'-z','#5a6d65');
-            addBox('商店街 counter',cx-side*1.8,0,zc,3.0,.92,1.0,'#8c7357',{solid:true});
-            addShelfUnit('商店街 product shelf',cx-side*3.6,zc-3,'#795e45',['#9c6651','#718b78','#b9a26d']);
-            addShelfUnit('商店街 product shelf',cx-side*3.6,zc+3,'#795e45',['#9c6651','#718b78','#b9a26d']);
-            addCeilingLamp('商店街 shop light',cx,zc,3.7,'#f2e0ba');
+            const frontX=side*28.5,backX=side*39.5,minX=Math.min(frontX,backX),maxX=Math.max(frontX,backX);
+            wallRunX('商店街 storefront',frontX,zc-7,zc+7,[
+              {at:zc-3.5,width:2.4,kind:'window'},{at:zc,width:2.0,kind:'door'},{at:zc+3.5,width:2.4,kind:'window'}
+            ],4.1,'#89938c');
+            wallRunX('商店街 rear wall',backX,zc-7,zc+7,[],4.1,'#7f8882');
+            wallRunZ('商店街 shop north wall',zc-7,minX,maxX,[],4.1,'#89938c');
+            wallRunZ('商店街 shop south wall',zc+7,minX,maxX,[],4.1,'#89938c');
+            addDoorSign('商店街 shop sign',frontX-side*.12,zc,side<0?(['青果','喫茶','書店','雑貨'][Math.round((zc+32)/20)]):(['惣菜','文具','薬局','食堂'][Math.round((zc+32)/20)]),side<0?'+x':'-x','#5a6d65');
+            addBox('商店街 counter',side*32.1,0,zc,3.0,.92,1.0,'#8c7357',{solid:true});
+            addShelfUnit('商店街 product shelf',side*36.6,zc-3,'#795e45',['#9c6651','#718b78','#b9a26d']);
+            addShelfUnit('商店街 product shelf',side*36.6,zc+3,'#795e45',['#9c6651','#718b78','#b9a26d']);
+            ceilingLamp('商店街 shop light',side*34,zc,3.7,'#f2e0ba');
           }
         }
         for(const z of [-36,-24,-12,0,12,24,36])addBox('商店街 road marking',0,.01,z,24,.02,.045,'#a8aaa1');
