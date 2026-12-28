@@ -83,6 +83,8 @@
     #roomTag strong { color: var(--text); letter-spacing: .14em; }
     #topActions { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); z-index: 8; display: flex; gap: 7px; }
     #panelsBtn { font-size: 20px; }
+    #viewModeBtn { width: auto; min-width: 58px; padding: 0 7px; font-size: 11px; font-weight: 850; white-space: nowrap; }
+    #viewModeBtn.active { color: #142018; background: var(--accent); border-color: var(--accent); }
     #quickPanels { display: none; position: absolute; top: 58px; right: 12px; z-index: 9; padding: 8px; border-radius: 12px; width: 164px; }
     #quickPanels.show { display: grid; gap: 7px; }
     #quickPanels button { text-align: left; border-radius: 8px; padding: 10px; background: rgba(255,255,255,.08); font-size: 12px; }
@@ -164,12 +166,13 @@
       .hero { min-height: 255px; padding: 20px; }
       h1 { font-size: 39px; }
       .hero-foot { margin-top: 16px; }
-      #topHud { left: 8px; transform: none; top: max(8px, env(safe-area-inset-top)); width: calc(100% - 126px); min-width: 0; justify-content: flex-start; gap: 6px; padding: 7px 8px; }
+      #topHud { left: 8px; transform: none; top: max(8px, env(safe-area-inset-top)); width: calc(100% - 186px); min-width: 0; justify-content: flex-start; gap: 6px; padding: 7px 8px; }
       #phaseLabel { font-size: 11px; }
       #timer { font-size: 15px; }
       #teamTag { font-size: 9px; padding: 4px 6px; }
       #topActions { top: max(8px, env(safe-area-inset-top)); right: 8px; gap: 4px; }
       #topActions .icon-btn { width: 34px; height: 36px; border-radius: 9px; }
+      #topActions #viewModeBtn { width: auto; min-width: 48px; padding: 0 5px; font-size: 10px; }
       #quickPanels { top: 52px; right: 8px; }
       #roomTag { top: 54px; left: 8px; padding: 6px 8px; gap: 6px; }
       #copyRoomBtn { min-height: 27px; padding: 4px 6px; }
@@ -365,6 +368,7 @@
     </div>
     <div id="topActions">
       <button id="panelsBtn" class="icon-btn" title="パネル">☰</button>
+      <button id="viewModeBtn" class="icon-btn view-mode-btn" title="一人称視点に切り替え">一人称</button>
       <button id="fullscreenBtn" class="icon-btn" title="全画面">⛶</button>
       <button id="leaveBtn" class="icon-btn" title="退出">↩</button>
     </div>
@@ -506,6 +510,7 @@
     let cameraYaw = 0;
     let cameraPitch = 0.28;
     let cameraDistance = 6.8;
+    let cameraMode = 'thirdPerson';
     let spectateTargetId = null;
     let mapCollidersReady = false;
     let climbPermitPending = false;
@@ -2659,14 +2664,15 @@
         addBox(name+' fixture',x,y,z,1.65,.07,.36,'#ddd9ca',{roughness:.45});
         addBox(name+' diffuser',x,y-.055,z,1.42,.025,.26,color,{material:{emissive:color,emissiveIntensity:.24},roughness:.35});
       };
-      const classroomDesk=(name,x,z,chairSide=1,wood='#b38b5d')=>{
-        addBox(name+' drawer body',x,.10,z,1.28,.62,.78,'#9b805f',{solid:true});
-        addBox(name+' desk top',x,.73,z,1.42,.10,.86,wood,{solid:true,platform:true});
-        for(const dx of [-.58,.58])for(const dz of [-.34,.34])addBox(name+' leg',x+dx,.02,z+dz,.06,.16,.06,'#69665c');
-        const cz=z+1.14;
-        addBox(name+' chair seat',x,.49,cz,.68,.13,.66,'#8b795c',{solid:true});
-        addBox(name+' chair back',x,.74,cz+.30,.68,.56,.11,'#79694f',{solid:true});
-        for(const dx of [-.25,.25])addBox(name+' chair leg',x+dx,.06,cz,.055,.42,.055,'#595d59');
+      const classroomDesk=(name,x,z,facing=1,wood='#b38b5d')=>{
+        // Desk width runs across the classroom; the deep edge faces the blackboard.
+        addBox(name+' drawer body',x,.10,z,.78,.62,1.28,'#9b805f',{solid:true});
+        addBox(name+' desk top',x,.73,z,.86,.10,1.42,wood,{solid:true,platform:true});
+        for(const dx of [-.34,.34])for(const dz of [-.58,.58])addBox(name+' leg',x+dx,.02,z+dz,.06,.16,.06,'#69665c');
+        const chairX=x-facing*1.14;
+        addBox(name+' chair seat',chairX,.49,z,.66,.13,.68,'#8b795c',{solid:true});
+        addBox(name+' chair back',chairX-facing*.30,.74,z,.11,.56,.68,'#79694f',{solid:true});
+        for(const dz of [-.25,.25])addBox(name+' chair leg',chairX,.06,z+dz,.055,.42,.055,'#595d59');
       };
       const addBoard=(name,x,z,face='x',color='#31574f')=>{
         if(face==='x'){
@@ -2686,14 +2692,14 @@
         wallRunX(label+' corridor partition',xInner,zCenter-7.9,zCenter+7.9,[{at:zCenter,width:1.9,kind:'door'}],3.65,'#d4d8d2');
         wallRunZ(label+' north partition',zCenter-8,side<0?-24.6:4.5,side<0?-4.35:24.6,[],3.65,'#d4d8d2');
         wallRunZ(label+' south partition',zCenter+8,side<0?-24.6:4.5,side<0?-4.35:24.6,[],3.65,'#d4d8d2');
-        const boardLine=boardZ;
         const outer=side*24.7;
+        // The board is fixed to the outside wall; its writing face points inward.
         addBoard(label+' blackboard',outer-side*.22,zCenter,'x');
-        addBox(label+' teacher desk',side*20.8,.06,zCenter+3.0,1.85,.78,1.05,'#8b6849',{solid:true});
-        addOfficeChair(side*20.8,zCenter+4.3,'#65716e');
-        // Three orderly rows face the blackboard; chairs sit on the corridor-facing side.
+        addBox(label+' teacher desk',side*21.0,.06,zCenter,1.85,.78,1.05,'#8b6849',{solid:true});
+        addOfficeChair(side*19.55,zCenter,'#65716e');
+        // Three rows face the board; chairs are behind desks toward the corridor.
         for(const rowX of [side*9.5,side*14.2,side*18.7]){
-          for(const rowZ of [zCenter-2.3,zCenter,zCenter+2.3])classroomDesk(label+' student desk',rowX,rowZ,-side,'#b18a5b');
+          for(const rowZ of [zCenter-2.3,zCenter,zCenter+2.3])classroomDesk(label+' student desk',rowX,rowZ,side,'#b18a5b');
         }
         textSign(label+' room name',side*4.12,2.16,zCenter,label,side<0?'+x':'-x','#64756c',1.55,.42);
         ceilingLamp(label+' ceiling light A',side*12,zCenter-3,3.55);
@@ -2721,7 +2727,7 @@
         wallRunX('school east exterior',25,-24,24,[
           {at:-20,width:1.9,kind:'window'},{at:-10,width:1.9,kind:'window'},
           {at:-3.5,width:1.9,kind:'window'},{at:6.5,width:1.9,kind:'window'},
-          {at:17,width:1.9,kind:'door'}
+          {at:17,width:4.2,kind:'door'}
         ],3.75);
         wallRunZ('school north exterior',-24,-25,25,[{at:0,width:2.2,kind:'door'}],3.75);
         wallRunZ('school south exterior',24,-25,25,[{at:0,width:3.0,kind:'door'}],3.75);
@@ -2786,28 +2792,28 @@
         addBox('学校 corridor bench',0,0,-10.7,2.0,.45,.55,'#87765d',{solid:true});
         textSign('学校 entrance sign',0,3.0,23.73,'正面玄関','-z','#566e68',2.5,.55);
         // Separate gymnasium, connected to the main block by an outdoor covered passage.
-        roomFloor('体育館 maple floor',38,-12,24,34,'#b08c61');
-        wallRunX('体育館 west wall',26,-29,5,[{at:-12,width:2.2,kind:'door'}],7.4,'#aab4b0');
-        wallRunX('体育館 east wall',50,-29,5,[],7.4,'#aab4b0');
-        wallRunZ('体育館 north wall',-29,26,50,[],7.4,'#aab4b0');
-        wallRunZ('体育館 south wall',5,26,50,[],7.4,'#aab4b0');
-        addFlatRoof('体育館屋根',38,-12,24,34,7.4,'#76827e','#596762');
-        for(const x of [29,47])for(const z of [-22,-3])ceilingLamp('体育館 ceiling light',x,z,6.75,'#e6e6da');
+        roomFloor('体育館 maple floor',42,-12,24,34,'#b08c61');
+        wallRunX('体育館 west wall',30,-29,5,[{at:-12,width:4.8,kind:'door'}],7.4,'#aab4b0');
+        wallRunX('体育館 east wall',54,-29,5,[],7.4,'#aab4b0');
+        wallRunZ('体育館 north wall',-29,30,54,[],7.4,'#aab4b0');
+        wallRunZ('体育館 south wall',5,30,54,[],7.4,'#aab4b0');
+        addFlatRoof('体育館屋根',42,-12,24,34,7.4,'#76827e','#596762');
+        for(const x of [33,51])for(const z of [-22,-3])ceilingLamp('体育館 ceiling light',x,z,6.75,'#e6e6da');
         // Court markings and basketball goals.
-        addBox('体育館 center line',38,.012,-12,.045,.02,32,'#f0eadc');
+        addBox('体育館 center line',42,.012,-12,.045,.02,32,'#f0eadc');
         const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(1.8,.035,8,48),mat('#f0eadc'));
-        centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(38,.035,-12);scene.add(centerCircle);worldMeshes.push(centerCircle);
+        centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(42,.035,-12);scene.add(centerCircle);worldMeshes.push(centerCircle);
         for(const z of [-25,1]){
-          addBox('体育館 key line',38,.014,z,12,.02,.06,'#f0eadc');
-          addBox('体育館 backboard',38,3.0,z,1.8,1.05,.08,'#e6e5dc');
-          addBox('体育館 hoop support',38,2.15,z+(z<0?-.72:.72),.20,2.3,.20,'#66716f');
+          addBox('体育館 key line',42,.014,z,12,.02,.06,'#f0eadc');
+          addBox('体育館 backboard',42,3.0,z,1.8,1.05,.08,'#e6e5dc');
+          addBox('体育館 hoop support',42,2.15,z+(z<0?-.72:.72),.20,2.3,.20,'#66716f');
           const hoop=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,8,24),mat('#c58b54'));
-          hoop.rotation.x=Math.PI/2;hoop.position.set(38,2.48,z+(z<0?-.35:.35));scene.add(hoop);worldMeshes.push(hoop);
+          hoop.rotation.x=Math.PI/2;hoop.position.set(42,2.48,z+(z<0?-.35:.35));scene.add(hoop);worldMeshes.push(hoop);
         }
-        addBox('体育館 scoreboard',38,5.6,-28.55,3.0,1.15,.12,'#34464a');
-        for(const x of [29,47])for(let z=-22;z<=-2;z+=6)addBench('体育館 bleacher',x,z,'#7c8581');
-        addBox('体育館 equipment store',47,0,3,4.8,2.4,3.2,'#849089',{solid:true});
-        addBox('体育館 store door',44.55,0,3,.08,2.1,1.2,'#5b645e');
+        addBox('体育館 scoreboard',42,5.6,-28.55,3.0,1.15,.12,'#34464a');
+        for(const x of [33,51])for(let z=-22;z<=-2;z+=6)addBench('体育館 bleacher',x,z,'#7c8581');
+        addBox('体育館 equipment store',51,0,3,4.8,2.4,3.2,'#849089',{solid:true});
+        addBox('体育館 store door',48.55,0,3,.08,2.1,1.2,'#5b645e');
         // Outdoor yard, track markings, bicycle parking and school gate.
         roomFloor('schoolyard asphalt',0,37,46,22,'#858c7d');
         addBox('校庭 lane line 1',0,.012,32,42,.02,.055,'#e5e3d4');
@@ -2823,10 +2829,10 @@
         for(const x of [-18,-13,-8,8,13,18])addPlant(x,29,.72,'#8e7a62','#5d8055');
         addBox('school covered walkway',0,0,25.8,8,.12,2.8,'#9b9d90',{solid:true,platform:true});
         for(const x of [-3.7,3.7])addBox('school covered walkway post',x,0,25.8,.14,2.7,.14,cfg.trim,{solid:true});
-        roomFloor('school gym connector path',25.5,2.5,1.0,29,'#a2a79c');
-        addBox('school gym connector canopy',25.5,2.5,3.0,.1,.12,29,'#7c8982');
-        for(const z of [-11,2,15])addBox('school gym connector post',25.5,0,z,.12,2.55,.12,cfg.trim,{solid:true});
-        roomLight('体育館 light',38,-12,5.8,'#eee9da',12,26);
+        roomFloor('school gym connector path',27.5,2.5,3.4,29,'#a2a79c');
+        addBox('school gym connector canopy',27.5,2.5,3.0,3.4,.12,29,'#7c8982');
+        for(const x of [26.0,29.0])for(const z of [-11,2,15])addBox('school gym connector post',x,0,z,.12,2.55,.12,cfg.trim,{solid:true});
+        roomLight('体育館 light',42,-12,5.8,'#eee9da',12,26);
       }else if(mapId==='home'){
         wallRunX('住宅 west exterior',-23,-23,23,[{at:-15,width:2,kind:'window'},{at:-5,width:2,kind:'window'},{at:7,width:2,kind:'window'}],3.6);
         wallRunX('住宅 east exterior',23,-23,23,[{at:-15,width:2,kind:'window'},{at:-5,width:2,kind:'window'},{at:7,width:2,kind:'window'}],3.6);
@@ -4127,6 +4133,9 @@
       }
       if (!localAvatar) return;
       const avatarScale=(localAvatar.bodyScale||1)*(localAvatar.roleScale||1);
+      const headMesh=localAvatar.parts.get('head');
+      const firstPersonActive=cameraMode==='firstPerson'&&!paintMode;
+      if(headMesh)headMesh.visible=!firstPersonActive;
       const target = localAvatar.position.clone().add(localCorrectionOffset).add(new THREE.Vector3(0,1.18*avatarScale,0));
       if(paintMode) {
         const distance=Math.max(1.15,Math.min(5.2,4.6*avatarScale));
@@ -4139,6 +4148,19 @@
         camera.lookAt(target);
         return;
       }
+      if(firstPersonActive) {
+        const horizontalForward=new THREE.Vector3(Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+        const lookDirection=new THREE.Vector3(
+          Math.sin(cameraYaw)*Math.cos(cameraPitch),
+          -Math.sin(cameraPitch),
+          -Math.cos(cameraYaw)*Math.cos(cameraPitch)
+        ).normalize();
+        if(headMesh)headMesh.getWorldPosition(camera.position);
+        else camera.position.copy(localAvatar.position).add(new THREE.Vector3(0,1.5*avatarScale,0));
+        camera.position.addScaledVector(horizontalForward,.34*avatarScale);
+        camera.lookAt(camera.position.clone().addScaledVector(lookDirection,12));
+        return;
+      }
       const roleCameraScale=Math.max(.42,Math.min(1,avatarScale/.60));
       const distance=Math.max(2.35,Math.min(8.5,cameraDistance*roleCameraScale));
       const horizontal=Math.cos(cameraPitch)*distance;
@@ -4148,6 +4170,22 @@
         target.z + Math.cos(cameraYaw)*horizontal
       );
       camera.lookAt(target);
+    }
+
+    function setCameraMode(mode,notify=true) {
+      const next=mode==='firstPerson'?'firstPerson':'thirdPerson';
+      if(cameraMode===next)return;
+      cameraMode=next;
+      const first=cameraMode==='firstPerson';
+      camera.fov=first?78:66;
+      camera.updateProjectionMatrix();
+      const button=$('viewModeBtn');
+      button.textContent=first?'三人称':'一人称';
+      button.title=first?'三人称視点に切り替え':'一人称視点に切り替え';
+      button.classList.toggle('active',first);
+      if(localAvatar){const head=localAvatar.parts.get('head');if(head)head.visible=!first||paintMode;}
+      updateCamera();
+      if(notify)showToast(first?'一人称視点':'三人称視点');
     }
 
     function setPointerRay(event) {
@@ -4305,7 +4343,7 @@
       } else if (!eyedropMode && (activeCanvasButton === 0 || activeCanvasButton === 2) && pointerMoved) {
         const sensitivity = (event.pointerType === 'touch' ? 0.008 : 0.006) * (settings.sensitivity / 100);
         cameraYaw -= dx * sensitivity;
-        cameraPitch = Math.max(-0.05, Math.min(0.78, cameraPitch + dy * sensitivity * 0.68 * (settings.invertY ? -1 : 1)));
+        cameraPitch = Math.max(cameraMode==='firstPerson'?-0.68:-0.05, Math.min(cameraMode==='firstPerson'?0.90:0.78, cameraPitch + dy * sensitivity * 0.68 * (settings.invertY ? -1 : 1)));
         if (currentRoom?.players?.find(p=>p.id===localId)?.spectator) updateCamera();
       }
       previousPointer = { x: event.clientX, y: event.clientY };
@@ -4739,6 +4777,7 @@
         }else showToast('全画面表示に対応していないブラウザです');
       }
     }
+    $('viewModeBtn').addEventListener('click',()=>setCameraMode(cameraMode==='firstPerson'?'thirdPerson':'firstPerson'));
     $('fullscreenBtn').addEventListener('click',()=>enterImmersiveLandscape({toggle:true}));
     $('rotateNowBtn').addEventListener('click',()=>enterImmersiveLandscape({toggle:false}));
     document.addEventListener('fullscreenchange',()=>{
