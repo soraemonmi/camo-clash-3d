@@ -470,6 +470,8 @@
     let result = null;
     let roomMode = 'private';
     let paintMode = false;
+    let paintCameraYaw = .42;
+    let paintCameraPitch = .24;
     let eyedropMode = false;
     let selectedColor = '#8ca76e';
     let brushSize = 0.04;
@@ -644,11 +646,11 @@
       m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow = true; m.receiveShadow = true; m.name = name; m.userData.sampleColor = color;
       scene.add(m); worldMeshes.push(m); return m;
     }
-    function addPlant(x,z,scale=1,potColor='#ad8061',leafColor='#547852') {
-      addCylinder('植木鉢',x,.02,z,.34*scale,.42*scale,.58*scale,potColor);
-      addCylinder('土',x,.52*scale,z,.32*scale,.32*scale,.05*scale,'#4e382b');
-      addCylinder('幹',x,.55*scale,z,.045*scale,.055*scale,.8*scale,'#59734a',8);
-      for(let i=0;i<7;i++) { const a=i*Math.PI*2/7; const leaf=addSphere('葉',x+Math.cos(a)*.28*scale,.95*scale+Math.sin(i*1.6)*.12*scale,z+Math.sin(a)*.28*scale,.18*scale,.37*scale,.09*scale,leafColor); leaf.rotation.z=-Math.cos(a)*.65; leaf.rotation.x=Math.sin(a)*.55; }
+    function addPlant(x,z,scale=1,potColor='#ad8061',leafColor='#547852',baseY=0) {
+      addCylinder('植木鉢',x,baseY+.02*scale,z,.34*scale,.42*scale,.58*scale,potColor);
+      addCylinder('土',x,baseY+.52*scale,z,.32*scale,.32*scale,.05*scale,'#4e382b');
+      addCylinder('幹',x,baseY+.55*scale,z,.045*scale,.055*scale,.8*scale,'#59734a',8);
+      for(let i=0;i<7;i++) { const a=i*Math.PI*2/7; const leaf=addSphere('葉',x+Math.cos(a)*.28*scale,baseY+.95*scale+Math.sin(i*1.6)*.12*scale,z+Math.sin(a)*.28*scale,.18*scale,.37*scale,.09*scale,leafColor); leaf.rotation.z=-Math.cos(a)*.65; leaf.rotation.x=Math.sin(a)*.55; }
     }
     function addWall(name, x, z, w, h, d, color) {
       return addBox(name,x,0,z,w,h,d,color,{solid:true,climbable:h>=1.2&&h<=4.4});
@@ -984,10 +986,10 @@
       addBox('椅子背',x,.85,z+.28,.7,.58,.14,color,{solid:true});
       for(const dx of [-.26,.26]) for(const dz of [-.25,.25]) addBox('椅子脚',x+dx,.04,z+dz,.055,.4,.055,'#777b7d');
     }
-    function addBench(name,x,z,color='#8b795f') {
-      addBox(name+' 座面',x,.48,z,2.0,.16,.62,color,{solid:true,platform:true});
-      for(const dx of [-.78,.78]) addBox(name+' 脚',x+dx,.08,z,.12,.42,.5,'#565b58',{solid:true});
-      addBox(name+' 背もたれ',x,.76,z-.24,2.0,.48,.12,color,{solid:true});
+    function addBench(name,x,z,color='#8b795f',baseY=0) {
+      addBox(name+' 座面',x,baseY+.48,z,2.0,.16,.62,color,{solid:true,platform:true});
+      for(const dx of [-.78,.78]) addBox(name+' 脚',x+dx,baseY+.08,z,.12,.42,.5,'#565b58',{solid:true});
+      addBox(name+' 背もたれ',x,baseY+.76,z-.24,2.0,.48,.12,color,{solid:true});
     }
     function addShelfUnit(name,x,z,wood='#755b43',itemPalette=['#b56d50','#718b76','#d0b16d','#7789a5']) {
       addBox(name+' 本体',x,0,z,2.35,2.35,.56,wood,{solid:true});
@@ -1046,52 +1048,54 @@
       }
     }
     function addSecondFloorWing(name,cx,mapId,cfg,connectsCenter=false) {
-      const floorY=2.8, floorTop=3.0, width=12.4, depth=13.2;
+      const floorY=2.8, floorTop=3.0, width=16.8, depth=18.0;
       const stairSide=cx<0?-1:1;
-      addBox(name+' 2階床 北',cx,floorY,-4.1,width,.2,4.9,cfg.floor[1],{solid:true,platform:true});
-      addBox(name+' 2階床 南',cx,floorY,4.1,width,.2,4.9,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 2階床 北',cx,floorY,-5.3,width,.2,7.0,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 2階床 南',cx,floorY,5.3,width,.2,7.0,cfg.floor[1],{solid:true,platform:true});
       addBox(name+' 2階階段上踊り場',cx+stairSide*3.6,floorY,0,4.8,.2,2.4,cfg.floor[1],{solid:true,platform:true});
       addBox(name+' 2階階段上連絡床 北',cx+stairSide*3.6,floorY,-1.425,4.8,.2,.45,cfg.floor[1],{solid:true,platform:true});
       addBox(name+' 2階階段上連絡床 南',cx+stairSide*3.6,floorY,1.425,4.8,.2,.45,cfg.floor[1],{solid:true,platform:true});
-      const innerConnectorX=cx-stairSide*6.0;
-      addBox(name+' 中央通路接続床 北',innerConnectorX,floorY,-1.4,1.4,.2,.55,cfg.floor[1],{solid:true,platform:true});
-      addBox(name+' 中央通路接続床 南',innerConnectorX,floorY,1.4,1.4,.2,.55,cfg.floor[1],{solid:true,platform:true});
+      const innerConnectorX=cx-stairSide*7.6;
+      addBox(name+' 中央通路接続床 北',innerConnectorX,floorY,-1.4,2.0,.2,.8,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 中央通路接続床 南',innerConnectorX,floorY,1.4,2.0,.2,.8,cfg.floor[1],{solid:true,platform:true});
       addWalkableStaircase(name+' 2階階段',cx,cfg);
       // Edge trim and guard rails keep players on the upper level.
-      addBox(name+' 北手すり',cx,floorTop,-6.48,width,.88,.16,cfg.trim,{solid:true});
-      addBox(name+' 南手すり',cx,floorTop,6.48,width,.88,.16,cfg.trim,{solid:true});
-      addBox(name+' 外側手すり',cx+(cx<0?-6.12:6.12),floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
-      const innerRailX=cx+(cx<0?6.12:-6.12);
+      addBox(name+' 北手すり',cx,floorTop,-(depth/2-.12),width,.88,.16,cfg.trim,{solid:true});
+      addBox(name+' 南手すり',cx,floorTop,depth/2-.12,width,.88,.16,cfg.trim,{solid:true});
+      addBox(name+' 外側手すり',cx+stairSide*(width/2-.12),floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
+      const innerRailX=cx-stairSide*(width/2-.12);
       if(connectsCenter){
-        addBox(name+' 内側手すり 北',innerRailX,floorTop,-4.15,.16,.88,4.05,cfg.trim,{solid:true});
-        addBox(name+' 内側手すり 南',innerRailX,floorTop,4.15,.16,.88,4.05,cfg.trim,{solid:true});
+        addBox(name+' 内側手すり 北',innerRailX,floorTop,-(depth/2-2.7),.16,.88,depth/2-5.4,cfg.trim,{solid:true});
+        addBox(name+' 内側手すり 南',innerRailX,floorTop,depth/2-2.7,.16,.88,depth/2-5.4,cfg.trim,{solid:true});
       }else addBox(name+' 内側手すり',innerRailX,floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
       // Structural columns support the floor and roof.
-      for(const dx of [-5.72,5.72]) for(const z of [-6.05,6.05]) {
+      for(const dx of [-width/2+.48,width/2-.48]) for(const z of [-depth/2+.58,depth/2-.58]) {
         addBox(name+' 柱',cx+dx,0,z,.34,2.8,.34,cfg.trim,{solid:true});
         addBox(name+' 柱飾り',cx+dx,2.48,z,.48,.18,.48,cfg.wall);
       }
       addBox(name+' 上階梁',cx,5.12,0,width,.22,.28,cfg.trim);
       // A segmented facade has three window openings and a central doorway.
-      for(const xOffset of [-5.0,-1.9,1.9,5.0]) {
-        addBox(name+' 正面外壁',cx+xOffset,3.0,6.38,2.35,2.05,.18,cfg.wall,{solid:true});
+      const facadeZ=depth/2-.32;
+      for(const xOffset of [-7.0,-3.0,3.0,7.0]) {
+        addBox(name+' 正面外壁',cx+xOffset,3.0,facadeZ,3.5,2.05,.18,cfg.wall,{solid:true});
       }
-      for(const xOffset of [-3.55,0,3.55]) {
-        addBox(name+' 窓枠',cx+xOffset,4.0,6.20,1.20,1.05,.10,cfg.trim);
-        addBox(name+' 窓ガラス',cx+xOffset,4.0,6.13,1.00,.82,.035,'#9ebfc5',{material:{transparent:true,opacity:.58,roughness:.22}});
-        addBox(name+' 窓桟',cx+xOffset,4.0,6.08,.045,.88,.035,'#e0e0d3');
+      for(const xOffset of [-4.8,0,4.8]) {
+        addBox(name+' 窓枠',cx+xOffset,4.0,facadeZ-.18,1.35,1.05,.10,cfg.trim);
+        addBox(name+' 窓ガラス',cx+xOffset,4.0,facadeZ-.25,1.12,.82,.035,'#9ebfc5',{material:{transparent:true,opacity:.58,roughness:.22}});
+        addBox(name+' 窓桟',cx+xOffset,4.0,facadeZ-.30,.045,.88,.035,'#e0e0d3');
       }
       // Pitched roof planes meet at a raised ridge; roofs are visual, not collision walls.
       const roofColorA=mapId==='mansion'?'#665044':mapId==='sewer'?'#526967':mapId==='aquarium'?'#477681':mapId==='backrooms'?'#777455':'#596d62';
       const roofColorB=mapId==='mansion'?'#745640':mapId==='sewer'?'#627b76':mapId==='aquarium'?'#5c8b92':mapId==='backrooms'?'#89835c':'#6e826b';
-      const roofA=addBox(name+' 屋根 左面',cx,6.72,-2.55,width+.8,.22,7.0,roofColorA); roofA.rotation.x=-.42; registerRoofMesh(roofA,cx-width/2,cx+width/2,-7,0,7.9);
-      const roofB=addBox(name+' 屋根 右面',cx,6.72,2.55,width+.8,.22,7.0,roofColorB); roofB.rotation.x=.42; registerRoofMesh(roofB,cx-width/2,cx+width/2,0,7,7.9);
+      const roofDepth=9.0,roofOffset=3.45;
+      const roofA=addBox(name+' 屋根 左面',cx,6.72,-roofOffset,width+.8,.22,roofDepth,roofColorA); roofA.rotation.x=-.42; registerRoofMesh(roofA,cx-width/2,cx+width/2,-8.1,0,7.9);
+      const roofB=addBox(name+' 屋根 右面',cx,6.72,roofOffset,width+.8,.22,roofDepth,roofColorB); roofB.rotation.x=.42; registerRoofMesh(roofB,cx-width/2,cx+width/2,0,8.1,7.9);
       addBox(name+' 屋根棟木',cx,7.76,0,width+1.0,.22,.34,cfg.trim);
-      addBox(name+' 軒先 北',cx,5.88,-5.72,width+.7,.20,.22,cfg.trim);
-      addBox(name+' 軒先 南',cx,5.88,5.72,width+.7,.20,.22,cfg.trim);
-      for(const xOffset of [-4.8,-2.4,0,2.4,4.8]) {
-        const tileA=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,-2.55,.035,.035,6.8,cfg.wall); tileA.rotation.x=-.42;
-        const tileB=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,2.55,.035,.035,6.8,cfg.wall); tileB.rotation.x=.42;
+      addBox(name+' 軒先 北',cx,5.88,-(depth/2-1.0),width+.7,.20,.22,cfg.trim);
+      addBox(name+' 軒先 南',cx,5.88,depth/2-1.0,width+.7,.20,.22,cfg.trim);
+      for(const xOffset of [-6.4,-3.2,0,3.2,6.4]) {
+        const tileA=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,-roofOffset,.035,.035,8.7,cfg.wall); tileA.rotation.x=-.42;
+        const tileB=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,roofOffset,.035,.035,8.7,cfg.wall); tileB.rotation.x=.42;
       }
       // Upper-floor access uses a walkable staircase, not a ladder.
 
@@ -1100,7 +1104,7 @@
         addBox(name+' 2階住居 ちゃぶ台',cx-2.4,3.42,-2.0,1.5,.22,1.1,'#8d6d4d',{solid:true,platform:true});
         addBox(name+' 2階住居 押入れ',cx+3.0,3.02,-2.5,1.1,2.1,1.5,'#80654e',{solid:true});
         addBox(name+' 2階住居 テレビ',cx+3.0,4.0,2.7,1.5,1.0,.08,'#27353a');
-        addPlant(cx-4.2,4.4,.55,'#90775f','#597c56');
+        addPlant(cx-4.2,4.4,.55,'#90775f','#597c56',3.02);
         addBox(name+' 2階住居 障子',cx,4.0,6.12,2.4,1.6,.06,'#dfd9c7');
       } else if(mapId==='school') {
         addUpperShelf(name+' 図書室の本棚',cx-2.7,-2.3,3.02,'#70523d');
@@ -1164,8 +1168,8 @@
         addBox(name+' 展示説明パネル',cx-3.8,3.5,-5.8,1.2,.95,.08,'#d8dfd5');
         addBox(name+' 海洋標本ケース',cx+3.4,3.02,-2.5,1.7,1.35,1.2,'#537b81',{solid:true});
         addBox(name+' ガラスケース',cx+3.4,4.4,-2.5,1.75,.05,1.25,'#afd0d0',{material:{transparent:true,opacity:.4}});
-        addBench(name+' 観覧ベンチ',cx-2.8,2.7,'#527b84');
-        addPlant(cx-4.2,4.2,.65,'#607f84','#4f9b9a');
+        addBench(name+' 観覧ベンチ',cx-2.8,2.7,'#527b84',3.02);
+        addPlant(cx-4.2,4.2,.65,'#607f84','#4f9b9a',3.02);
       }
     }
 
@@ -1191,9 +1195,9 @@
       addSecondFloorWing('中央上階 西',-13,mapId,cfg,true);
       addSecondFloorWing('中央上階 東',13,mapId,cfg,true);
       for(const [index,cx] of [-13,13].entries())addSecondFloorLifePack(mapId,cx,cfg,index);
-      addBox('中央2階連絡ブリッジ',0,2.8,0,13.65,.20,2.45,cfg.floor[1],{solid:true,platform:true});
-      for(const z of [-1.30,1.30])addBox('中央2階連絡ブリッジ 手すり',0,3.0,z,8.4,.82,.12,cfg.trim,{solid:true});
-      for(const x of [-6.7,6.7])addBox('中央2階連絡ブリッジ 支柱',x,0,0,.26,3.0,.26,cfg.trim,{solid:true});
+      addBox('中央2階連絡ブリッジ',0,2.8,0,15.4,.20,2.45,cfg.floor[1],{solid:true,platform:true});
+      for(const z of [-1.30,1.30])addBox('中央2階連絡ブリッジ 手すり',0,3.0,z,10.0,.82,.12,cfg.trim,{solid:true});
+      for(const x of [-7.5,7.5])addBox('中央2階連絡ブリッジ 支柱',x,0,0,.26,3.0,.26,cfg.trim,{solid:true});
     }
     function addStreetLamp(name,x,z) {
       addCylinder(name+' 支柱',x,.02,z,.09,.11,4.8,'#4a5250',12);
@@ -3026,7 +3030,7 @@
         base.armLZ=1.05;base.armRZ=-1.05;
       }else if(pose==='lie'){
         base.shapeZ=Math.PI/2;
-        base.shapeX=.58;base.shapeY=.42;
+        base.shapeX=0;base.shapeY=0;
         base.armLX=-.08;base.armRX=-.08;
         base.legLX=-.08;base.legRX=-.08;
       }else if(pose==='tpose'){
@@ -3122,6 +3126,14 @@
           avatar.scannerPulseRing.scale.setScalar(.55+pulse*2.15);
           avatar.scannerPulseRing.material.opacity=.9*(1-pulse);
         }else{avatar.scannerPulseRing.visible=false;avatar.scannerPulseAt=0;}
+      }
+      if(avatar.pose==='lie') {
+        avatar.root.updateMatrixWorld(true);
+        const bounds=new THREE.Box3().setFromObject(avatar.shape);
+        if(Number.isFinite(bounds.min.y)) {
+          avatar.shape.position.y+=avatar.root.position.y-bounds.min.y;
+          avatar.shape.updateMatrixWorld(true);
+        }
       }
     }
 
@@ -3266,7 +3278,7 @@
       const me = currentRoom?.players?.find(p => p.id === localId);
       let text = coarsePointer ? '左スティック：移動 / 画面ドラッグ：視点 / 2本指：ズーム' : 'WASD：移動 / マウスドラッグ：視点 / Space：ジャンプ / Shift：ダッシュ / E：登る';
       if (me?.spectator || me?.team === 'spectator') text = '観戦中：プレイヤー一覧から視点を切り替えられます';
-      else if (paintMode) text = coarsePointer ? '体を指でなぞってペイント · 色・筆サイズを調整' : '体をドラッグしてペイント · 右ドラッグで視点回転';
+      else if (paintMode) text = coarsePointer ? '体を指でなぞってペイント · 視点固定' : '体をドラッグしてペイント · 視点固定';
       else if (eyedropMode) text = '色を取りたい家具・床をタップ';
       else if (phase === 'prep' && me?.team === 'hider') text = '色を塗って、家具の近くに隠れよう';
       else if (phase === 'search' && me?.team === 'seeker') text = coarsePointer ? '対象をタップして短くスキャン / 見通しと距離が必要' : '対象をクリックして短くスキャン / 見通しと距離が必要';
@@ -3647,14 +3659,25 @@
       }
       if (!localAvatar) return;
       const avatarScale=(localAvatar.bodyScale||1)*(localAvatar.roleScale||1);
-      const roleCameraScale=Math.max(.42,Math.min(1,avatarScale/.60));
-      const distance = paintMode ? Math.max(1.15,Math.min(5.2,4.6*avatarScale)) : Math.max(2.35,Math.min(8.5,cameraDistance*roleCameraScale));
       const target = localAvatar.position.clone().add(localCorrectionOffset).add(new THREE.Vector3(0,1.18*avatarScale,0));
-      const horizontal = Math.cos(cameraPitch) * distance;
+      if(paintMode) {
+        const distance=Math.max(1.15,Math.min(5.2,4.6*avatarScale));
+        const horizontal=Math.cos(paintCameraPitch)*distance;
+        camera.position.set(
+          target.x + Math.sin(paintCameraYaw)*horizontal,
+          target.y + Math.sin(paintCameraPitch)*distance,
+          target.z - Math.cos(paintCameraYaw)*horizontal
+        );
+        camera.lookAt(target);
+        return;
+      }
+      const roleCameraScale=Math.max(.42,Math.min(1,avatarScale/.60));
+      const distance=Math.max(2.35,Math.min(8.5,cameraDistance*roleCameraScale));
+      const horizontal=Math.cos(cameraPitch)*distance;
       camera.position.set(
-        target.x - Math.sin(cameraYaw) * horizontal,
-        target.y + Math.sin(cameraPitch) * distance,
-        target.z + Math.cos(cameraYaw) * horizontal
+        target.x - Math.sin(cameraYaw)*horizontal,
+        target.y + Math.sin(cameraPitch)*distance,
+        target.z + Math.cos(cameraYaw)*horizontal
       );
       camera.lookAt(target);
     }
@@ -3790,7 +3813,7 @@
       if (paintMode && activeCanvasButton === 0) {
         activePaintStrokeId = `paint_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
         lastPaintUvByPart.clear();
-        paintGestureMode=paintOnOwnAvatar(event)?'paint':'orbit';
+        paintGestureMode=paintOnOwnAvatar(event)?'paint':'none';
         if(paintGestureMode!=='paint')activePaintStrokeId=null;
       }
     });
@@ -3811,11 +3834,6 @@
       if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > dragThreshold) pointerMoved = true;
       if (paintMode && activeCanvasButton === 0) {
         if(paintGestureMode==='paint') paintOnOwnAvatar(event);
-        else if(paintGestureMode==='orbit'&&pointerMoved){
-          const sensitivity=(event.pointerType==='touch' ? 0.008 : 0.006)*(settings.sensitivity/100);
-          cameraYaw-=dx*sensitivity;
-          cameraPitch=Math.max(-.05,Math.min(.78,cameraPitch+dy*sensitivity*.68*(settings.invertY?-1:1)));
-        }
       } else if (!eyedropMode && (activeCanvasButton === 0 || activeCanvasButton === 2) && pointerMoved) {
         const sensitivity = (event.pointerType === 'touch' ? 0.008 : 0.006) * (settings.sensitivity / 100);
         cameraYaw -= dx * sensitivity;
@@ -3940,7 +3958,12 @@
     }
 
     function togglePaint(force) {
-      paintMode = typeof force === 'boolean' ? force : !paintMode;
+      const nextPaintMode = typeof force === 'boolean' ? force : !paintMode;
+      if(nextPaintMode && !paintMode) {
+        paintCameraYaw = cameraYaw + .42;
+        paintCameraPitch = Math.max(.08,Math.min(.48,cameraPitch));
+      }
+      paintMode = nextPaintMode;
       eyedropMode = false;
       $('paintBtn').classList.toggle('active',paintMode);
       $('eyedropBtn').classList.remove('active');
