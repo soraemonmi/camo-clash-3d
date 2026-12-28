@@ -66,7 +66,7 @@ function validCollider(raw) {
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
 function circleOverlapsRect(x,z,b,radius) { const nx=clamp(x,b.minX,b.maxX),nz=clamp(z,b.minZ,b.maxZ),dx=x-nx,dz=z-nz; return dx*dx+dz*dz<radius*radius; }
-function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.34:1; return size*teamScale; }
+function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.30:1; return size*teamScale; }
 function heightOf(p) { const pose=p.pose; const height=['crouch','squat'].includes(pose)?1.28:pose==='lie'?.62:['sit','crossSit'].includes(pose)?1.14:1.88; return height*scaleOf(p); }
 function groundAt(room,x,z,feetY=0) {
   let y=0;

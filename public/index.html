@@ -2319,23 +2319,23 @@
       const isRound=normalizedBodyType==='plump';
       const isCube=normalizedBodyType==='cube';
       if(isRound){
-        const profile=[[0,-.58],[.20,-.58],[.36,-.49],[.48,-.30],[.54,-.06],[.53,.20],[.47,.43],[.39,.61],[.34,.73],[.37,.84],[.35,.96],[.24,1.045],[0,1.055]];
+        const profile=[[0,-.58],[.22,-.58],[.38,-.50],[.50,-.31],[.54,-.05],[.52,.22],[.46,.48],[.37,.70],[.27,.86],[.18,.97],[.08,1.035],[0,1.055]];
         makePart('body',new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),64),upperBody,v(0,.015,0));
       }else if(isCube){
         roundedBox('body',upperBody,v(0,.08,0),.78,1.10,.60,.055);
         roundedBox('head',upperBody,v(0,.78,.015),.54,.54,.54,.055);
       }else{
-        const profile=[[0,-.52],[.15,-.52],[.27,-.45],[.34,-.27],[.38,-.02],[.36,.22],[.30,.41],[.22,.53],[.10,.59],[0,.60]];
+        const profile=[[0,-.52],[.12,-.52],[.21,-.45],[.255,-.27],[.29,-.02],[.275,.22],[.235,.41],[.17,.53],[.075,.59],[0,.60]];
         makePart('body',new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),56),upperBody,v(0,.055,0));
-        sphere('head',upperBody,v(0,.80,.015),v(.255,.255,.255),40);
+        sphere('head',upperBody,v(0,.835,.015),v(.22,.22,.22),40);
       }
       for(const side of [-1,1]){
         const key=side<0?'L':'R',armPivot=new THREE.Group();
-        armPivot.position.set(side*(isRound?.43:isCube?.36:.34),.53,0);
+        armPivot.position.set(side*(isRound?.43:isCube?.36:.27),.53,0);
         upperBody.add(armPivot);pivots.set(`arm${key}`,armPivot);
         if(isCube)roundedBox(`arm${key}`,armPivot,v(0,-.23,0),.245,.68,.245,.035);
         else{
-          const radius=isRound?.175:.135;
+          const radius=isRound?.155:.105;
           capsule(`arm${key}`,armPivot,v(0,-.23,0),radius,.44);
           sphere(`hand${key}`,armPivot,v(0,-.47,.012),v(radius*.96,radius*.96,radius*.96),22);
         }
@@ -2344,15 +2344,15 @@
         const key=side<0?'L':'R',thighPivot=new THREE.Group();
         thighPivot.position.set(side*.17,.44,0);shape.add(thighPivot);pivots.set(`leg${key}`,thighPivot);
         if(isCube)roundedBox(`leg${key}`,thighPivot,v(0,-.105,0),.245,.42,.255,.035);
-        else capsule(`leg${key}`,thighPivot,v(0,-.105,0),isRound?.17:.135,.16);
+        else capsule(`leg${key}`,thighPivot,v(0,-.105,0),isRound?.155:.105,.16);
         const kneePivot=new THREE.Group();kneePivot.position.set(0,-.205,0);thighPivot.add(kneePivot);pivots.set(`knee${key}`,kneePivot);
         if(isCube){
           roundedBox(`calf${key}`,kneePivot,v(0,-.055,0),.225,.30,.235,.035);
           roundedBox(`foot${key}`,kneePivot,v(0,-.16,.06),.26,.13,.37,.035);
         }else{
-          const radius=isRound?.16:.125;
+          const radius=isRound?.145:.10;
           capsule(`calf${key}`,kneePivot,v(0,-.055,0),radius,.12);
-          sphere(`foot${key}`,kneePivot,v(0,-.16,.065),v(.135,.08,.18),22);
+          sphere(`foot${key}`,kneePivot,v(0,-.16,.065),isRound?v(.13,.075,.17):v(.105,.065,.15),22);
         }
       }
 
@@ -2632,7 +2632,7 @@
       avatar.name = data.name;
       const previousTeam = avatar.team;
       avatar.team = data.team;
-      const nextRoleScale = avatar.team === 'hider' ? .34 : 1;
+      const nextRoleScale = avatar.team === 'hider' ? .30 : 1;
       const roleScaleChanged = avatar.roleScale !== nextRoleScale;
       avatar.roleScale = nextRoleScale;
       if (avatar.scanner) avatar.scanner.visible = avatar.team === 'seeker';
@@ -2676,7 +2676,7 @@
       const previousTeam = localAvatar.team;
       localAvatar.team = data.team;
       if (localAvatar.scanner) localAvatar.scanner.visible = localAvatar.team === 'seeker';
-      const nextRoleScale = localAvatar.team === 'hider' ? .34 : 1;
+      const nextRoleScale = localAvatar.team === 'hider' ? .30 : 1;
       if (localAvatar.roleScale !== nextRoleScale || previousTeam !== localAvatar.team) { localAvatar.roleScale = nextRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
       localAvatar.found = !!data.found;
       localAvatar.moving = !!data.moving;
@@ -2969,7 +2969,7 @@
         return;
       }
       localAvatar.team = self.team;
-      const currentRoleScale = self.team === 'hider' ? .34 : 1;
+      const currentRoleScale = self.team === 'hider' ? .30 : 1;
       if (localAvatar.roleScale !== currentRoleScale) { localAvatar.roleScale = currentRoleScale; setPose(localAvatar, localAvatar.pose || 'stand'); }
       const frozen = phase === 'prep' && self.team === 'seeker';
       const blockedInput = paintMode || eyedropMode || frozen || scanActive;
