@@ -2696,7 +2696,9 @@
         // The board is fixed to the outside wall; its writing face points inward.
         addBoard(label+' blackboard',outer-side*.22,zCenter,'x');
         addBox(label+' teacher desk',side*21.0,.06,zCenter,1.85,.78,1.05,'#8b6849',{solid:true});
-        addOfficeChair(side*19.55,zCenter,'#65716e');
+        addBox(label+' teacher chair seat',side*19.55,.49,zCenter,.68,.13,.68,'#65716e',{solid:true});
+        addBox(label+' teacher chair back',side*19.85,.75,zCenter,.12,.56,.68,'#596761',{solid:true});
+        for(const dz of [-.25,.25])addBox(label+' teacher chair leg',side*19.55,.06,zCenter+dz,.055,.42,.055,'#595d59');
         // Three rows face the board; chairs are behind desks toward the corridor.
         for(const rowX of [side*9.5,side*14.2,side*18.7]){
           for(const rowZ of [zCenter-2.3,zCenter,zCenter+2.3])classroomDesk(label+' student desk',rowX,rowZ,side,'#b18a5b');
@@ -4125,6 +4127,7 @@
     function updateCamera() {
       const self = currentRoom?.players?.find(p=>p.id===localId);
       if (self?.spectator || self?.team === 'spectator') {
+        if(cameraMode==='firstPerson')setCameraMode('thirdPerson',false);
         const targetAvatar = avatars.get(spectateTargetId) || [...avatars.values()].find(a=>!a.found);
         if (!targetAvatar) return;
         const target = targetAvatar.position.clone().add(new THREE.Vector3(0,1.25,0));
