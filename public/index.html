@@ -2831,7 +2831,7 @@
     }
 
     // Scene collision, platforms and marked climb routes.
-    function isInsidePlatform(x,z,b) { return x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ; }
+    function isInsidePlatform(x,z,b) { return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ; }
     function groundHeight(x,z,feetY=localAvatar?.position.y??0) {
       let highest=0;
       for(const b of platformBounds) {
@@ -3076,7 +3076,7 @@
       if (!localAvatar) return;
       const avatarScale=(localAvatar.bodyScale||1)*(localAvatar.roleScale||1);
       const distance = paintMode ? Math.max(1.15,Math.min(5.2,4.6*avatarScale)) : cameraDistance;
-      const target = localAvatar.position.clone().add(new THREE.Vector3(0,1.12*avatarScale,0));
+      const target = localAvatar.position.clone().add(localCorrectionOffset).add(new THREE.Vector3(0,1.12*avatarScale,0));
       const horizontal = Math.cos(cameraPitch) * distance;
       camera.position.set(
         target.x - Math.sin(cameraYaw) * horizontal,
@@ -3462,6 +3462,7 @@
       try { const value=JSON.parse(sessionStorage.getItem('chameleonResume')||'null'); return value && value.code && value.token ? value : null; } catch { return null; }
     }
     function restoreRoom(room, token){
+      localCorrectionOffset.set(0,0,0);
       mapCollidersReady=false;
       localId=socket.id;
       if(localAvatar){disposeAvatar(localAvatar);localAvatar=null;}
@@ -3472,6 +3473,7 @@
       updateCamera();
     }
     function enterGame(room, resumeToken){
+      localCorrectionOffset.set(0,0,0);
       mapCollidersReady=false;
       localId=socket.id;
       saveResumeInfo(room.code,resumeToken);
