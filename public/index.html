@@ -486,6 +486,7 @@
     let pointerStart = { x: 0, y: 0 };
     let previousPointer = { x: 0, y: 0 };
     let localVerticalVelocity = 0;
+    const localCorrectionOffset = new THREE.Vector3();
     let jumpRequested = false;
     let sprintHeld = false;
     let climbHeld = false;
@@ -513,7 +514,8 @@
     const avatars = new Map();
     const platformBounds = [];
     const worldMeshes = [];
-
+    const roofMeshes = [];
+    const PLAYER_COLLISION_RADIUS = .34;
 
     const DEFAULT_SETTINGS = { sensitivity:100, invertY:false, stickSize:100, buttonSize:100, quality:'medium', master:75, sfx:80, bgm:28, ambience:35 };
     function loadSettings(){ try { return {...DEFAULT_SETTINGS,...JSON.parse(localStorage.getItem('chameleonSettings')||'{}')}; } catch { return {...DEFAULT_SETTINGS}; } }
@@ -607,6 +609,7 @@
         for (const material of materials) material?.dispose?.();
       }
       worldMeshes.length = 0;
+      roofMeshes.length = 0;
       platformBounds.length = 0;
       climbZones.length = 0;
       climbSurfaces.length = 0;
@@ -619,7 +622,8 @@
       mesh.userData.sampleColor = color;
       scene.add(mesh); worldMeshes.push(mesh);
       if (options.platform || options.solid) {
-        platformBounds.push({ minX: x - w/2, maxX: x + w/2, minZ: z - d/2, maxZ: z + d/2, minY: y, top: y + h, platform: !!options.platform, climbable: !!options.climbable, name });
+        const standable = !!options.platform || (!!options.solid && h <= 1.45 && y >= -.05);
+        platformBounds.push({ minX: x - w/2, maxX: x + w/2, minZ: z - d/2, maxZ: z + d/2, minY: y, top: y + h, platform: standable, climbable: !!options.climbable, name });
       }
       if (options.climbable) {
         climbSurfaces.push({name,x,z,w,d,h:y+h,top:y+h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
@@ -736,6 +740,184 @@
       addBox('北側巾木',0,.05,-59.48,119.5,.18,.12,trimColor);
       addBox('南側巾木',0,.05,59.48,119.5,.18,.12,trimColor);
     }
+
+    function registerRoofMesh(mesh,minX,maxX,minZ,maxZ,fadeBelow=6.0) {
+      roofMeshes.push({mesh,minX,maxX,minZ,maxZ,fadeBelow,baseOpacity:mesh.material?.opacity??1});
+      return mesh;
+    }
+    function addGableRoof(name,x,z,width,depth,eaveY,ridgeY,color,trim) {
+      const rise=ridgeY-eaveY,slopeLength=Math.hypot(width/2,rise),angle=Math.atan2(rise,width/2);
+      for(const side of [-1,1]){
+        const mesh=new THREE.Mesh(new THREE.BoxGeometry(slopeLength,.24,depth),new THREE.MeshStandardMaterial({color,roughness:.86,side:THREE.DoubleSide}));
+        mesh.name=name+(side<0?' 左屋根':' 右屋根');mesh.position.set(x+side*width/4,(eaveY+ridgeY)/2,z);
+        mesh.rotation.z=side<0?angle:-angle;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);worldMeshes.push(mesh);
+        registerRoofMesh(mesh,side<0?x-width/2:x,side<0?x:x+width/2,z-depth/2,z+depth/2,ridgeY+.15);
+      }
+      addBox(name+' 棟板',x,ridgeY,z,.24,.24,depth+.22,trim);
+      for(const side of [-1,1]){
+        addBox(name+' 軒先',x+side*width/2,eaveY,z,width*.015,.28,depth+.25,trim);
+        addBox(name+' 破風',x+side*width/2,(eaveY+ridgeY)/2,z,width*.035,.18,depth+.12,trim);
+      }
+      for(const t of [-.38,0,.38]){
+        const bar=addBox(name+' 屋根桟',x+t*width,(eaveY+ridgeY)/2+.02,z,slopeLength*.94,.035,.045,trim);
+        bar.rotation.z=t<0?angle:t>0?-angle:0;
+      }
+    }
+    function addFlatRoof(name,x,z,width,depth,y,color,trim) {
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,.30,depth),new THREE.MeshStandardMaterial({color,roughness:.88,side:THREE.DoubleSide}));
+      mesh.name=name+' 屋根面';mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);worldMeshes.push(mesh);
+      registerRoofMesh(mesh,x-width/2,x+width/2,z-depth/2,z+depth/2,y+.2);
+      const parapet=.18;
+      addBox(name+' 北パラペット',x,y+.16,z-depth/2,width,.38,parapet,trim);
+      addBox(name+' 南パラペット',x,y+.16,z+depth/2,width,.38,parapet,trim);
+      addBox(name+' 西パラペット',x-width/2,y+.16,z,parapet,.38,depth,trim);
+      addBox(name+' 東パラペット',x+width/2,y+.16,z,parapet,.38,depth,trim);
+      return mesh;
+    }
+    function addStageRoofPack(mapId,cfg) {
+      if(mapId==='alley'){
+        for(const side of [-1,1])for(const z of [-31,-10,11,32]){
+          addGableRoof('商店街 '+(side<0?'左':'右')+'店舗屋根',side*34,z,12.9,12.9,6.28,7.55,'#665044','#463b34');
+          addBox('店舗ひさし',side*28.7,4.4,z,1.9,.18,10.8,side<0?'#9b5946':'#56777a');
+        }
+      }else if(mapId==='school'){
+        addGableRoof('校舎本館の大屋根',0,-2,45,53,4.32,6.45,'#52656a','#435154');
+        addFlatRoof('体育館屋根',0,25,42,18,5.4,'#8b9791','#67736e');
+        for(const x of [-16,-8,0,8,16])addBox('校舎屋根の天窓',x,6.49,-2,2.1,.08,1.1,'#9fb8b7',{material:{transparent:true,opacity:.42,roughness:.18}});
+      }else if(mapId==='home'){
+        addGableRoof('住宅の切妻屋根',0,0,42,42,3.48,5.55,'#705044','#594438');
+        addBox('住宅の煙突',15,4.55,-15,1.1,2.3,1.05,'#9b8d7a');addBox('住宅の煙突笠',15,5.72,-15,1.35,.16,1.3,'#5c5148');
+        for(const x of [-13,13])addBox('住宅の軒どい',x,3.42,0,.12,.16,41,'#5e6561');
+      }else if(mapId==='mall'){
+        addFlatRoof('モール中央大屋根',0,0,50,52,5.65,'#909b9b','#687677');
+        for(const x of [-18,-9,0,9,18])addBox('モール屋根天窓',x,5.86,0,2.5,.10,34,'#a7c2c3',{material:{transparent:true,opacity:.5,roughness:.2}});
+        for(const x of [-19,19])addBox('モール屋上空調',x,6.08,-12,2.2,.72,2.2,'#747e7c');
+      }else if(mapId==='sewer'){
+        addFlatRoof('地下水路の天井',0,0,27,48,5.65,'#4c5d59','#3b4946');
+        for(const x of [-10,-5,0,5,10]){
+          addBox('地下水路 天井梁',x,5.35,0,.22,.28,47,'#65736d');
+          const pipe=addCylinder('地下水路 天井太管',x*.7,5.0,0,.16,.16,46,'#82918a',14);pipe.rotation.x=Math.PI/2;
+        }
+        for(const z of [-18,-9,0,9,18])addBox('地下水路 点検灯',0,5.22,z,1.8,.08,.45,'#d7d0ab',{material:{emissive:'#b7a978',emissiveIntensity:.24}});
+      }else if(mapId==='museum'){
+        addGableRoof('美術館の展示棟屋根',0,0,44,44,4.42,6.18,'#8e8778','#766f63');
+        for(const x of [-15,-5,5,15])addBox('美術館天井採光窓',x,5.95,-.4,2.4,.09,29,'#c4d1c7',{material:{transparent:true,opacity:.35,roughness:.2}});
+      }else if(mapId==='warehouse'){
+        addFlatRoof('倉庫の鋼板大屋根',0,0,52,52,6.12,'#687572','#4d5b58');
+        for(const x of [-21,-14,-7,0,7,14,21]){
+          addBox('倉庫屋根トラス',x,5.78,0,.18,.32,51,'#8c9690');
+          addBox('倉庫天窓',x,6.30,0,1.2,.08,30,'#a7c0bd',{material:{transparent:true,opacity:.38,roughness:.2}});
+        }
+        for(const z of [-16,0,16])addBox('倉庫換気フード',0,6.6,z,4.5,.5,1.4,'#606e6a');
+      }else if(mapId==='mansion'){
+        addGableRoof('洋館の大屋根',0,0,44,44,5.0,7.35,'#4b3832','#352b29');
+        addBox('洋館煙突',-16,5.7,-15,1.2,2.6,1.2,'#7e6453');addBox('洋館煙突笠',-16,7.05,-15,1.5,.18,1.45,'#493933');
+        for(const x of [-12,12])addBox('洋館屋根ドーマー',x,6.1,-8,3.2,2.0,2.7,'#70564a');
+      }else if(mapId==='hotel'){
+        addFlatRoof('ホテル本館屋上',0,0,50,48,6.12,'#89938f','#656f6e');
+        addBox('ホテル屋上機械室',-17,6.45,-16,5.0,1.3,4.2,'#777f7b');
+        addBox('ホテル屋上空調室外機',15,6.42,14,3.2,.9,2.6,'#6f7a77');
+        for(const x of [-18,0,18])addBox('ホテル屋上天窓',x,6.3,0,2.8,.08,25,'#aebec1',{material:{transparent:true,opacity:.42,roughness:.2}});
+      }else if(mapId==='backrooms'){
+        addFlatRoof('研究施設の蛍光天井',0,0,56,56,5.55,'#b0ad82','#827f5f');
+        for(const x of [-24,-16,-8,0,8,16,24])for(const z of [-24,-12,0,12,24])addBox('研究施設 天井蛍光灯',x,5.34,z,4.6,.08,.5,'#e5e0b6',{material:{emissive:'#b8b181',emissiveIntensity:.3}});
+      }else if(mapId==='aquarium'){
+        const dome=new THREE.Mesh(new THREE.SphereGeometry(26,40,20,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#83b7c1',transparent:true,opacity:.34,roughness:.2,metalness:.08,side:THREE.DoubleSide,depthWrite:false}));
+        dome.name='水族館のガラスドーム';dome.scale.y=.22;dome.position.set(0,4.0,0);dome.castShadow=false;dome.receiveShadow=true;scene.add(dome);worldMeshes.push(dome);registerRoofMesh(dome,-26,26,-26,26,9.8);
+        const rim=new THREE.Mesh(new THREE.TorusGeometry(25.8,.18,10,64),new THREE.MeshStandardMaterial({color:'#527b84',metalness:.28,roughness:.34}));
+        rim.name='水族館ドームの外周フレーム';rim.rotation.x=Math.PI/2;rim.position.y=4.05;scene.add(rim);worldMeshes.push(rim);
+        for(const z of [-18,-9,0,9,18]){
+          const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-25,4.0,z),new THREE.Vector3(-17,7.2,z),new THREE.Vector3(0,9.55,z),new THREE.Vector3(17,7.2,z),new THREE.Vector3(25,4.0,z)]);
+          const rib=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.10,8,false),new THREE.MeshStandardMaterial({color:'#527b84',metalness:.18,roughness:.45}));
+          rib.name='水族館ドームの補強リブ';scene.add(rib);worldMeshes.push(rib);
+        }
+      }
+    }
+    function updateRoofFade(dt) {
+      const smooth=1-Math.exp(-dt*9);
+      for(const entry of roofMeshes){
+        const playerUnder=localAvatar&&localAvatar.position.x>=entry.minX&&localAvatar.position.x<=entry.maxX&&localAvatar.position.z>=entry.minZ&&localAvatar.position.z<=entry.maxZ;
+        const cameraUnder=camera.position.x>=entry.minX&&camera.position.x<=entry.maxX&&camera.position.z>=entry.minZ&&camera.position.z<=entry.maxZ;
+        const under=(playerUnder||cameraUnder)&&camera.position.y<entry.fadeBelow;
+        const target=under?.16:entry.baseOpacity,material=entry.mesh.material;
+        const next=material.opacity+(target-material.opacity)*smooth;
+        const transparent=entry.baseOpacity<.99||target<.99;
+        if(material.transparent!==transparent){material.transparent=transparent;material.needsUpdate=true;}
+        material.opacity=next;material.depthWrite=next>.62;
+      }
+    }
+    function addStageSignaturePack(mapId,cfg) {
+      if(mapId==='alley'){
+        for(const side of [-1,1])for(const z of [-20,20]){
+          addBox('商店街 店先の布ひさし',side*28.9,3.65,z,2.3,.14,8.5,side<0?'#a35b43':'#51777a');
+          addShopSign('商店街 店舗案内',side*27.45,5.2,z,side<0?'青果':'喫茶',side>0?'left':'right','#594b3d');
+        }
+        addBicycle('路地裏の駐輪自転車',-8,34,'#3e6870');addBicycle('路地裏の駐輪自転車',8,34,'#7b7651');
+        addTrashBags('路地裏の集積所',-6,39,1.1);
+      }else if(mapId==='school'){
+        addClock('校舎正面の時計',0,3.7,-26.8,'#687875');
+        addBox('職員室の掲示板',-20,1.25,-10,.12,1.7,3.8,'#8b765d');
+        addBox('掲示板のプリント',-19.91,1.35,-10,.035,1.32,3.25,'#e0ddd0');
+        addBox('体育用具の収納庫',20,0,18,2.8,2.2,2.2,'#7d8a83',{solid:true});
+        for(const x of [-18,-14,14,18])addBookPile('学校の教科書',x,17,.98);
+        addFireExtinguisher('学校の廊下消火器',-21,2);
+      }else if(mapId==='home'){
+        addBox('リビングのラグ',-11,.015,-4.5,6,.035,4.0,'#847b6b');
+        addDeskLamp('リビングのスタンドライト',-15,-10,'#8b7659');
+        addVase('食卓の花瓶',8,-7,'#a18d77');addRoomServiceTray('キッチンの配膳トレー',7,-14);
+        addBox('浴室の鏡',15,1.8,4.95,1.5,1.2,.06,'#9bb2b3',{material:{metalness:.22,roughness:.2}});
+      }else if(mapId==='mall'){
+        for(const x of [-20,20]){
+          addArcadeCabinet('モールのアーケード筐体',x,-20,x<0?'#536d78':'#806b7d');
+          addDisplayCase('モールのブランドショーケース',x,20,'#91836e');
+          addVendingMachine('モールの飲料自販機',x<0?x+3:x-3,26,'#547982');
+        }
+        addShopSign('フードコート案内',0,4.0,19,'FOOD COURT','left','#52696b');
+      }else if(mapId==='sewer'){
+        for(const x of [-17,17]){
+          addBox('地下水路の警告標識',x,2.4,-20,2.2,.9,.12,'#394b46');
+          addBox('地下水路の警告文字板',x,2.4,-20.08,1.8,.5,.025,'#b36f4c');
+          addCylinder('地下水路の大型バルブ',x,1.2,17,.58,.58,.18,'#a78553',18);
+        }
+        for(const z of [-18,0,18])addBox('地下水路のグレーチング',0,.05,z,7.2,.04,1.5,'#5b6964');
+      }else if(mapId==='museum'){
+        addMiniStatue('美術館の中央彫刻',0,18,'#8a948a');
+        for(const x of [-18,18]){
+          addDisplayCase('美術館の特別展示ケース',x,18,'#948a79');
+          addWallSconce('美術館のスポットライト',x,3.4,-18,'#8e816e','#f0dfad');
+        }
+        addBench('美術館の中央ベンチ',0,22,'#82796c');
+      }else if(mapId==='warehouse'){
+        for(const x of [-18,18]){
+          addCrateStack('倉庫の大型出荷パレット',x,22,8,['#a27c51','#b18d61','#7f8a7c']);
+          addShelfUnit('倉庫の予備資材棚',x,-22,'#665c4f',['#a27c51','#b18d61','#7f8a7c']);
+        }
+        addBox('倉庫の作業区画ライン',0,.014,0,38,.025,.08,'#d4bb79');
+        addBox('倉庫の搬送コンベア',0,.2,-20,18,.35,1.4,'#4d5855',{solid:true,platform:true});
+      }else if(mapId==='mansion'){
+        addSofaSet('洋館の応接セット',0,21,'#604b42','#a98e7b');
+        addVase('洋館の大花瓶',-18,20,'#90765c');addVase('洋館の大花瓶',18,20,'#90765c');
+        addBox('洋館の暖炉',0,0,-22,4.2,2.8,.8,'#765b4a',{solid:true});
+        addBox('洋館の暖炉口',0,.45,-22.42,2.0,1.6,.05,'#282827');
+      }else if(mapId==='hotel'){
+        addBox('ホテルのフロントカウンター',0,0,-20,7.5,1.05,1.35,'#836c55',{solid:true});
+        addBox('ホテルの受付モニター',-1,1.12,-20.58,1.0,.62,.08,'#263a3e');
+        addRoomServiceTray('ホテルのルームサービス',-4,-19);addLuggageCart('ホテルの荷物カート',14,20);
+        addBench('ホテルのロビーソファ',-16,20,'#6d7d7d');
+      }else if(mapId==='backrooms'){
+        for(const x of [-18,-9,9,18])addMonitorDesk('研究施設の作業席',x,20,'#77735e');
+        addWaterCooler('研究施設の給水機',-23,12);addLockerBank('研究施設の書類ロッカー',23,12,4,'#858267');
+        for(const z of [-18,-6,6,18])addBox('研究施設の天井配線ダクト',0,3.0,z,46,.16,.28,'#74745d');
+      }else if(mapId==='aquarium'){
+        for(const x of [-18,-9,9,18]){
+          addSphere('水族館の珊瑚岩',x,.5,18,.72,.42,.72,'#6f8f88');
+          for(let i=0;i<4;i++)addSphere('水族館の珊瑚',x+(i-1.5)*.22,1.0+(i%2)*.16,18,.14,.30,.14,['#d18c81','#d5b86f','#8caeb0'][i%3]);
+        }
+        for(const z of [-17,-9,0,9,17])addSphere('水族館の魚影',-18,2.8,z,.55,.22,.14,'#d9b96f');
+        addDisplayCase('水族館の深海展示',18,18,'#527b84');
+      }
+    }
+
     function addDeskSet(x,z,turn=0,wood='#b38b5d') {
       const desk=new THREE.Group();
       const top=addBox('学習机',x,1.05,z,1.25,.12,.82,wood,{solid:true,platform:true,climbable:true});
@@ -837,8 +1019,8 @@
       // Pitched roof planes meet at a raised ridge; roofs are visual, not collision walls.
       const roofColorA=mapId==='mansion'?'#665044':mapId==='sewer'?'#526967':mapId==='aquarium'?'#477681':mapId==='backrooms'?'#777455':'#596d62';
       const roofColorB=mapId==='mansion'?'#745640':mapId==='sewer'?'#627b76':mapId==='aquarium'?'#5c8b92':mapId==='backrooms'?'#89835c':'#6e826b';
-      const roofA=addBox(name+' 屋根 左面',cx,6.72,-2.55,width+.8,.22,7.0,roofColorA); roofA.rotation.x=-.42;
-      const roofB=addBox(name+' 屋根 右面',cx,6.72,2.55,width+.8,.22,7.0,roofColorB); roofB.rotation.x=.42;
+      const roofA=addBox(name+' 屋根 左面',cx,6.72,-2.55,width+.8,.22,7.0,roofColorA); roofA.rotation.x=-.42; registerRoofMesh(roofA,cx-width/2,cx+width/2,-7,0,7.9);
+      const roofB=addBox(name+' 屋根 右面',cx,6.72,2.55,width+.8,.22,7.0,roofColorB); roofB.rotation.x=.42; registerRoofMesh(roofB,cx-width/2,cx+width/2,0,7,7.9);
       addBox(name+' 屋根棟木',cx,7.76,0,width+1.0,.22,.34,cfg.trim);
       addBox(name+' 軒先 北',cx,5.88,-5.72,width+.7,.20,.22,cfg.trim);
       addBox(name+' 軒先 南',cx,5.88,5.72,width+.7,.20,.22,cfg.trim);
@@ -2051,6 +2233,8 @@
       addStageDetailPack(currentMapId,cfg);
       addStageMicroDetails(currentMapId,cfg);
       addOuterDetailPack(currentMapId,cfg);
+      addStageSignaturePack(currentMapId,cfg);
+      addStageRoofPack(currentMapId,cfg);
     }
     buildMap(currentMapId);
 
@@ -2062,7 +2246,7 @@
       const shape = new THREE.Group();
       root.add(shape);
       const upperBody = new THREE.Group();
-      upperBody.position.y = .72;
+      upperBody.position.y = .68;
       shape.add(upperBody);
       const parts = new Map();
       const pivots = new Map();
@@ -2098,50 +2282,46 @@
       const capsule = (part, parent, pos, radius, length) => makePart(part, new THREE.CapsuleGeometry(radius, length, 7, 16), parent, pos);
       const roundedBox = (part, parent, pos, w, h, d, radius = .08) => makePart(part, new RoundedBoxGeometry(w, h, d, 5, radius), parent, pos);
 
-      // Compact, soft-edged blank chameleon avatar with rounded torso and short limbs.
-      // Both sides share identical dimensions to keep the silhouette precisely symmetrical.
-      const isPlump = normalizedBodyType === 'plump';
-      const isCube = normalizedBodyType === 'cube';
-      const torsoProfile = isPlump
-        ? [[0,-.50],[.15,-.50],[.31,-.44],[.46,-.27],[.50,-.05],[.49,.18],[.43,.40],[.34,.58],[.24,.71],[.13,.79],[0,.81]]
-        : [[0,-.50],[.14,-.50],[.29,-.44],[.41,-.27],[.44,-.05],[.41,.19],[.35,.42],[.26,.60],[.17,.73],[.09,.79],[0,.81]];
-      const bodyGeometry = isCube
-        ? new RoundedBoxGeometry(.94,1.30,.80,8,.25)
-        : new THREE.LatheGeometry(torsoProfile.map(([radius,y])=>new THREE.Vector2(radius,y)),64);
-      makePart('body',bodyGeometry,upperBody,v(0,.10,0));
-      if(isCube) roundedBox('head',upperBody,v(0,.79,.015),.58,.58,.58,.19);
-      else sphere('head',upperBody,v(0,.79,.015),isPlump?v(.305,.29,.29):v(.28,.275,.275),40);
 
-      const armRadius=isPlump?.17:.155;
-      for(const side of [-1,1]) {
-        const key=side<0?'L':'R';
-        const armPivot=new THREE.Group();
-        armPivot.position.set(side*(isPlump ? .43 : .39),.46,0);
-        upperBody.add(armPivot);
-        pivots.set(`arm${key}`,armPivot);
-        if(isCube) roundedBox(`arm${key}`,armPivot,v(0,-.205,0),.27,.72,.27,.12);
-        else capsule(`arm${key}`,armPivot,v(0,-.205,0),armRadius,.40);
-        if(isCube) roundedBox(`hand${key}`,armPivot,v(0,-.47,.015),.27,.25,.27,.10);
-        else sphere(`hand${key}`,armPivot,v(0,-.455,.015),v(armRadius*.98,armRadius*.98,armRadius*.98),24);
+      // Three silhouettes at the same overall height: smooth, integrated round blob and cuboid.
+      const isRound=normalizedBodyType==='plump';
+      const isCube=normalizedBodyType==='cube';
+      if(isRound){
+        const profile=[[0,-.58],[.20,-.58],[.36,-.49],[.48,-.30],[.54,-.06],[.53,.20],[.47,.43],[.39,.61],[.34,.73],[.37,.84],[.35,.96],[.24,1.045],[0,1.055]];
+        makePart('body',new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),64),upperBody,v(0,.015,0));
+      }else if(isCube){
+        roundedBox('body',upperBody,v(0,.08,0),.78,1.10,.60,.055);
+        roundedBox('head',upperBody,v(0,.78,.015),.54,.54,.54,.055);
+      }else{
+        const profile=[[0,-.52],[.15,-.52],[.27,-.45],[.34,-.27],[.38,-.02],[.36,.22],[.30,.41],[.22,.53],[.10,.59],[0,.60]];
+        makePart('body',new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),56),upperBody,v(0,.055,0));
+        sphere('head',upperBody,v(0,.80,.015),v(.255,.255,.255),40);
       }
-
-      const legRadius=isPlump?.18:.16;
-      for(const side of [-1,1]) {
-        const key=side<0?'L':'R';
-        const thighPivot=new THREE.Group();
-        thighPivot.position.set(side*.18,.46,0);
-        shape.add(thighPivot);
-        pivots.set(`leg${key}`,thighPivot);
-        if(isCube) roundedBox(`leg${key}`,thighPivot,v(0,-.12,0),.27,.48,.28,.11);
-        else capsule(`leg${key}`,thighPivot,v(0,-.12,0),legRadius,.22);
-        const kneePivot=new THREE.Group();
-        kneePivot.position.set(0,-.22,0);
-        thighPivot.add(kneePivot);
-        pivots.set(`knee${key}`,kneePivot);
-        if(isCube) roundedBox(`calf${key}`,kneePivot,v(0,-.07,0),.25,.34,.26,.10);
-        else capsule(`calf${key}`,kneePivot,v(0,-.07,0),legRadius*.94,.16);
-        if(isCube) roundedBox(`foot${key}`,kneePivot,v(0,-.18,.055),.28,.14,.40,.085);
-        else sphere(`foot${key}`,kneePivot,v(0,-.18,.055),v(.14,.085,.19),24);
+      for(const side of [-1,1]){
+        const key=side<0?'L':'R',armPivot=new THREE.Group();
+        armPivot.position.set(side*(isRound?.43:isCube?.36:.34),.53,0);
+        upperBody.add(armPivot);pivots.set(`arm${key}`,armPivot);
+        if(isCube)roundedBox(`arm${key}`,armPivot,v(0,-.23,0),.245,.68,.245,.035);
+        else{
+          const radius=isRound?.175:.135;
+          capsule(`arm${key}`,armPivot,v(0,-.23,0),radius,.44);
+          sphere(`hand${key}`,armPivot,v(0,-.47,.012),v(radius*.96,radius*.96,radius*.96),22);
+        }
+      }
+      for(const side of [-1,1]){
+        const key=side<0?'L':'R',thighPivot=new THREE.Group();
+        thighPivot.position.set(side*.17,.44,0);shape.add(thighPivot);pivots.set(`leg${key}`,thighPivot);
+        if(isCube)roundedBox(`leg${key}`,thighPivot,v(0,-.105,0),.245,.42,.255,.035);
+        else capsule(`leg${key}`,thighPivot,v(0,-.105,0),isRound?.17:.135,.16);
+        const kneePivot=new THREE.Group();kneePivot.position.set(0,-.205,0);thighPivot.add(kneePivot);pivots.set(`knee${key}`,kneePivot);
+        if(isCube){
+          roundedBox(`calf${key}`,kneePivot,v(0,-.055,0),.225,.30,.235,.035);
+          roundedBox(`foot${key}`,kneePivot,v(0,-.16,.06),.26,.13,.37,.035);
+        }else{
+          const radius=isRound?.16:.125;
+          capsule(`calf${key}`,kneePivot,v(0,-.055,0),radius,.12);
+          sphere(`foot${key}`,kneePivot,v(0,-.16,.065),v(.135,.08,.18),22);
+        }
       }
 
       // A bright, fictional tag-scanner (not a realistic firearm) is carried by seekers.
@@ -2278,17 +2458,17 @@
       avatar.shape.rotation.set(0,0,0);
       avatar.shape.position.set(0,0,0);
       avatar.shape.scale.setScalar((avatar.bodyScale||1)*(avatar.roleScale||1));
-      avatar.upperBody.position.set(0,.72,0);
+      avatar.upperBody.position.set(0,.68,0);
       avatar.upperBody.rotation.set(0,0,0);
       for(const pivot of avatar.pivots.values()) pivot.rotation.set(0,0,0);
 
       const base={
         bodyY:.72,bodyLean:0,shapeX:0,shapeY:0,shapeZ:0,
-        armLX:0,armRX:0,armLZ:.045,armRZ:-.045,
+        armLX:0,armRX:0,armLZ:-2.38,armRZ:2.38,
         legLX:0,legRX:0,legLZ:0,legRZ:0,kneeLX:0,kneeRX:0
       };
       if(avatar.team==='seeker'&&pose==='stand'){
-        base.armLX=.75;base.armRX=.84;base.armLZ=-1.52;base.armRZ=1.52;
+        base.armLX=.10;base.armRX=.10;
       }
       if(pose==='crouch'||pose==='squat'){
         base.bodyY=.53;base.bodyLean=.10;
@@ -2362,46 +2542,40 @@
         function updateAvatarAnimation(avatar, dt) {
       if(!avatar||!avatar.poseBase)return;
       const moving=avatar.moving&&(avatar.pose==='stand'||avatar.pose==='crouch'||avatar.pose==='climb');
-      const hiderRun=moving&&avatar.team==='hider'&&avatar.pose!=='climb';
-      avatar.anim+=(moving?(avatar.pose==='climb'?7.4:avatar.sprinting?14.8:10.8):1.65)*dt;
+      const armRun=moving&&avatar.pose!=='climb';
+      avatar.anim+=(moving?(avatar.pose==='climb'?7.4:avatar.sprinting?14.4:10.4):1.5)*dt;
       const phase=avatar.anim,base=avatar.poseBase;
-      avatar.runArmBlend+=(Number(hiderRun)-avatar.runArmBlend)*Math.min(1,dt*24);
-      const run=hiderRun?1:0;
-      const walkSwing=moving?Math.sin(phase)*(avatar.sprinting ? .92 : .58):0;
-      const kneeL=moving?Math.max(0,Math.sin(phase+Math.PI))*(avatar.sprinting ? .86 : .55):0;
-      const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting ? .86 : .55):0;
+      const walkSwing=moving?Math.sin(phase)*(avatar.sprinting?.82:.50):0;
+      const kneeL=moving?Math.max(0,Math.sin(phase+Math.PI))*(avatar.sprinting?.78:.48):0;
+      const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting?.78:.48):0;
       if(avatar.poseFrom&&avatar.poseBlend<1)avatar.poseBlend=Math.min(1,avatar.poseBlend+dt*6.5);
       const raw=avatar.poseBlend??1,t=raw*raw*(3-2*raw);
       const mix=(key,target)=>avatar.poseFrom?avatar.poseFrom[key]+(target-avatar.poseFrom[key])*t:target;
       const idle=Math.sin(phase*.82),breathing=Math.sin(phase*1.35);
-      const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting ? .075 : .038):.022+Math.abs(breathing)*.012;
+      const bob=moving?Math.abs(Math.sin(phase*2))*(avatar.sprinting?.07:.035):.018+Math.abs(breathing)*.01;
       const targetScale=(avatar.bodyScale||1)*(avatar.roleScale||1);
       avatar.shape.position.set(mix('shapeX',base.shapeX),mix('shapeY',base.shapeY),0);
       avatar.shape.rotation.set(0,0,mix('shapeZ',base.shapeZ));
       avatar.shape.scale.setScalar(mix('shapeScale',targetScale));
       avatar.upperBody.position.y=mix('bodyY',base.bodyY)+bob;
-      avatar.upperBody.rotation.x=mix('bodyLean',base.bodyLean)+(moving?Math.sin(phase)*.075*(avatar.sprinting?1.35:1):idle*.045);
-      avatar.upperBody.rotation.z=idle*.035+(moving?Math.sin(phase*.52)*.035:0);
+      avatar.upperBody.rotation.x=mix('bodyLean',base.bodyLean)+(moving?Math.sin(phase)*.065*(avatar.sprinting?1.3:1):idle*.04);
+      avatar.upperBody.rotation.z=idle*.03+(moving?Math.sin(phase*.5)*.03:0);
       const armL=avatar.pivots.get('armL'),armR=avatar.pivots.get('armR');
       const legL=avatar.pivots.get('legL'),legR=avatar.pivots.get('legR');
       const kneeLPivot=avatar.pivots.get('kneeL'),kneeRPivot=avatar.pivots.get('kneeR');
-      const climbSwing=avatar.pose==='climb'?Math.sin(phase)*.42:0;
-      const idleArm=Math.sin(phase*.82)*.065,idleArmZ=Math.sin(phase*.82)*.045;
-      const runWave=Math.sin(phase*1.7),raisedAngle=2.82+runWave*.13;
+      const climbSwing=avatar.pose==='climb'?Math.sin(phase)*.36:0;
+      const idleArmZ=Math.sin(phase*.82)*.035;
+      const wave=Math.sin(phase*1.55),raisedAngle=2.38+wave*.10,run=armRun?1:0;
       if(armL){
-        const normalX=mix('armLX',base.armLX)-walkSwing*.72+climbSwing;
         const normalZ=mix('armLZ',base.armLZ);
-        const raisedZ=-raisedAngle;
-        armL.rotation.set(normalX+idleArm+run*(-.42+runWave*.20),run*runWave*.18,normalZ+(raisedZ-normalZ)*run+idleArmZ*(1-run));
+        armL.rotation.set(mix('armLX',base.armLX)-walkSwing*.64+climbSwing+run*(-.18+wave*.10),run*wave*.12,normalZ+(-raisedAngle-normalZ)*run+idleArmZ*(1-run));
       }
       if(armR){
-        const normalX=mix('armRX',base.armRX)+walkSwing*.72-climbSwing;
         const normalZ=mix('armRZ',base.armRZ);
-        const raisedZ=raisedAngle;
-        armR.rotation.set(normalX-idleArm+run*(-.42-runWave*.20),-run*runWave*.18,normalZ+(raisedZ-normalZ)*run-idleArmZ*(1-run));
+        armR.rotation.set(mix('armRX',base.armRX)+walkSwing*.64-climbSwing+run*(-.18-wave*.10),-run*wave*.12,normalZ+(raisedAngle-normalZ)*run-idleArmZ*(1-run));
       }
-      if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing+(moving?0:idle*.022),0,mix('legLZ',base.legLZ||0));
-      if(legR)legR.rotation.set(mix('legRX',base.legRX)-walkSwing-(moving?0:idle*.022),0,mix('legRZ',base.legRZ||0));
+      if(legL)legL.rotation.set(mix('legLX',base.legLX)+walkSwing+(moving?0:idle*.018),0,mix('legLZ',base.legLZ||0));
+      if(legR)legR.rotation.set(mix('legRX',base.legRX)-walkSwing-(moving?0:idle*.018),0,mix('legRZ',base.legRZ||0));
       if(kneeLPivot)kneeLPivot.rotation.set(mix('kneeLX',base.kneeLX)+kneeL,0,0);
       if(kneeRPivot)kneeRPivot.rotation.set(mix('kneeRX',base.kneeRX)+kneeR,0,0);
       if(avatar.scannerPulseRing&&avatar.scannerPulseAt){
@@ -2414,7 +2588,7 @@
       }
     }
 
-    function updateAvatarFromData(data) {
+            function updateAvatarFromData(data) {
       if (!data || data.id === localId) return;
       let avatar = avatars.get(data.id);
       if (!avatar) {
@@ -2659,25 +2833,42 @@
     // Scene collision, platforms and marked climb routes.
     function isInsidePlatform(x,z,b) { return x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ; }
     function groundHeight(x,z,feetY=localAvatar?.position.y??0) {
-      let h = 0;
-      for (const b of platformBounds) {
-        if (!b.platform || !isInsidePlatform(x,z,b) || b.top > 3.2) continue;
-        // An elevated second-floor slab is not the ground surface while the player is below it.
-        if ((b.minY ?? 0) >= 2.5 && feetY < b.minY - .12) continue;
-        h = Math.max(h,b.top);
+      let highest=0;
+      for(const b of platformBounds) {
+        if(!b.platform || !isInsidePlatform(x,z,b) || b.top>3.2) continue;
+        if((b.minY??0)>=2.5 && feetY<b.minY-.12) continue;
+        if(feetY<b.top-.18) continue;
+        highest=Math.max(highest,b.top);
       }
-      return h;
+      return highest;
+    }
+    function circleOverlapsRect(x,z,b,radius) {
+      const nearestX=Math.max(b.minX,Math.min(b.maxX,x));
+      const nearestZ=Math.max(b.minZ,Math.min(b.maxZ,z));
+      const dx=x-nearestX,dz=z-nearestZ;
+      return dx*dx+dz*dz<radius*radius;
+    }
+    function localAvatarCollisionHeight(pose=localAvatar?.pose) {
+      return ['crouch','squat'].includes(pose)?1.28:pose==='lie'?.62:['sit','crossSit'].includes(pose)?1.14:1.88;
     }
     function collidesWithFurniture(x,z,feetY) {
       const avatarScale=(localAvatar?.bodyScale||1)*(localAvatar?.roleScale||1);
-      const footprint = .31 * avatarScale;
-      const pose=localAvatar?.pose; const height=['crouch','squat','curl'].includes(pose)?1.36:pose==='lie'?.92:['sit','crossSit','bridge'].includes(pose)?1.58:2.08;
-      const playerHeight = height * avatarScale;
-      for (const b of platformBounds) {
-        const overlaps = x > b.minX - footprint && x < b.maxX + footprint && z > b.minZ - footprint && z < b.maxZ + footprint;
-        const minY = b.minY ?? 0;
-        const verticalOverlap = feetY < b.top - .08 && feetY + playerHeight > minY + .02;
-        if (overlaps && verticalOverlap) return true;
+      const radius=PLAYER_COLLISION_RADIUS*avatarScale;
+      const height=localAvatarCollisionHeight()*avatarScale;
+      for(const b of platformBounds) {
+        if(b.platform && feetY>=b.top-.18) continue;
+        if(!circleOverlapsRect(x,z,b,radius)) continue;
+        const minY=b.minY??0;
+        if(feetY<b.top-.12 && feetY+height>minY+.02) return true;
+      }
+      return false;
+    }
+    function isMovementPathBlocked(fromX,fromZ,toX,toZ,feetY) {
+      const distance=Math.hypot(toX-fromX,toZ-fromZ);
+      const steps=Math.max(1,Math.ceil(distance/.16));
+      for(let i=1;i<=steps;i++){
+        const t=i/steps;
+        if(collidesWithFurniture(fromX+(toX-fromX)*t,fromZ+(toZ-fromZ)*t,feetY)) return true;
       }
       return false;
     }
@@ -2815,8 +3006,7 @@
         let nx = oldX + (moving ? dir.x * speed * dt : 0);
         let nz = oldZ + (moving ? dir.z * speed * dt : 0);
         nx = Math.max(-59.2, Math.min(59.2,nx)); nz = Math.max(-59.2, Math.min(59.2,nz));
-        if (collidesWithFurniture(nx,oldZ,localAvatar.position.y)) nx=oldX;
-        if (collidesWithFurniture(localAvatar.position.x,nz,localAvatar.position.y)) nz=oldZ;
+        if(isMovementPathBlocked(oldX,oldZ,nx,nz,localAvatar.position.y)){nx=oldX;nz=oldZ;}
         localAvatar.position.x=nx; localAvatar.position.z=nz;
         if (moving) localAvatar.yaw=Math.atan2(dir.x,-dir.z);
         const support=groundHeight(nx,nz);
@@ -2857,7 +3047,7 @@
       }
 
       jumpRequested=false;
-      localAvatar.root.position.copy(localAvatar.position); localAvatar.root.rotation.y=localAvatar.yaw;
+      localAvatar.root.position.copy(localAvatar.position).add(localCorrectionOffset); localAvatar.root.rotation.y=localAvatar.yaw;
       const sprinting=!climbingNow && (sprintHeld||keys.has('ShiftLeft')||keys.has('ShiftRight'));
       const stepNow=performance.now();
       if(moving&&!climbingNow&&stepNow-lastFootstepAt>(sprinting?290:440)){playSfx(sprinting?'sprint-step':'step');lastFootstepAt=stepNow;}
@@ -3363,13 +3553,15 @@
     });
     socket.on('player:position-corrected', data => {
       if(!localAvatar || !data?.position) return;
+      const dx=localAvatar.position.x-data.position.x,dy=localAvatar.position.y-data.position.y,dz=localAvatar.position.z-data.position.z;
+      const error=Math.hypot(dx,dy,dz);
+      if(error<1.8) localCorrectionOffset.set(dx,dy,dz);
+      else { localCorrectionOffset.set(0,0,0); localVerticalVelocity=0; }
       localAvatar.position.set(data.position.x,data.position.y,data.position.z);
-      localAvatar.root.position.copy(localAvatar.position);
-      localAvatar.yaw=Number(data.yaw)||0;
-      if(Number.isFinite(data.viewYaw)) cameraYaw=data.viewYaw;
+      localAvatar.root.position.copy(localAvatar.position).add(localCorrectionOffset);
+      if(Number.isFinite(data.yaw)) localAvatar.yaw=Number(data.yaw);
       localAvatar.root.rotation.y=localAvatar.yaw;
-      localVerticalVelocity=0;
-      showToast('通信位置を補正しました');
+      if(Math.abs(dy)>.65) localVerticalVelocity=0;
     });
     socket.on('player:moved', data => {
       const avatar = avatars.get(data.id);
@@ -3505,6 +3697,8 @@
       const dt=Math.min(clock.getDelta(),.04);
       if($('game').style.display==='block'){
         updateLocalMovement(dt);
+        if(localCorrectionOffset.lengthSq()>.0004){localCorrectionOffset.multiplyScalar(Math.exp(-dt*12));if(localAvatar)localAvatar.root.position.copy(localAvatar.position).add(localCorrectionOffset);}
+        else localCorrectionOffset.set(0,0,0);
         if (localAvatar) updateAvatarAnimation(localAvatar, dt);
         const remoteBlend = 1 - Math.exp(-dt * 14);
         for (const avatar of avatars.values()) {
@@ -3515,6 +3709,7 @@
           avatar.root.position.copy(avatar.position); avatar.root.rotation.y = avatar.yaw;
         }
         updateCamera();
+        updateRoofFade(dt);
         reportVisibleHiders();
         updateTimer();
         if(whistleCooldownUntil>Date.now()||whistleButtonLabel!=='口笛')updateWhistleButton();
