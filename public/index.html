@@ -601,6 +601,7 @@
     const wallMat = mat('#b7b69f');
     const climbZones = [];
     const climbSurfaces = [];
+    const stairZones = [];
     let currentMapId = 'school';
 
     function clearWorld() {
@@ -615,6 +616,7 @@
       platformBounds.length = 0;
       climbZones.length = 0;
       climbSurfaces.length = 0;
+      stairZones.length = 0;
     }
     function addBox(name, x, y, z, w, h, d, color, options = {}) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, options.roughness ?? 0.9, options.material ?? {}));
@@ -672,6 +674,28 @@
       addBox(`${name} landing`,exitX,top,exitZ,3.0,.2,2.6,'#7b7568',{platform:true});
       climbZones.push({name,x,z,top:top+.2,exitX,exitZ,radius:2.2});
     }
+    function addWalkableStaircase(name,cx,cfg) {
+      const side=cx<0?-1:1;
+      const startX=cx-side*5.8, endX=cx+side*1.4;
+      const steps=15, rise=3.0/steps, run=(endX-startX)/steps;
+      const width=2.2, halfWidth=width/2;
+      for(let i=0;i<steps;i++) {
+        const x=startX+(i+.5)*run;
+        addBox(`${name} 踏み板 ${i+1}`,x,i*rise,0,Math.abs(run)+.10,rise,width,
+          i%2===0?cfg.floor[1]:cfg.floor[0]);
+      }
+      const angle=Math.atan2(3.0,endX-startX);
+      for(const z of [-halfWidth-.10,halfWidth+.10]) {
+        const rail=addBox(`${name} 手すり`,(startX+endX)/2,2.12,z,Math.abs(endX-startX)+.4,.11,.11,cfg.trim);
+        rail.rotation.z=angle;
+        for(let i=0;i<=steps;i+=3) {
+          const x=startX+i*run, y=i*rise;
+          addBox(`${name} 手すり支柱`,x,y+.04,z,.075,.82,.075,cfg.trim);
+        }
+      }
+      stairZones.push({axis:'x',startX,startZ:0,endX,endZ:0,width,startY:0,endY:3.0});
+    }
+
     function makeFloor(base, alt, tile=2) {
       const ctx=floorCtx; ctx.clearRect(0,0,512,512); ctx.fillStyle=base; ctx.fillRect(0,0,512,512);
       // Use a different surface language per venue: stone pavers, tile, timber and industrial concrete.
@@ -725,18 +749,18 @@
         ctx.fillRect(x,y,r,r);
       }
       const tex=new THREE.CanvasTexture(floorTextureCanvas);
-      tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(12,12); tex.colorSpace=THREE.SRGBColorSpace;
-      const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({map:tex,roughness:.96}));
+      tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(10.4,10.4); tex.colorSpace=THREE.SRGBColorSpace;
+      const ground=new THREE.Mesh(new THREE.PlaneGeometry(104,104),new THREE.MeshStandardMaterial({map:tex,roughness:.96}));
       ground.rotation.x=-Math.PI/2; ground.position.y=-.04; ground.receiveShadow=true; ground.name='床'; ground.userData.sampleColor=base;
       scene.add(ground); worldMeshes.push(ground);
     }
     function addPerimeter(wallColor='#d4d2c7', trimColor='#77766e') {
-      addWall('北側外壁',0,-59.8,120,5.3,.45,wallColor);
-      addWall('南側外壁',0,59.8,120,5.3,.45,wallColor);
-      addWall('西側外壁',-59.8,0,.45,5.3,120,wallColor);
-      addWall('東側外壁',59.8,0,.45,5.3,120,wallColor);
-      addBox('北側巾木',0,.05,-59.48,119.5,.18,.12,trimColor);
-      addBox('南側巾木',0,.05,59.48,119.5,.18,.12,trimColor);
+      addWall('北側外壁',0,-51.8,104,5.3,.45,wallColor);
+      addWall('南側外壁',0,51.8,104,5.3,.45,wallColor);
+      addWall('西側外壁',-51.8,0,.45,5.3,104,wallColor);
+      addWall('東側外壁',51.8,0,.45,5.3,104,wallColor);
+      addBox('北側巾木',0,.05,-51.48,103.5,.18,.12,trimColor);
+      addBox('南側巾木',0,.05,51.48,103.5,.18,.12,trimColor);
     }
 
     function registerRoofMesh(mesh,minX,maxX,minZ,maxZ,fadeBelow=6.0) {
@@ -782,19 +806,19 @@
         backrooms:['#96936f','#aaa77e']
       };
       const palette=colors[mapId]||[cfg.trim,cfg.wall];
-      const centers=[-45,-15,15,45];
+      const centers=[-39,-13,13,39];
       for(let ix=0;ix<centers.length;ix++)for(let iz=0;iz<centers.length;iz++){
         const x=centers[ix],z=centers[iz];
-        const panel=addBox('ステージ全域 天井パネル',x,9.32,z,30,.24,30,(ix+iz)%2?palette[0]:palette[1],{roughness:.86});
-        registerRoofMesh(panel,x-15,x+15,z-15,z+15,10.05);
+        const panel=addBox('ステージ全域 天井パネル',x,9.32,z,26,.24,26,(ix+iz)%2?palette[0]:palette[1],{roughness:.86});
+        registerRoofMesh(panel,x-13,x+13,z-13,z+13,10.05);
         addBox('天井照明フレーム',x,9.01,z,3.4,.07,.72,'#a8aaa0');
         addBox('天井照明 発光面',x,9.085,z,3.05,.025,.48,'#e8e3c9',{material:{emissive:'#c9c19a',emissiveIntensity:.28},roughness:.3});
       }
-      for(const beam of [-60,-30,0,30,60]){
-        addBox('天井構造 梁X',beam,8.95,0,.22,.32,120,palette[0]);
-        addBox('天井構造 梁Z',0,8.95,beam,120,.32,.22,palette[0]);
+      for(const beam of [-52,-26,0,26,52]){
+        addBox('天井構造 梁X',beam,8.95,0,.22,.32,104,palette[0]);
+        addBox('天井構造 梁Z',0,8.95,beam,104,.32,.22,palette[0]);
       }
-      for(const x of [-54,54])for(const z of [-54,54]){
+      for(const x of [-47,47])for(const z of [-47,47]){
         addBox('天井構造 支柱',x,0,z,.42,9.32,.42,cfg.trim,{solid:true});
         addBox('天井構造 柱頭',x,9.12,z,.72,.32,.72,cfg.wall);
       }
@@ -1023,7 +1047,11 @@
     }
     function addSecondFloorWing(name,cx,mapId,cfg,connectsCenter=false) {
       const floorY=2.8, floorTop=3.0, width=12.4, depth=13.2;
-      addBox(name+' 2階床',cx,floorY,0,width,.2,depth,cfg.floor[1],{solid:true,platform:true});
+      const stairSide=cx<0?-1:1;
+      addBox(name+' 2階床 北',cx,floorY,-4.1,width,.2,4.9,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 2階床 南',cx,floorY,4.1,width,.2,4.9,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 2階階段上踊り場',cx+stairSide*3.6,floorY,0,4.8,.2,2.4,cfg.floor[1],{solid:true,platform:true});
+      addWalkableStaircase(name+' 2階階段',cx,cfg);
       // Edge trim and guard rails keep players on the upper level.
       addBox(name+' 北手すり',cx,floorTop,-6.48,width,.88,.16,cfg.trim,{solid:true});
       addBox(name+' 南手すり',cx,floorTop,6.48,width,.88,.16,cfg.trim,{solid:true});
@@ -1060,9 +1088,7 @@
         const tileA=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,-2.55,.035,.035,6.8,cfg.wall); tileA.rotation.x=-.42;
         const tileB=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,2.55,.035,.035,6.8,cfg.wall); tileB.rotation.x=.42;
       }
-      // The ladder starts just outside the floor footprint and lands inside the upper room.
-      const ladderX=cx<0?cx+7.8:cx-7.8;
-      addLadder(name+' 2階階段',ladderX,0,2.8,cx<0?cx+2.3:cx-2.3,0,'x');
+      // Upper-floor access uses a walkable staircase, not a ladder.
 
       if(mapId==='alley') {
         addBox(name+' 2階住居 畳',cx-2.4,3.02,-2.0,3.7,.08,3.7,'#a99b78',{solid:true,platform:true});
@@ -1157,11 +1183,9 @@
       deco('2階 小型ラグ',cx,3.015,4.55,1.8,.025,1.05,floorMat);
     }
     function addSecondFloorArchitecture(mapId,cfg) {
-      addSecondFloorWing('西側上階',-33,mapId,cfg);
-      addSecondFloorWing('東側上階',33,mapId,cfg);
       addSecondFloorWing('中央上階 西',-13,mapId,cfg,true);
       addSecondFloorWing('中央上階 東',13,mapId,cfg,true);
-      for(const [index,cx] of [-33,33,-13,13].entries())addSecondFloorLifePack(mapId,cx,cfg,index);
+      for(const [index,cx] of [-13,13].entries())addSecondFloorLifePack(mapId,cx,cfg,index);
       addBox('中央2階連絡ブリッジ',0,2.8,0,13.65,.20,2.45,cfg.floor[1],{solid:true,platform:true});
       for(const z of [-1.30,1.30])addBox('中央2階連絡ブリッジ 手すり',0,3.0,z,13.65,.82,.12,cfg.trim,{solid:true});
       for(const x of [-6.7,6.7])addBox('中央2階連絡ブリッジ 支柱',x,0,0,.26,3.0,.26,cfg.trim,{solid:true});
@@ -2447,7 +2471,7 @@
         aquarium:{title:'海洋展示館',bg:'#65858d',fog:'#65858d',floor:['#55777c','#6f9295'],wall:'#b8d1d0',trim:'#496d75'}
       };
       const cfg=maps[currentMapId];
-      scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=42; scene.fog.far=154;
+      scene.background.set(cfg.bg); scene.fog.color.set(cfg.fog); scene.fog.near=34; scene.fog.far=126;
       makeFloor(cfg.floor[0],cfg.floor[1],2); addPerimeter(cfg.wall,cfg.trim);
 
       if(currentMapId==='alley') {
@@ -2510,7 +2534,7 @@
         addBox('廊下ベンチ',0,0,7,2.0,.48,.55,'#8e795e',{solid:true});
         addBox('掲示板',0,1.1,-27.45,4.2,1.6,.12,'#947b58');
         for(const x of [-15,-11,-7,7,11,15]) addBox('教室の窓',x,2.45,-27.48,2.2,1.35,.08,'#8fb5c2',{material:{metalness:.05,roughness:.25}});
-        addLadder('校舎外階段',-17,13,2.35,-14.8,13,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='home') {
         // Rooms have purposeful zones and door openings: living room, kitchen/dining, bedroom, bathroom.
         addWall('リビングと台所の壁',2, -10, .22,3.3,16,cfg.trim);
@@ -2546,7 +2570,7 @@
         addBox('洗面台',15,0,5.5,2.5,.9,1.0,'#c3c9c5',{solid:true});
         addCylinder('洗面ボウル',15,.94,5.5,.42,.48,.12,'#edf0ed');
         addBox('洗濯機',12,0,16,1.25,1.0,1.2,'#d3d8d7',{solid:true});
-        addLadder('ロフトはしご',-17,5,2.25,-14.8,5,'x');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='mall') {
         // Wide central concourse, store bays at sides, food court at the north end.
         addBox('中央案内カウンター',0,0,-13,3.6,1.1,1.3,'#8c9b9b',{solid:true});
@@ -2565,7 +2589,7 @@
         for(const x of [-17,17]) { addPlant(x,2,1.25); addBox('ベンチ',x*.75,0,0,2.5,.48,.65,'#8c8d82',{solid:true}); }
         addBox('エスカレーター基部',0,0,6,4,.55,5,'#858e90',{solid:true});
         addBox('イベントステージ',0,0,17,7,.45,2.8,'#8b8176',{solid:true,platform:true});
-        addLadder('店舗メンテナンス階段',-17,-1,2.5,-14.8,-1,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='sewer') {
         // Main channel down the centre; raised maintenance walkways and pipes run parallel.
         addBox('中央水路',0,-.35,0,7,.34,36,'#344c50',{roughness:.25,material:{metalness:.15}});
@@ -2583,7 +2607,7 @@
         addBox('点検用低壁',-6.2,0,11,1.8,1.4,.24,'#596a64',{solid:true,climbable:true});
         addCylinder('排水ポンプ',-11,0,-13,.85,.85,2.1,'#707c77',20);
         addBox('点検盤',-11,1.4,-13,1.25,.9,.35,'#425b5c');
-        addLadder('水路出口はしご',15,-16,2.4,12.8,-16,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='museum') {
         // Gallery rooms use clear circulation paths; works sit on walls and plinths.
         for(const x of [-8,0,8]) {
@@ -2600,7 +2624,7 @@
         for(const z of [-9,-2,6,13]) addFrame('側壁作品',-19.48,1.35,z,1.5,1.8,'#88745a','x');
         addBox('受付カウンター',0,0,17,5,.95,1.25,'#8e7a64',{solid:true});
         addPlant(-17,15,.9); addPlant(17,15,.9);
-        addLadder('展示照明点検はしご',17,-14,2.4,14.7,-14,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='warehouse') {
         // Tall storage racks are organized into parallel aisles with clear forklift lanes.
         for(const x of [-14,-7,7,14]) {
@@ -2615,7 +2639,7 @@
         addBox('出荷カウンター',17,0,15,2.0,1.0,5.0,'#657b7c',{solid:true});
         addCylinder('台車車輪',-16,.18,-6,.18,.18,.36,'#3d4546',12);
         addBox('台車荷台',-16,.52,-6,1.2,.12,1.8,'#626c6c',{solid:true});
-        addLadder('ラック点検はしご',-14,-17,2.65,-11.8,-17,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='mansion') {
         // A connected manor plan: entrance hall, library, dining room and bedrooms.
         addWall('玄関と書斎の壁 左',-7,-10,.22,3.7,13,cfg.trim);
@@ -2642,7 +2666,7 @@
         addBox('応接ソファ',12,0,6,4.2,.62,1.5,'#705d56',{solid:true,platform:true});
         addBox('サイドテーブル',16,0,8,1.0,.55,1.0,'#7c654f',{solid:true});
         addFrame('洋館の肖像画',0,1.4,-19.45,2.2,2.1,'#70563f');
-        addLadder('書斎の屋根裏はしご',-17,15,2.7,-14.7,15,'x');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='hotel') {
         // Lobby, guest-room corridor, rooms and restaurant are separated by short partitions and door gaps.
         addWall('客室棟 西側壁',-11,-3,.22,3.4,27,cfg.trim);
@@ -2670,7 +2694,7 @@
         }
         addBox('自動販売機',-8,0,-17,1.0,2.1,.8,'#5d7980',{solid:true});
         addBox('ランドリー機器',8,0,-17,1.2,1.2,1.0,'#c5ccca',{solid:true});
-        addLadder('ホテル設備用はしご',-17,-17,2.5,-14.8,-17,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='backrooms') {
         // Repeated office partitions create readable loops rather than random dead-end obstacles.
         for(const z of [-14,-7,0,7,14]) {
@@ -2686,7 +2710,7 @@
         for(const x of [-16,-8,0,8,16]) for(const z of [-17, -9,-1,7,15]) addBox('蛍光灯カバー',x,3.45,z,3.1,.08,.36,'#dedeb0',{material:{emissive:'#a9a77b',emissiveIntensity:.16}});
         addBox('給湯室カウンター',0,0,-18,4,.9,1.0,'#817c64',{solid:true});
         addCylinder('給湯室ポット',0,.95,-18,.22,.24,.42,'#bcb8a0',14);
-        addLadder('天井点検はしご',17,16,2.6,14.7,16,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       } else if(currentMapId==='aquarium') {
         // The aquarium is a sealed exhibit beside the visitor hall, never the player spawn area.
         const glass={transparent:true,opacity:.34,metalness:.06,roughness:.16,side:THREE.DoubleSide};
@@ -2727,7 +2751,7 @@
         }
         addVendingMachine('水族館 自動販売機',-18,-35,'#4b7b89');
         addShopSign('深海展示 看板',-10,3.8,-39,'深海展示','left','#315c6a');
-        addLadder('水族館設備階段',18,-4,2.5,15.7,-4,'z');
+        // Main vertical access is via stairs; legacy ladder removed.
       }
       addStageExtensions(currentMapId,cfg);
       addStageDetailPack(currentMapId,cfg);
@@ -3293,7 +3317,8 @@
       if (room.hostId === localId && phase === 'lobby' && !mapCollidersReady) {
         const boxes = platformBounds.map(b => ({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,minY:b.minY ?? 0,top:b.top,platform:!!b.platform,climbable:!!b.climbable,name:b.name}));
         const ladders = climbZones.map(z => ({x:z.x,z:z.z,top:z.top,radius:z.radius}));
-        socket.emit('map:colliders',{mapId:room.mapId,boxes,ladders},r=>{mapCollidersReady=!!r?.ok;if(!r?.ok)showToast(r?.error||'ステージ判定を登録できませんでした');updateGameControls();});
+        const stairs = stairZones.map(stair => ({...stair}));
+        socket.emit('map:colliders',{mapId:room.mapId,boxes,ladders,stairs},r=>{mapCollidersReady=!!r?.ok;if(!r?.ok)showToast(r?.error||'ステージ判定を登録できませんでした');updateGameControls();});
       }
       if (phase === 'ended') {
         scanActive = false;
@@ -3348,6 +3373,11 @@
         if((b.minY??0)>=2.5 && feetY<b.minY-.12) continue;
         if(feetY<b.top-.18) continue;
         highest=Math.max(highest,b.top);
+      }
+      for(const stair of stairZones) {
+        if(Math.abs(z-stair.startZ)>stair.width/2) continue;
+        const t=(x-stair.startX)/(stair.endX-stair.startX);
+        if(t>=0&&t<=1) highest=Math.max(highest,stair.startY+(stair.endY-stair.startY)*t);
       }
       return highest;
     }
@@ -3414,21 +3444,25 @@
     }
     function wallClimbLanding(candidate, fromX, fromZ) {
       const { wall, axis, side } = candidate;
-      const offset = .32;
+      const offset = .38;
+      const hasHeadroom = (x,z) => {
+        const feet = Math.max(wall.top,groundHeight(x,z,wall.top+.1));
+        return !collidesWithFurniture(x,z,feet);
+      };
       if (axis === 'x') {
         const exitX = wall.x - side * (wall.w / 2 + offset);
         const margin = Math.min(.38, wall.d * .18);
         const baseZ = Math.max(wall.minZ + margin, Math.min(wall.maxZ - margin, fromZ));
         const candidates = [baseZ, baseZ + .65, baseZ - .65, baseZ + 1.2, baseZ - 1.2];
-        for (const z of candidates) if (z > wall.minZ + .1 && z < wall.maxZ - .1 && !collidesWithFurniture(exitX,z,0)) return {x:exitX,z};
-        return {x:exitX,z:baseZ};
+        for (const z of candidates) if (z > wall.minZ + .1 && z < wall.maxZ - .1 && hasHeadroom(exitX,z)) return {x:exitX,z};
+        return null;
       }
       const exitZ = wall.z - side * (wall.d / 2 + offset);
       const margin = Math.min(.38, wall.w * .18);
       const baseX = Math.max(wall.minX + margin, Math.min(wall.maxX - margin, fromX));
       const candidates = [baseX, baseX + .65, baseX - .65, baseX + 1.2, baseX - 1.2];
-      for (const x of candidates) if (x > wall.minX + .1 && x < wall.maxX - .1 && !collidesWithFurniture(x,exitZ,0)) return {x,z:exitZ};
-      return {x:baseX,z:exitZ};
+      for (const x of candidates) if (x > wall.minX + .1 && x < wall.maxX - .1 && hasHeadroom(x,exitZ)) return {x,z:exitZ};
+      return null;
     }
     function requestJump() { jumpRequested = true; }
     let jumpInProgress = false;
@@ -3531,8 +3565,8 @@
         localMoveVelocity.x+=(targetVX-localMoveVelocity.x)*response;
         localMoveVelocity.z+=(targetVZ-localMoveVelocity.z)*response;
         moving=localMoveVelocity.length()>.16;
-        let nx=Math.max(-59.2,Math.min(59.2,oldX+localMoveVelocity.x*dt));
-        let nz=Math.max(-59.2,Math.min(59.2,oldZ+localMoveVelocity.z*dt));
+        let nx=Math.max(-51.2,Math.min(51.2,oldX+localMoveVelocity.x*dt));
+        let nz=Math.max(-51.2,Math.min(51.2,oldZ+localMoveVelocity.z*dt));
         if(isMovementPathBlocked(oldX,oldZ,nx,oldZ,localAvatar.position.y)){nx=oldX;localMoveVelocity.x=0;}
         if(isMovementPathBlocked(nx,oldZ,nx,nz,localAvatar.position.y)){nz=oldZ;localMoveVelocity.z=0;}
         localAvatar.position.x=nx;localAvatar.position.z=nz;
@@ -3552,20 +3586,24 @@
           if (candidate && !climbPermitPending && !climbPermitReady) {
             const startAt = {x:nx,y:localAvatar.position.y,z:nz};
             const landing = wallClimbLanding(candidate,nx,nz);
-            localVerticalVelocity = 0; jumpInProgress = false; moving = false;
-            climbPermitPending = true;
-            // Ensure the server receives the jump before checking lastJumpAt for a wall grab.
-            socket.emit('player:move',{x:nx,y:localAvatar.position.y,z:nz,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose:localAvatar.pose||'stand',moving:true,sprinting:false});
-            socket.emit('player:climb-start',{x:nx,z:nz},r=>{
-              climbPermitPending=false;
-              if(!r?.ok){climbPermitReady=false;showToast(r?.error||'壁に手が届きません');return;}
-              climbPermitReady=true;
-              if(!localAvatar || !currentRoom) return;
-              localAvatar.position.set(startAt.x,startAt.y,startAt.z);
-              localAvatar.wallClimb = {wall:candidate.wall,axis:candidate.axis,side:candidate.side,start:startAt,landing,elapsed:0,duration:Math.max(.72,Math.min(1.15,.58+candidate.wall.h*.12))};
-              localAvatar.wallClimbLanding=landing;
-              playSfx('climb'); showToast(`${candidate.wall.name}につかまりました。登り越えます`);
-            });
+            if (!landing) {
+              showToast('上に障害物があるため、ここからは登れません');
+            } else {
+              localVerticalVelocity = 0; jumpInProgress = false; moving = false;
+              climbPermitPending = true;
+              // Ensure the server receives the jump before checking lastJumpAt for a wall grab.
+              socket.emit('player:move',{x:nx,y:localAvatar.position.y,z:nz,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose:localAvatar.pose||'stand',moving:true,sprinting:false});
+              socket.emit('player:climb-start',{x:nx,z:nz},r=>{
+                climbPermitPending=false;
+                if(!r?.ok){climbPermitReady=false;showToast(r?.error||'壁に手が届きません');return;}
+                climbPermitReady=true;
+                if(!localAvatar || !currentRoom) return;
+                localAvatar.position.set(startAt.x,startAt.y,startAt.z);
+                localAvatar.wallClimb = {wall:candidate.wall,axis:candidate.axis,side:candidate.side,start:startAt,landing,elapsed:0,duration:Math.max(.72,Math.min(1.15,.58+candidate.wall.h*.12))};
+                localAvatar.wallClimbLanding=landing;
+                playSfx('climb'); showToast(`${candidate.wall.name}につかまりました。登り越えます`);
+              });
+            }
           }
         }
         if (localAvatar.position.y<=support && !localAvatar.wallClimb) {
@@ -3576,7 +3614,7 @@
         if(localAvatar.position.y<0){localAvatar.position.y=0;localVerticalVelocity=0;jumpInProgress=false;}
       }
 
-      const rearViewYaw=cameraYaw;
+      const rearViewYaw=-cameraYaw;
       const rearViewYawDelta=Math.atan2(Math.sin(rearViewYaw-localAvatar.yaw),Math.cos(rearViewYaw-localAvatar.yaw));
       localAvatar.yaw+=rearViewYawDelta*(1-Math.exp(-dt*12));
       jumpRequested=false;
@@ -3604,8 +3642,9 @@
       }
       if (!localAvatar) return;
       const avatarScale=(localAvatar.bodyScale||1)*(localAvatar.roleScale||1);
-      const distance = paintMode ? Math.max(1.15,Math.min(5.2,4.6*avatarScale)) : cameraDistance;
-      const target = localAvatar.position.clone().add(localCorrectionOffset).add(new THREE.Vector3(0,1.12*avatarScale,0));
+      const roleCameraScale=Math.max(.42,Math.min(1,avatarScale/.60));
+      const distance = paintMode ? Math.max(1.15,Math.min(5.2,4.6*avatarScale)) : Math.max(2.35,Math.min(8.5,cameraDistance*roleCameraScale));
+      const target = localAvatar.position.clone().add(localCorrectionOffset).add(new THREE.Vector3(0,1.18*avatarScale,0));
       const horizontal = Math.cos(cameraPitch) * distance;
       camera.position.set(
         target.x - Math.sin(cameraYaw) * horizontal,
@@ -3688,7 +3727,7 @@
       localAvatar.scannerPulseAt = performance.now();
       const savedPose=localAvatar.pose==='scan'?'stand':(localAvatar.pose||'stand');
       localAvatar.moving=false; localAvatar.sprinting=false;
-      localAvatar.yaw = cameraYaw;
+      localAvatar.yaw = -cameraYaw;
       localAvatar.root.rotation.y = localAvatar.yaw;
       setPose(localAvatar,'scan');
       $('crosshair').classList.remove('scan-pulse'); void $('crosshair').offsetWidth; $('crosshair').classList.add('scan-pulse');

@@ -56,6 +56,26 @@ function normalizeAngle(value, fallback = 0) {
   return Math.atan2(Math.sin(angle), Math.cos(angle));
 }
 
+function validStair(raw) {
+  if(!raw||typeof raw!=='object'||raw.axis!=='x')return null;
+  const startX=finite(raw.startX,NaN),endX=finite(raw.endX,NaN);
+  const startZ=finite(raw.startZ,NaN),endZ=finite(raw.endZ,NaN);
+  const width=finite(raw.width,NaN),startY=finite(raw.startY,0),endY=finite(raw.endY,NaN);
+  if(![startX,endX,startZ,endZ,width,startY,endY].every(Number.isFinite))return null;
+  if(Math.abs(startX)>52||Math.abs(endX)>52||Math.abs(startZ)>52||Math.abs(endZ)>52||
+     Math.abs(endX-startX)<2||Math.abs(endZ-startZ)>.05||width<1||width>5||
+     startY<0||endY<1||endY>4)return null;
+  return {axis:'x',startX,endX,startZ,endZ,width,startY,endY};
+}
+function stairHeightAt(room,x,z) {
+  let highest=0;
+  for(const stair of room.stairs||[]) {
+    if(Math.abs(z-stair.startZ)>stair.width/2)continue;
+    const t=(x-stair.startX)/(stair.endX-stair.startX);
+    if(t>=0&&t<=1)highest=Math.max(highest,stair.startY+(stair.endY-stair.startY)*t);
+  }
+  return highest;
+}
 function validCollider(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const minX=finite(raw.minX,NaN), maxX=finite(raw.maxX,NaN), minZ=finite(raw.minZ,NaN), maxZ=finite(raw.maxZ,NaN);
@@ -76,6 +96,7 @@ function groundAt(room,x,z,feetY=0) {
     if(feetY<b.top-.18)continue;
     y=Math.max(y,b.top);
   }
+  y=Math.max(y,stairHeightAt(room,x,z));
   return y;
 }
 function boxBlocks(box,x,z,feet,height,radius,permitBox) {
@@ -123,7 +144,11 @@ function movementBlocked(room,player,from,to,pose) {
   const scale=scaleOf(player),radius=PLAYER_COLLISION_RADIUS*scale,height=heightOf({...player,pose}),dist=Math.hypot(to.x-from.x,to.z-from.z),steps=Math.max(1,Math.ceil(dist/.16));
   const permit=player.climbPermit&&player.climbPermit.expiresAt>=Date.now()?player.climbPermit:null;
   if(pose==='climb'&&permit){const top=permit.box?.top??permit.ladder?.top??3.2;if(to.y>top+.95||to.y<-.05)return true;if(permit.box&&!insideRect(to.x,to.z,permit.box,1.15))return true;if(permit.ladder&&Math.hypot(to.x-permit.ladder.x,to.z-permit.ladder.z)>2.55)return true;}
-  for(let i=1;i<=steps;i++){const t=i/steps,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t;for(const b of room.colliders||[])if(boxBlocks(b,x,z,from.y,height,radius,pose==='climb'&&permit?.box===b?b:null))return true;}
+  for(let i=1;i<=steps;i++){
+    const t=i/steps,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t;
+    const feet=from.y+(to.y-from.y)*t;
+    for(const b of room.colliders||[])if(boxBlocks(b,x,z,feet,height,radius,pose==='climb'&&permit?.box===b?b:null))return true;
+  }
   const support=groundAt(room,to.x,to.z,to.y);if(pose!=='climb'&&to.y>support+1.8*scale)return true;
   return false;
 }
@@ -131,9 +156,9 @@ function movementBlocked(room,player,from,to,pose) {
 function pickSpawnPosition(room, player, reserved = []) {
   for (let attempt = 0; attempt < 160; attempt++) {
     const candidate = {
-      x: (Math.random() - 0.5) * 108,
+      x: (Math.random() - 0.5) * 90,
       y: 0,
-      z: (Math.random() - 0.5) * 108
+      z: (Math.random() - 0.5) * 90
     };
     if (Math.hypot(candidate.x, candidate.z - 9) < 7.0) continue;
     // The aquarium's main tank is a sealed display; never place a player inside it.
@@ -406,7 +431,7 @@ io.on('connection', socket => {
       phaseEndsAt: 0,
       result: null,
       players: new Map(),
-      colliders: [], ladders: [], collidersReady: false,
+      colliders: [], ladders: [], stairs: [], collidersReady: false,
       timer: null,
       lastChat: new Map(),
       lastPaint: new Map(),
@@ -534,7 +559,8 @@ io.on('connection', socket => {
     const boxes = payload.boxes.map(validCollider).filter(Boolean);
     if (boxes.length < 4) return ack({ ok:false, error:'当たり判定データが不足しています。' });
     const ladders = Array.isArray(payload.ladders) ? payload.ladders.slice(0,60).map(raw=>({x:clamp(finite(raw?.x),-47,47),z:clamp(finite(raw?.z),-47,47),top:clamp(finite(raw?.top,2.5),.5,6),radius:clamp(finite(raw?.radius,1.7),.5,3)})) : [];
-    room.colliders=boxes; room.ladders=ladders; room.collidersReady=true;
+    const stairs = Array.isArray(payload.stairs) ? payload.stairs.slice(0,16).map(validStair).filter(Boolean) : [];
+    room.colliders=boxes; room.ladders=ladders; room.stairs=stairs; room.collidersReady=true;
     io.to(room.code).emit('map:colliders-ready',{code:room.code,mapId:room.mapId,count:boxes.length});
     ack({ok:true,count:boxes.length});
   });
@@ -554,9 +580,9 @@ io.on('connection', socket => {
     if (room.phase === 'search' && player.team === 'hider' && player.found) return;
     if (room.phase === 'prep' && player.team === 'seeker') return;
     if (room.phase === 'ended') return;
-    const x = clamp(finite(payload.x, player.position.x), -59, 59);
+    const x = clamp(finite(payload.x, player.position.x), -51, 51);
     const y = clamp(finite(payload.y, player.position.y), 0, 4.5);
-    const z = clamp(finite(payload.z, player.position.z), -59, 59);
+    const z = clamp(finite(payload.z, player.position.z), -51, 51);
     const now = Date.now();
     const elapsed = clamp((now - (player.lastMoveAt || now)) / 1000, 0.04, 0.4);
     const dx = x - player.position.x;
