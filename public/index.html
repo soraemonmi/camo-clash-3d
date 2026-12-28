@@ -2554,7 +2554,39 @@
       addPerimeter(cfg.wall,cfg.trim);
       addStageLighting(currentMapId);
       buildRealisticStageLayout(currentMapId,cfg);
+      addRealisticStageRoof(currentMapId,cfg);
       syncCollisionBounds();
+    }
+
+    function addRealisticStageRoof(mapId,cfg) {
+      if(mapId==='school'){
+        addFlatRoof('学校本館屋根',0,0,50,49,4.08,'#74817d','#59655f');
+      }else if(mapId==='home'){
+        addGableRoof('住宅切妻屋根',0,0,47,47,3.72,5.65,'#705044','#594438');
+      }else if(mapId==='mall'){
+        addFlatRoof('ショッピングモール大屋根',0,0,52,54,4.92,'#909b9b','#687677');
+        addFlatRoof('シネマ棟屋根',-35,13,18,20,4.95,'#646a70','#4f565c');
+      }else if(mapId==='sewer'){
+        addFlatRoof('地下水路コンクリート天井',0,0,40,90,5.15,'#4c5d59','#3b4946');
+      }else if(mapId==='museum'){
+        addFlatRoof('美術館展示棟屋根',0,0,52,50,4.32,'#8e8778','#766f63');
+      }else if(mapId==='warehouse'){
+        addFlatRoof('倉庫鋼板屋根',0,0,52,52,6.42,'#687572','#4d5b58');
+      }else if(mapId==='mansion'){
+        addGableRoof('洋館大屋根',0,0,52,52,4.55,6.85,'#4b3832','#352b29');
+      }else if(mapId==='hotel'){
+        addFlatRoof('ホテル本館屋根',0,0,52,54,4.52,'#89938f','#656f6e');
+        addFlatRoof('ホテルレストラン棟屋根',0,-35,30,15,4.05,'#817d75','#615b53');
+      }else if(mapId==='backrooms'){
+        addFlatRoof('研究施設天井',0,0,52,52,3.95,'#b0ad82','#827f5f');
+      }else if(mapId==='aquarium'){
+        const dome=new THREE.Mesh(new THREE.SphereGeometry(39,56,28,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#83b7c1',transparent:true,opacity:.25,roughness:.22,metalness:.05,side:THREE.DoubleSide,depthWrite:false}));
+        dome.name='水族館ガラスドーム';dome.scale.y=.22;dome.position.set(0,0,0);dome.castShadow=false;dome.receiveShadow=true;scene.add(dome);worldMeshes.push(dome);
+        registerRoofMesh(dome,-39,39,-39,39,10.2);
+        const rim=new THREE.Mesh(new THREE.TorusGeometry(38.6,.18,12,80),mat('#527b84',.4));rim.rotation.x=Math.PI/2;rim.position.y=.06;scene.add(rim);worldMeshes.push(rim);
+      }else if(mapId==='alley'){
+        for(const side of [-1,1])for(const z of [-32,-12,8,28])addFlatRoof('商店街店舗屋根',side*34,z,11.5,14,4.28,side<0?'#665044':'#596b63','#463b34');
+      }
     }
 
     function buildRealisticStageLayout(mapId,cfg) {
@@ -2692,12 +2724,7 @@
         wallRunZ('school north exterior',-24,-25,25,[{at:0,width:2.2,kind:'door'}],3.75);
         wallRunZ('school south exterior',24,-25,25,[{at:0,width:3.0,kind:'door'}],3.75);
         roomFloor('school corridor tile',0,0,8.1,46,'#bfc3bb');
-        wallRunX('school corridor west wall',-4.25,-23.9,23.9,[
-          {at:-15,width:1.9,kind:'door'},{at:1.5,width:1.9,kind:'door'},{at:17,width:1.9,kind:'door'}
-        ],3.65,'#d8dbd4');
-        wallRunX('school corridor east wall',4.25,-23.9,23.9,[
-          {at:-15,width:1.9,kind:'door'},{at:1.5,width:1.9,kind:'door'},{at:17,width:1.9,kind:'door'}
-        ],3.65,'#d8dbd4');
+        // Corridor partitions for ordinary classrooms are created with each room below.
         // Two ordinary classrooms on each side, with the blackboard at the front and desks aligned toward it.
         addClassroom('1年1組',-1,-15,-22.0);
         addClassroom('1年2組',-1,1.5,-6.8);
@@ -2706,6 +2733,8 @@
         // Four south-side school rooms: staff room, nurse room, library and science lab.
         wallRunZ('school west special-room divider',10.2,-24.7,-4.35,[],3.65,'#d4d8d2');
         wallRunZ('school east special-room divider',10.2,4.35,24.7,[],3.65,'#d4d8d2');
+        wallRunX('school south corridor west wall',-4.25,10.3,23.8,[{at:17,width:1.9,kind:'door'}],3.65,'#d8dbd4');
+        wallRunX('school south corridor east wall',4.25,10.3,23.8,[{at:17,width:1.9,kind:'door'}],3.65,'#d8dbd4');
         wallRunX('school west special divider',-14.4,10.3,23.8,[{at:17,width:1.5,kind:'door'}],3.5,'#d4d8d2');
         wallRunX('school east special divider',14.4,10.3,23.8,[{at:17,width:1.5,kind:'door'}],3.5,'#d4d8d2');
         addDoorSign('保健室 sign',-4.12,17,'保健室','+x','#718c88');
@@ -2760,16 +2789,18 @@
         wallRunX('体育館 east wall',50,-29,5,[],7.4,'#aab4b0');
         wallRunZ('体育館 north wall',-29,26,50,[],7.4,'#aab4b0');
         wallRunZ('体育館 south wall',5,26,50,[],7.4,'#aab4b0');
-        addBox('体育館 roof',38,7.25,-12,24,.34,34,'#76827e');
+        addFlatRoof('体育館屋根',38,-12,24,34,7.4,'#76827e','#596762');
         for(const x of [29,47])for(const z of [-22,-3])ceilingLamp('体育館 ceiling light',x,z,6.75,'#e6e6da');
         // Court markings and basketball goals.
         addBox('体育館 center line',38,.012,-12,.045,.02,32,'#f0eadc');
-        addBox('体育館 center circle',38,.012,-12,3.6,.02,3.6,'#e8dfce');
+        const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(1.8,.035,8,48),mat('#f0eadc'));
+        centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(38,.035,-12);scene.add(centerCircle);worldMeshes.push(centerCircle);
         for(const z of [-25,1]){
           addBox('体育館 key line',38,.014,z,12,.02,.06,'#f0eadc');
-          addBox('体育館 backboard',38,3.0,z,.08,1.05,1.8,'#e6e5dc');
-          addBox('体育館 hoop support',38,2.15,z,.20,2.3,.20,'#66716f');
-          addCylinder('体育館 hoop ring',38,2.48,z+(z<0?-.8:.8),.42,.42,.06,'#c58b54',18);
+          addBox('体育館 backboard',38,3.0,z,1.8,1.05,.08,'#e6e5dc');
+          addBox('体育館 hoop support',38,2.15,z+(z<0?-.72:.72),.20,2.3,.20,'#66716f');
+          const hoop=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,8,24),mat('#c58b54'));
+          hoop.rotation.x=Math.PI/2;hoop.position.set(38,2.48,z+(z<0?-.35:.35));scene.add(hoop);worldMeshes.push(hoop);
         }
         addBox('体育館 scoreboard',38,5.6,-28.55,3.0,1.15,.12,'#34464a');
         for(const x of [29,47])for(let z=-22;z<=-2;z+=6)addBench('体育館 bleacher',x,z,'#7c8581');
@@ -2790,6 +2821,9 @@
         for(const x of [-18,-13,-8,8,13,18])addPlant(x,29,.72,'#8e7a62','#5d8055');
         addBox('school covered walkway',0,0,25.8,8,.12,2.8,'#9b9d90',{solid:true,platform:true});
         for(const x of [-3.7,3.7])addBox('school covered walkway post',x,0,25.8,.14,2.7,.14,cfg.trim,{solid:true});
+        roomFloor('school gym connector path',25.5,2.5,1.0,29,'#a2a79c');
+        addBox('school gym connector canopy',25.5,2.5,3.0,.1,.12,29,'#7c8982');
+        for(const z of [-11,2,15])addBox('school gym connector post',25.5,0,z,.12,2.55,.12,cfg.trim,{solid:true});
         roomLight('体育館 light',38,-12,5.8,'#eee9da',12,26);
       }else if(mapId==='home'){
         wallRunX('住宅 west exterior',-23,-23,23,[{at:-15,width:2,kind:'window'},{at:-5,width:2,kind:'window'},{at:7,width:2,kind:'window'}],3.6);
@@ -2880,11 +2914,11 @@
         addBox('mall information desk',0,0,21,4.2,1.05,1.25,'#849894',{solid:true});
         addBox('mall directory screen',0,1.15,20.35,2.0,1.0,.06,'#29454b');
         for(const x of [-5,5])addPlant(x,16,1.05,'#8d7965','#63805c');
-        for(const x of [-9,-3,3,9])addCafeTable('food court table',x,-17,'#a18a6c');
-        addBox('food court counter',0,0,-24.5,15,.98,1.25,'#927a60',{solid:true});
-        addBox('food court menu board',0,2.2,-25.1,7,1.2,.08,'#465c5d');
-        addBox('mall kitchen pass',0,1.0,-25.15,2.2,.65,.08,'#d0c8b5');
-        for(const x of [-13,13])addBox('food court waste station',x,0,-17,1.1,1.25,.95,'#64756f',{solid:true});
+        for(const x of [-5,1,7])addCafeTable('food court table',x,-18,'#a18a6c');
+        addBox('food court counter',-4.8,0,-23.7,4.8,.98,1.25,'#927a60',{solid:true});
+        addBox('food court menu board',-4.8,2.2,-24.35,4.4,1.2,.08,'#465c5d');
+        addBox('mall kitchen pass',-4.8,1.0,-24.35,1.8,.65,.08,'#d0c8b5');
+        for(const x of [10,12])addBox('food court waste station',x,0,-18,1.1,1.25,.95,'#64756f',{solid:true});
         // Connected cinema wing behind the west storefront, with its own ticket entrance and seating.
         wallRunX('cinema west wall',-44,3,23,[],4.8,'#777d82');
         wallRunX('cinema east wall',-26,3,23,[{at:13,width:2.2,kind:'door'}],4.8,'#777d82');
@@ -2975,8 +3009,11 @@
         addBox('warehouse packing bench',-18,0,17,7,.9,1.45,'#987b57',{solid:true});
         addBox('warehouse conveyor',-13,0,12,2.6,.8,8.0,'#52615d',{solid:true,platform:true});
         for(let z=9;z<=15;z+=1.2)addCylinder('warehouse conveyor roller',-13,.82,z,.08,.08,2.45,'#a3aaa4',10);
-        addBox('warehouse dispatch office',17,0,17,13,3.4,12,'#8c968e',{solid:true});
-        addBox('warehouse office window',10.35,1.8,17, .05,1.25,4.2,'#9ebdc0',{material:{transparent:true,opacity:.45,roughness:.2}});
+        roomFloor('warehouse dispatch office floor',17,17,13,12,'#a8aaa0');
+        wallRunX('warehouse dispatch west wall',10.5,11,23,[{at:17,width:1.8,kind:'door'},{at:20,width:3.6,kind:'window'}],3.4,'#8c968e');
+        wallRunX('warehouse dispatch east wall',23.5,11,23,[],3.4,'#8c968e');
+        wallRunZ('warehouse dispatch north wall',11,10.5,23.5,[],3.4,'#8c968e');
+        wallRunZ('warehouse dispatch south wall',23,10.5,23.5,[],3.4,'#8c968e');
         addBox('warehouse office desk',15,.05,15,3.0,.82,1.1,'#866c4e',{solid:true});
         addOfficeChair(15,16.4);
         addVendingMachine('warehouse vending machine',22,21,'#586f6a');
@@ -3019,14 +3056,15 @@
         addBox('mansion bedroom bed',-14,0,18,3.5,.5,2.5,'#b6c1be',{solid:true,platform:true});
         addBox('mansion bed head',-14,.48,16.75,3.6,.85,.18,'#76563e');
         addBox('mansion wardrobe',-21,0,18,1.2,2.1,2.7,'#604a3a',{solid:true});
-        addBox('mansion guest bed',14,0,-22,3.3,.5,2.4,'#a9b7b4',{solid:true,platform:true});
-        addBox('mansion guest washstand',21,0,-22,1.2,.85,1.0,'#937c63',{solid:true});
+        addBox('mansion guest bed',14,0,18,3.3,.5,2.4,'#a9b7b4',{solid:true,platform:true});
+        addBox('mansion guest headboard',14,.48,16.75,3.4,.82,.18,'#755a44');
+        addBox('mansion guest washstand',21,0,18,1.2,.85,1.0,'#937c63',{solid:true});
         // Staircase centerpiece and chandelier.
         for(let i=0;i<9;i++)addBox('mansion staircase step',-2.7+i*.55, i*.19,6+i*.42,3.1,.20,.62,'#8b7053',{solid:true,platform:true});
         addBox('mansion staircase landing',2.0,1.65,10.0,3.4,.22,2.4,'#9b8468',{solid:true,platform:true});
-        addBox('mansion chandelier chain',0,3.8,0,.08,1.1,.08,'#a48d60');
-        for(let a=0;a<6;a++)addSphere('mansion chandelier bulb',Math.cos(a*Math.PI/3)*.8,3.3,Math.sin(a*Math.PI/3)*.8,.12,.12,.12,'#f0d69a');
-        roomLight('mansion chandelier light',0,0,3.5,'#f5d8a8',12,24);
+        addBox('mansion chandelier chain',0,3.2,0,.08,.8,.08,'#a48d60');
+        for(let a=0;a<6;a++)addSphere('mansion chandelier bulb',Math.cos(a*Math.PI/3)*.8,2.85,Math.sin(a*Math.PI/3)*.8,.12,.12,.12,'#f0d69a');
+        roomLight('mansion chandelier light',0,0,3.0,'#f5d8a8',12,24);
       }else if(mapId==='hotel'){
         // Front lobby, a straight guest corridor, six rooms and a restaurant at the rear.
         wallRunX('hotel west exterior',-25,-27,27,[{at:-18,width:2,kind:'window'},{at:-4,width:2,kind:'window'},{at:10,width:2,kind:'window'}],4.2);
@@ -3075,7 +3113,7 @@
         addBox('hotel laundry washer',18,0,-36,1.2,1.1,1.1,'#d4dad8',{solid:true});
         addBox('hotel laundry dryer',22,0,-36,1.2,1.1,1.1,'#bfcac7',{solid:true});
         addBookshelf('hotel linen shelf',20,-31,0,'#87745f');
-        addVendingMachine('hotel vending machine',-19,-40,'#526f73');
+        addVendingMachine('hotel vending machine',-12,-38,'#526f73');
         for(const x of [-12,12])ceilingLamp('hotel corridor lamp',x,0,3.85,'#f1e3c5');
         roomLight('hotel lobby light',0,16,3.2,'#ffe2b7',10,22);
       }else if(mapId==='backrooms'){
