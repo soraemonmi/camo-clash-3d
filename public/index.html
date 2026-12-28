@@ -1051,6 +1051,8 @@
       addBox(name+' 2階床 北',cx,floorY,-4.1,width,.2,4.9,cfg.floor[1],{solid:true,platform:true});
       addBox(name+' 2階床 南',cx,floorY,4.1,width,.2,4.9,cfg.floor[1],{solid:true,platform:true});
       addBox(name+' 2階階段上踊り場',cx+stairSide*3.6,floorY,0,4.8,.2,2.4,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 2階階段上連絡床 北',cx+stairSide*3.6,floorY,-1.425,4.8,.2,.45,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 2階階段上連絡床 南',cx+stairSide*3.6,floorY,1.425,4.8,.2,.45,cfg.floor[1],{solid:true,platform:true});
       addWalkableStaircase(name+' 2階階段',cx,cfg);
       // Edge trim and guard rails keep players on the upper level.
       addBox(name+' 北手すり',cx,floorTop,-6.48,width,.88,.16,cfg.trim,{solid:true});
