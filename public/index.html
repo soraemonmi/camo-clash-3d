@@ -622,13 +622,13 @@
       mesh.castShadow = true; mesh.receiveShadow = true;
       mesh.userData.sampleColor = color;
       scene.add(mesh); worldMeshes.push(mesh);
-      if (options.platform || options.solid) {
+      const thinWall= Math.min(w,d) <= .42;
+      const climbable=!!options.climbable || (!!options.solid && thinWall && h>=1.2 && h<=4.4);
+      if (options.platform || options.solid || climbable) {
         const standable = !!options.platform || (!!options.solid && h <= 1.45 && y >= -.05);
-        platformBounds.push({ minX: x - w/2, maxX: x + w/2, minZ: z - d/2, maxZ: z + d/2, minY: y, top: y + h, platform: standable, climbable: !!options.climbable, name });
+        platformBounds.push({ minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y,top:y+h,platform:standable,climbable,name });
       }
-      if (options.climbable) {
-        climbSurfaces.push({name,x,z,w,d,h:y+h,top:y+h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
-      }
+      if (climbable) climbSurfaces.push({name,x,z,w,d,h:y+h,top:y+h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
       return mesh;
     }
     function addCylinder(name, x, y, z, radiusTop, radiusBottom, height, color, segments = 18, options = {}) {
@@ -648,11 +648,7 @@
       for(let i=0;i<7;i++) { const a=i*Math.PI*2/7; const leaf=addSphere('葉',x+Math.cos(a)*.28*scale,.95*scale+Math.sin(i*1.6)*.12*scale,z+Math.sin(a)*.28*scale,.18*scale,.37*scale,.09*scale,leafColor); leaf.rotation.z=-Math.cos(a)*.65; leaf.rotation.x=Math.sin(a)*.55; }
     }
     function addWall(name, x, z, w, h, d, color) {
-      const mesh = addBox(name,x,0,z,w,h,d,color,{solid:true,climbable:h >= 1.2 && h <= 3.55});
-      // Low partition walls can be climbed if the player jumps high enough to reach the top.
-      // Tall perimeter walls remain non-climbable.
-      if (h >= 1.2 && h <= 3.55) climbSurfaces.push({name,x,z,w,h,d,top:h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
-      return mesh;
+      return addBox(name,x,0,z,w,h,d,color,{solid:true,climbable:h>=1.2&&h<=4.4});
     }
     function addFrame(name,x,y,z,w,h,color='#9a7956',front='z') {
       addBox(`${name} frame`,x,y,z,w,h,.09,color);
@@ -788,18 +784,18 @@
       const centers=[-45,-15,15,45];
       for(let ix=0;ix<centers.length;ix++)for(let iz=0;iz<centers.length;iz++){
         const x=centers[ix],z=centers[iz];
-        const panel=addBox('ステージ全域 天井パネル',x,7.62,z,30,.24,30,(ix+iz)%2?palette[0]:palette[1],{roughness:.86});
-        registerRoofMesh(panel,x-15,x+15,z-15,z+15,8.35);
-        addBox('天井照明フレーム',x,7.31,z,3.4,.07,.72,'#a8aaa0');
-        addBox('天井照明 発光面',x,7.385,z,3.05,.025,.48,'#e8e3c9',{material:{emissive:'#c9c19a',emissiveIntensity:.28},roughness:.3});
+        const panel=addBox('ステージ全域 天井パネル',x,9.32,z,30,.24,30,(ix+iz)%2?palette[0]:palette[1],{roughness:.86});
+        registerRoofMesh(panel,x-15,x+15,z-15,z+15,10.05);
+        addBox('天井照明フレーム',x,9.01,z,3.4,.07,.72,'#a8aaa0');
+        addBox('天井照明 発光面',x,9.085,z,3.05,.025,.48,'#e8e3c9',{material:{emissive:'#c9c19a',emissiveIntensity:.28},roughness:.3});
       }
       for(const beam of [-60,-30,0,30,60]){
-        addBox('天井構造 梁X',beam,7.25,0,.22,.32,120,palette[0]);
-        addBox('天井構造 梁Z',0,7.25,beam,120,.32,.22,palette[0]);
+        addBox('天井構造 梁X',beam,8.95,0,.22,.32,120,palette[0]);
+        addBox('天井構造 梁Z',0,8.95,beam,120,.32,.22,palette[0]);
       }
       for(const x of [-54,54])for(const z of [-54,54]){
-        addBox('天井構造 支柱',x,0,z,.42,7.62,.42,cfg.trim,{solid:true});
-        addBox('天井構造 柱頭',x,7.42,z,.72,.32,.72,cfg.wall);
+        addBox('天井構造 支柱',x,0,z,.42,9.32,.42,cfg.trim,{solid:true});
+        addBox('天井構造 柱頭',x,9.12,z,.72,.32,.72,cfg.wall);
       }
     }
 
@@ -1024,14 +1020,18 @@
         for(let i=0;i<4;i++) addBox(name+' 本・備品',x-.55+i*.36,baseY+y+.12,z-.12,.22,.36,.24,['#9c6b57','#637f74','#bd9c60','#697f9f'][i]);
       }
     }
-    function addSecondFloorWing(name,cx,mapId,cfg) {
+    function addSecondFloorWing(name,cx,mapId,cfg,connectsCenter=false) {
       const floorY=2.8, floorTop=3.0, width=12.4, depth=13.2;
       addBox(name+' 2階床',cx,floorY,0,width,.2,depth,cfg.floor[1],{solid:true,platform:true});
       // Edge trim and guard rails keep players on the upper level.
       addBox(name+' 北手すり',cx,floorTop,-6.48,width,.88,.16,cfg.trim,{solid:true});
       addBox(name+' 南手すり',cx,floorTop,6.48,width,.88,.16,cfg.trim,{solid:true});
       addBox(name+' 外側手すり',cx+(cx<0?-6.12:6.12),floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
-      addBox(name+' 内側手すり',cx+(cx<0?6.12:-6.12),floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
+      const innerRailX=cx+(cx<0?6.12:-6.12);
+      if(connectsCenter){
+        addBox(name+' 内側手すり 北',innerRailX,floorTop,-4.15,.16,.88,4.05,cfg.trim,{solid:true});
+        addBox(name+' 内側手すり 南',innerRailX,floorTop,4.15,.16,.88,4.05,cfg.trim,{solid:true});
+      }else addBox(name+' 内側手すり',innerRailX,floorTop,0,.16,.88,depth,cfg.trim,{solid:true});
       // Structural columns support the floor and roof.
       for(const dx of [-5.72,5.72]) for(const z of [-6.05,6.05]) {
         addBox(name+' 柱',cx+dx,0,z,.34,2.8,.34,cfg.trim,{solid:true});
@@ -1060,7 +1060,7 @@
         const tileB=addBox(name+' 屋根の継ぎ目',cx+xOffset,6.73,2.55,.035,.035,6.8,cfg.wall); tileB.rotation.x=.42;
       }
       // The ladder starts just outside the floor footprint and lands inside the upper room.
-      const ladderX=cx<0?-25.2:25.2;
+      const ladderX=cx<0?cx+7.8:cx-7.8;
       addLadder(name+' 2階階段',ladderX,0,2.8,cx<0?cx+2.3:cx-2.3,0,'x');
 
       if(mapId==='alley') {
@@ -1139,6 +1139,11 @@
     function addSecondFloorArchitecture(mapId,cfg) {
       addSecondFloorWing('西側上階',-33,mapId,cfg);
       addSecondFloorWing('東側上階',33,mapId,cfg);
+      addSecondFloorWing('中央上階 西',-13,mapId,cfg,true);
+      addSecondFloorWing('中央上階 東',13,mapId,cfg,true);
+      addBox('中央2階連絡ブリッジ',0,2.8,0,13.65,.20,2.45,cfg.floor[1],{solid:true,platform:true});
+      for(const z of [-1.30,1.30])addBox('中央2階連絡ブリッジ 手すり',0,3.0,z,13.65,.82,.12,cfg.trim,{solid:true});
+      for(const x of [-6.7,6.7])addBox('中央2階連絡ブリッジ 支柱',x,0,0,.26,3.0,.26,cfg.trim,{solid:true});
     }
     function addStreetLamp(name,x,z) {
       addCylinder(name+' 支柱',x,.02,z,.09,.11,4.8,'#4a5250',12);
@@ -1488,6 +1493,200 @@
       }
     }
 
+
+    function addStagePropDensityPack(mapId,cfg) {
+      const paper=(name,x,y,z,w=.42,d=.30,color='#d9d2c1')=>{
+        addBox(name+' 紙',x,y,z,w,.025,d,color);
+        addBox(name+' 紙の端',x,y+.018,z+d*.34,w*.78,.012,.025,'#b6b09f');
+      };
+      const cup=(name,x,y,z,color='#d8d2c4')=>{
+        addCylinder(name+' カップ',x,y,z,.075,.085,.16,color,16);
+        addBox(name+' 取っ手',x+.09,y+.07,z,.035,.09,.045,color);
+      };
+      const book=(name,x,y,z,angle=0,color='#8c6c50')=>{
+        const b=addBox(name+' 本',x,y,z,.48,.11,.34,color);
+        b.rotation.y=angle;
+        const spine=addBox(name+' 背表紙',x,y+.012,z-.145,.42,.025,.028,'#d6c9ad');
+        spine.rotation.y=angle;
+      };
+      const vent=(name,x,y,z,axis='z')=>{
+        addBox(name+' 換気口',x,y,z,.72,.10,.52,'#727d78');
+        for(let i=-2;i<=2;i++){
+          const slat=addBox(name+' ルーバー',x+i*.12,y+.06,z,.025,.025,.44,'#a3aaa2');
+        }
+      };
+      if(mapId==='alley'){
+        for(const side of [-1,1]){
+          const x=side*37;
+          addBox('路地裏 ガスメーター箱',x,0,-14,.48,1.0,.32,'#697771',{solid:true});
+          addBox('ガスメーター表示窓',x-side*.25,.62,-14,.025,.32,.22,'#b5c7bd');
+          addCylinder('ガス配管',x,0,-14,.035,.035,1.6,'#8b9b91',10);
+          addBox('雨どい縦管',x,0,3,.12,4.0,.12,'#5e6865',{solid:true});
+          addBox('雨どい固定具 上',x+side*.08,3.2,3,.25,.08,.22,'#a2a69a');
+          addBox('雨どい固定具 下',x+side*.08,1.1,3,.25,.08,.22,'#a2a69a');
+          addVendingMachine('路地裏 追加自販機',x-side*3,18,side<0?'#496d7a':'#9a5145');
+          addTrafficCone('路地裏 工事コーン',x-side*2,25);
+          addPlant(x-side*3,31,.8,'#987c62','#597a51');
+        }
+        for(const z of [-16,0,16]) {
+          addBox('店舗 室外機架台',-42,1.0,z,1.5,.18,1.0,'#6b7470',{solid:true,platform:true});
+          addOutdoorAC('店舗 大型室外機',-42,z,'x');
+          addShopSign('路地裏 突出し看板',42,3.7,z,'営業中','left','#665044');
+        }
+      }else if(mapId==='school'){
+        for(const x of [-34,34]){
+          for(const z of [-13,-3,7,17]){
+            addBox('学校 傘立て',x,0,z,.72,.72,.42,'#778985',{solid:true});
+            for(let i=0;i<5;i++)addCylinder('傘の柄',x-.26+i*.13,.74,z,.018,.018,.92,['#6d8da0','#987c65','#738c73'][i%3],8);
+            addBox('学校 清掃用具入れ',x,0,z+2,1.2,1.9,.75,'#8b9288',{solid:true});
+            addCylinder('ほうきの柄',x-.24,0,z+2.2,.025,.025,1.6,'#94785c',8);
+            addSphere('ほうき先',x-.24,.08,z+2.2,.12,.10,.16,'#b9aa8c');
+          }
+        }
+        for(const x of [-29,-23,23,29]){
+          addBox('学校 実験室の流し台',x,0,-25,2.8,.92,.8,'#8d9a96',{solid:true});
+          addCylinder('実験室 水栓',x,1.0,-25,.035,.035,.42,'#a8b4af',10);
+          cup('学校 実験ビーカー',x-.55,.95,-25.22,'#b4c9c3');
+          cup('学校 実験ビーカー',x+.30,.95,-25.22,'#a6bcc1');
+          book('学校 ノート',x,1.0,-24.7,0,'#71879a');
+        }
+        addBox('学校 放送スピーカー',0,3.25,-29,.65,.38,.32,'#566b6c');
+        addBox('学校 廊下案内板',0,2.1,29,2.8,1.3,.12,'#8a765d');
+      }else if(mapId==='home'){
+        for(const x of [-28,-20,20,28]){
+          addBox('住宅 キッチンキャビネット',x,0,-22,2.0,2.1,.72,'#a99b86',{solid:true});
+          for(const z of [-22.25,-21.9]){
+            addBox('住宅 引き出し取手',x,1.3,z,.42,.045,.035,'#5c6460');
+            addBox('住宅 引き出し取手',x,.72,z,.42,.045,.035,'#5c6460');
+          }
+          addBox('住宅 カーテンレール',x,2.8,-15,2.6,.08,.08,'#8f8b7f');
+          addBox('住宅 カーテン',x,1.8,-15,1.1,2.0,.08,'#c4b7a5');
+          addBox('住宅 窓ガラス',x,1.8,-15.12,1.45,1.8,.045,'#a6c0c3',{material:{transparent:true,opacity:.42,roughness:.2}});
+          addPlant(x,12,.8,'#9a8067','#658158');
+        }
+        for(const [x,z] of [[-26,-6],[-20,-6],[20,-6],[26,-6]]){
+          paper('住宅 食卓のレシピ',x,.84,z,.52,.38);
+          cup('住宅 マグカップ',x+.35,.83,z-.12);
+          addCylinder('住宅 皿',x-.34,.83,z,.20,.20,.035,'#e5e0d6',24);
+          addSphere('住宅 果物',x-.34, .94,z,.09,.07,.09,'#c77c50');
+        }
+      }else if(mapId==='mall'){
+        for(const x of [-30,30]){
+          addBox('モール 化粧品棚',x,0,-20,1.2,1.8,4.2,'#9b927f',{solid:true});
+          for(const z of [-21.3,-20.2,-19.1]){
+            for(let row=0;row<3;row++)addBox('モール 商品パッケージ',x-.66+row*.08, .45+row*.4,z,.28,.22,.32,['#a66f62','#78968f','#b49a6b'][row]);
+          }
+          addBox('モール 試着室カーテン',x,0,0,2.1,2.35,.12,'#9e8e82');
+          addBox('モール フィッティング鏡',x,1.25,-.10,1.2,1.75,.04,'#9eb5b6',{material:{metalness:.2,roughness:.18}});
+          addShoppingCart('モール 買い物カゴ',x,15);
+          addPlant(x,24,.9,'#8c7866','#5d8061');
+        }
+        for(const z of [-17,-5,7,19]){
+          addBox('モール 店舗値札',-34,1.55,z,.32,.18,.025,'#e2d7bb');
+          addBox('モール 店舗値札',34,1.55,z,.32,.18,.025,'#e2d7bb');
+        }
+        addShopSign('モール フロア案内',0,4.1,-30,'SHOP / FOOD','left','#647a7c');
+      }else if(mapId==='sewer'){
+        for(const x of [-29,29]){
+          for(const z of [-20,-8,4,16]){
+            addCylinder('水路 点検配管',x,1.25,z,.10,.10,3.8,'#7a8c82',12).rotation.x=Math.PI/2;
+            addCylinder('水路 フランジ',x,1.25,z-1.75,.19,.19,.12,'#b08c58',16);
+            addBox('水路 ケーブルラック',x,3.15,z, .28,.14,3.2,'#586c66');
+            addCylinder('水路 電線',x,3.27,z,.035,.035,3.0,'#323e3d',8);
+            addBox('水路 点検標識',x,2.25,z-1.0,.74,.55,.05,'#b27a4e');
+          }
+        }
+        for(const z of [-18,-6,6,18]){
+          addBox('水路 グレーチング蓋',0,.22,z,5.4,.08,.65,'#6e8179');
+          addBox('水路 グレーチング桟',0,.28,z,5.2,.035,.035,'#a0aaa0');
+        }
+      }else if(mapId==='museum'){
+        for(const x of [-30,30]){
+          for(const z of [-18,-6,6,18]){
+            addBox('美術館 展示説明パネル',x,1.2,z,1.1,1.5,.08,'#c8c0b1');
+            addBox('美術館 説明札',x,1.6,z-.06,.72,.48,.025,'#ece6d9');
+            addDisplayStand('美術館 小型展示台',x+2.0,z,'#9d9280',['#a78969','#788a81','#8a8297'][Math.abs(z)%3]);
+            addMiniStatue('美術館 小彫刻',x+2.0,z,.0);
+          }
+        }
+        for(const x of [-12,0,12]){
+          for(const z of [-24,24]){
+            addCylinder('美術館 ロープポール',x,0,z,.06,.06,1.0,'#a88b5b',12);
+            addSphere('美術館 ポール先端',x,1.05,z,.12,.12,.12,'#c9ad75');
+          }
+        }
+      }else if(mapId==='warehouse'){
+        for(const x of [-30,30]){
+          for(const z of [-18,-6,6,18]){
+            addBox('倉庫 木製パレット',x,0,z,2.0,.16,1.4,'#98744c',{solid:true,platform:true});
+            for(let i=0;i<3;i++)addBox('倉庫 パレット板',x-.7+i*.7,.18,z, .11,.07,1.35,'#c0a075');
+            for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+              addBox('倉庫 荷物段ボール',x-.48+col*.95,.25+row*.82,z,.86,.72,.82,['#b69669','#a9875d','#8c806b'][row+col]);
+              addBox('倉庫 梱包テープ',x-.48+col*.95,.62+row*.82,z-.42,.08,.75,.035,'#d8c99f');
+            }
+          }
+        }
+        // A small forklift silhouette with fork carriage, mast and visible wheels.
+        addBox('倉庫 フォークリフト車体',-25,0,0,1.3,.72,2.2,'#c5a34f',{solid:true});
+        for(const x of [-25.48,-24.52])for(const z of [-.72,.72]){
+          const wheel=addCylinder('倉庫 フォークリフト車輪',x,.18,z,.22,.22,.18,'#303739',16);wheel.rotation.z=Math.PI/2;
+        }
+        addBox('倉庫 フォークリフト支柱',-25.55,1.25,-.72,.12,2.1,.12,'#606d67');
+        addBox('倉庫 フォークリフト支柱',-24.45,1.25,-.72,.12,2.1,.12,'#606d67');
+        addBox('倉庫 フォーク',-25, .13,-1.7,.12,.12,1.7,'#aeb3aa');
+      }else if(mapId==='mansion'){
+        for(const x of [-30,30]){
+          for(const z of [-18,-6,6,18]){
+            addFrame('洋館 アンティーク額',x,1.5,z,.95,1.25,'#876b4d');
+            addBox('洋館 壁面モールディング',x,2.65,z,.09,.09,2.0,'#b69b7a');
+            addVase('洋館 陶器花瓶',x+1.3,z,'#90765c');
+            addPlant(x-1.2,z,.82,'#8e755f','#516f50');
+          }
+        }
+        for(const x of [-12,0,12]){
+          addBox('洋館 シャンデリア吊り金具',x,6.7,-12,.12,.5,.12,'#947c58');
+          for(let side=-1;side<=1;side++){
+            addCylinder('洋館 シャンデリア腕',x+side*.35,6.4,-12,.035,.035,.72,'#b09970',10);
+            addSphere('洋館 シャンデリア電球',x+side*.35,6.05,-12,.09,.11,.09,'#e7d6a3');
+          }
+        }
+      }else if(mapId==='hotel'){
+        for(const x of [-30,30]){
+          for(const z of [-18,-6,6,18]){
+            addBox('ホテル 客室用キャビネット',x,0,z,1.2,1.6,.72,'#85725e',{solid:true});
+            addBox('ホテル 客室テレビ',x,1.7,z-.42,1.2,.72,.08,'#283337');
+            addBox('ホテル テレビ画面',x,1.72,z-.47,1.0,.54,.025,'#526d72');
+            addBox('ホテル 荷物置き',x+1.4,0,z,.9,.7,.65,'#92795d',{solid:true});
+            addRoomServiceTray('ホテル 客室トレー',x-.8,z+.9);
+            addDeskLamp('ホテル デスクランプ',x,z+1.2,'#9e8661');
+          }
+        }
+      }else if(mapId==='backrooms'){
+        for(const x of [-30,30]){
+          for(const z of [-18,-6,6,18]){
+            addBox('研究施設 壁面配電盤',x,1.0,z,.9,1.2,.18,'#77785d',{solid:true});
+            for(let i=0;i<4;i++)addBox('研究施設 配電スイッチ',x-.27+i*.18,1.32,z-.12,.09,.18,.035,['#a1a178','#8c9d83','#b68a5d'][i%3]);
+            addBox('研究施設 配線ダクト',x,2.8,z,.22,.22,3.2,'#7e7e60');
+            for(let i=0;i<3;i++)addSphere('研究施設 表示ランプ',x-.3+i*.3,2.42,z-.13,.055,.055,.04,['#c0a66f','#a17b62','#8ba48c'][i]);
+          }
+        }
+        addBox('研究施設 メンテナンスワゴン',-25,0,24,1.4,.72,.72,'#777a60',{solid:true});
+        for(let i=0;i<3;i++)addCylinder('研究施設 ワゴン車輪',-25+i*.45,.14,24,.13,.13,.10,'#3d4440',12);
+      }else if(mapId==='aquarium'){
+        for(const x of [-30,30]){
+          for(const z of [-18,-6,6,18]){
+            addDisplayStand('水族館 小型海洋展示',x,z,'#527b84',['#d29b72','#77b0b0','#93a5bc'][Math.abs(z)%3]);
+            addBox('水族館 展示説明板',x,1.25,z-.72,.95,1.0,.045,'#527984');
+            addBox('水族館 タッチパネル',x,1.45,z-.77,.55,.42,.03,'#a8d1ce',{material:{emissive:'#4b8790',emissiveIntensity:.18}});
+            for(let i=0;i<3;i++)addSphere('水族館 珊瑚模型',x-.3+i*.3,.34,z+.55,.13,.22,.13,['#c98676','#d2b17d','#77a8a4'][i]);
+          }
+        }
+        for(const x of [-12,0,12]){
+          addSphere('水族館 クラゲ模型',x,3.0,-42,.32,.38,.32,'#b3d0d1');
+          for(let i=0;i<5;i++)addCylinder('水族館 クラゲ触手',x+(i-2)*.10,2.52,-42,.018,.018,.55,'#b3d0d1',8);
+        }
+      }
+    }
     function addOuterDetailPack(mapId,cfg) {
       const corners=[[-51,-51],[51,-51],[-51,51],[51,51]];
       for(let i=0;i<corners.length;i++) {
@@ -2265,6 +2464,7 @@
       addStageMicroDetails(currentMapId,cfg);
       addOuterDetailPack(currentMapId,cfg);
       addStageSignaturePack(currentMapId,cfg);
+      addStagePropDensityPack(currentMapId,cfg);
       addStageRoofPack(currentMapId,cfg);
       addStageCanopy(currentMapId,cfg);
     }
@@ -2319,8 +2519,10 @@
       const isRound=normalizedBodyType==='plump';
       const isCube=normalizedBodyType==='cube';
       if(isRound){
-        const profile=[[0,-.58],[.22,-.58],[.38,-.50],[.50,-.31],[.54,-.05],[.52,.22],[.46,.48],[.37,.70],[.27,.86],[.18,.97],[.08,1.035],[0,1.055]];
+        const profile=[[0,-.58],[.22,-.58],[.38,-.50],[.50,-.31],[.54,-.05],[.52,.20],[.45,.43],[.34,.64],[.24,.76],[.17,.79],[.14,.84],[0,.86]];
         makePart('body',new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),64),upperBody,v(0,.015,0));
+        // A distinct, smooth head silhouette makes the face area readable; it remains completely blank.
+        sphere('head',upperBody,v(0,.91,.005),v(.235,.245,.235),40);
       }else if(isCube){
         roundedBox('body',upperBody,v(0,.08,0),.78,1.10,.60,.055);
         roundedBox('head',upperBody,v(0,.78,.015),.54,.54,.54,.055);
@@ -2348,11 +2550,11 @@
         const kneePivot=new THREE.Group();kneePivot.position.set(0,-.205,0);thighPivot.add(kneePivot);pivots.set(`knee${key}`,kneePivot);
         if(isCube){
           roundedBox(`calf${key}`,kneePivot,v(0,-.055,0),.225,.30,.235,.035);
-          roundedBox(`foot${key}`,kneePivot,v(0,-.16,.06),.26,.13,.37,.035);
+          roundedBox(`foot${key}`,kneePivot,v(0,-.16,-.095),.26,.13,.39,.035);
         }else{
           const radius=isRound?.145:.10;
           capsule(`calf${key}`,kneePivot,v(0,-.055,0),radius,.12);
-          sphere(`foot${key}`,kneePivot,v(0,-.16,.065),isRound?v(.13,.075,.17):v(.105,.065,.15),22);
+          sphere(`foot${key}`,kneePivot,v(0,-.16,-.085),isRound?v(.13,.075,.19):v(.105,.065,.17),22);
         }
       }
 

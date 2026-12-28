@@ -101,9 +101,11 @@ function hasServerLineOfSight(room,seeker,target) {
   return true;
 }
 function findClimbPermit(room,player,payload) {
-  const x=finite(payload.x,player.position.x),z=finite(payload.z,player.position.z),reach=2.2*scaleOf(player);
+  const x=finite(payload.x,player.position.x),z=finite(payload.z,player.position.z);
+  const bodySizeScale=player.bodySize==='small'?.7:player.bodySize==='large'?1.4:1;
+  const reach=2.15*bodySizeScale;
   if(Math.hypot(x-player.position.x,z-player.position.z)>1.0)return null;
-  for(const b of room.colliders||[]){if(!b.climbable)continue;const dx=x<b.minX?b.minX-x:x>b.maxX?x-b.maxX:0;const dz=z<b.minZ?b.minZ-z:z>b.maxZ?z-b.maxZ:0;const d=Math.hypot(dx,dz);if(d<=.95&&Date.now()-(player.lastJumpAt||0)<1400&&b.top>=player.position.y+.55&&b.top<=player.position.y+reach+.5)return {box:b,expiresAt:Date.now()+1900};}
+  for(const b of room.colliders||[]){if(!b.climbable)continue;const dx=x<b.minX?b.minX-x:x>b.maxX?x-b.maxX:0;const dz=z<b.minZ?b.minZ-z:z>b.maxZ?z-b.maxZ:0;const d=Math.hypot(dx,dz);if(d<=.95&&Date.now()-(player.lastJumpAt||0)<1400&&b.top>=player.position.y+.55&&b.top<=player.position.y+reach+.85)return {box:b,expiresAt:Date.now()+1900};}
   for(const l of room.ladders||[])if(Math.hypot(x-l.x,z-l.z)<=Math.min(2,l.radius+.25))return {ladder:l,expiresAt:Date.now()+2400};
   return null;
 }
