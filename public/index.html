@@ -1053,6 +1053,9 @@
       addBox(name+' 2階階段上踊り場',cx+stairSide*3.6,floorY,0,4.8,.2,2.4,cfg.floor[1],{solid:true,platform:true});
       addBox(name+' 2階階段上連絡床 北',cx+stairSide*3.6,floorY,-1.425,4.8,.2,.45,cfg.floor[1],{solid:true,platform:true});
       addBox(name+' 2階階段上連絡床 南',cx+stairSide*3.6,floorY,1.425,4.8,.2,.45,cfg.floor[1],{solid:true,platform:true});
+      const innerConnectorX=cx-stairSide*6.0;
+      addBox(name+' 中央通路接続床 北',innerConnectorX,floorY,-1.4,1.4,.2,.55,cfg.floor[1],{solid:true,platform:true});
+      addBox(name+' 中央通路接続床 南',innerConnectorX,floorY,1.4,1.4,.2,.55,cfg.floor[1],{solid:true,platform:true});
       addWalkableStaircase(name+' 2階階段',cx,cfg);
       // Edge trim and guard rails keep players on the upper level.
       addBox(name+' 北手すり',cx,floorTop,-6.48,width,.88,.16,cfg.trim,{solid:true});
@@ -1189,7 +1192,7 @@
       addSecondFloorWing('中央上階 東',13,mapId,cfg,true);
       for(const [index,cx] of [-13,13].entries())addSecondFloorLifePack(mapId,cx,cfg,index);
       addBox('中央2階連絡ブリッジ',0,2.8,0,13.65,.20,2.45,cfg.floor[1],{solid:true,platform:true});
-      for(const z of [-1.30,1.30])addBox('中央2階連絡ブリッジ 手すり',0,3.0,z,13.65,.82,.12,cfg.trim,{solid:true});
+      for(const z of [-1.30,1.30])addBox('中央2階連絡ブリッジ 手すり',0,3.0,z,8.4,.82,.12,cfg.trim,{solid:true});
       for(const x of [-6.7,6.7])addBox('中央2階連絡ブリッジ 支柱',x,0,0,.26,3.0,.26,cfg.trim,{solid:true});
     }
     function addStreetLamp(name,x,z) {
