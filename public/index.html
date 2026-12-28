@@ -631,7 +631,7 @@
       const climbable=!!options.climbable || (!!options.solid && thinWall && h>=1.2 && h<=4.4);
       if (options.platform || options.solid || climbable) {
         const standable = !!options.platform || (!!options.solid && h <= 1.45 && y >= -.05);
-        platformBounds.push({ minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y,top:y+h,platform:standable,climbable,name });
+        platformBounds.push({ minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y,top:y+h,platform:standable,climbable,name,shape:'box',mesh,width:w,depth:d });
       }
       if (climbable) climbSurfaces.push({name,x,z,w,d,h:y+h,top:y+h,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
       return mesh;
@@ -639,15 +639,31 @@
     function addCylinder(name, x, y, z, radiusTop, radiusBottom, height, color, segments = 18, options = {}) {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), mat(color, options.roughness ?? .9));
       m.position.set(x, y + height / 2, z); m.castShadow = true; m.receiveShadow = true; m.name = name; m.userData.sampleColor = color;
-      scene.add(m); worldMeshes.push(m); return m;
+      scene.add(m); worldMeshes.push(m);
+      if(options.solid || options.platform || options.climbable) {
+        const radius=Math.max(radiusTop,radiusBottom);
+        const standable=!!options.platform || (!!options.solid && height<=1.45 && y>=-.05);
+        platformBounds.push({minX:x-radius,maxX:x+radius,minZ:z-radius,maxZ:z+radius,minY:y,top:y+height,platform:standable,climbable:!!options.climbable,name,shape:'cylinder',centerX:x,centerZ:z,radius});
+      }
+      return m;
     }
     function addSphere(name, x, y, z, sx, sy, sz, color) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), mat(color));
       m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow = true; m.receiveShadow = true; m.name = name; m.userData.sampleColor = color;
       scene.add(m); worldMeshes.push(m); return m;
     }
+    function syncCollisionBounds() {
+      for(const collider of platformBounds) {
+        if(!collider.mesh) continue;
+        collider.mesh.updateWorldMatrix(true,false);
+        const bounds=new THREE.Box3().setFromObject(collider.mesh);
+        collider.minX=bounds.min.x;collider.maxX=bounds.max.x;
+        collider.minY=bounds.min.y;collider.top=bounds.max.y;
+        collider.minZ=bounds.min.z;collider.maxZ=bounds.max.z;
+      }
+    }
     function addPlant(x,z,scale=1,potColor='#ad8061',leafColor='#547852',baseY=0) {
-      addCylinder('植木鉢',x,baseY+.02*scale,z,.34*scale,.42*scale,.58*scale,potColor);
+      addCylinder('植木鉢',x,baseY+.02*scale,z,.34*scale,.42*scale,.58*scale,potColor,18,{solid:true});
       addCylinder('土',x,baseY+.52*scale,z,.32*scale,.32*scale,.05*scale,'#4e382b');
       addCylinder('幹',x,baseY+.55*scale,z,.045*scale,.055*scale,.8*scale,'#59734a',8);
       for(let i=0;i<7;i++) { const a=i*Math.PI*2/7; const leaf=addSphere('葉',x+Math.cos(a)*.28*scale,baseY+.95*scale+Math.sin(i*1.6)*.12*scale,z+Math.sin(a)*.28*scale,.18*scale,.37*scale,.09*scale,leafColor); leaf.rotation.z=-Math.cos(a)*.65; leaf.rotation.x=Math.sin(a)*.55; }
@@ -1006,8 +1022,8 @@
       }
     }
     function addCafeTable(name,x,z,color='#9b8061') {
-      addCylinder(name+' 脚',x,.08,z,.09,.09,.72,'#656c6b',12);
-      addCylinder(name+' 天板',x,.8,z,.78,.78,.13,color,20);
+      addCylinder(name+' 脚',x,.08,z,.09,.09,.72,'#656c6b',12,{solid:true});
+      addCylinder(name+' 天板',x,.8,z,.78,.78,.13,color,20,{solid:true,platform:true});
       for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) {
         const chair=addBox(name+' 椅子',x+Math.cos(a)*1.08,.42,z+Math.sin(a)*1.08,.62,.14,.62,'#71807a',{solid:true});
         chair.rotation.y=-a;
@@ -2457,8 +2473,16 @@
         mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;mesh.userData.sampleColor=color;
         mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
         items.forEach((item,index)=>{
-          helper.position.set(item.x,item.y+item.h/2,item.z);helper.rotation.set(0,item.rotation,0);
+          // put() stores the instance center, matching THREE.Object3D.position.
+          helper.position.set(item.x,item.y,item.z);helper.rotation.set(0,item.rotation,0);
           helper.scale.set(item.w,item.h,item.d);helper.updateMatrix();mesh.setMatrixAt(index,helper.matrix);
+          const minY=item.y-item.h/2, top=item.y+item.h/2;
+          if(item.w>=.38 && item.h>=.28 && item.d>=.28) {
+            const c=Math.abs(Math.cos(item.rotation)),s=Math.abs(Math.sin(item.rotation));
+            const halfX=(c*item.w+s*item.d)/2,halfZ=(s*item.w+c*item.d)/2;
+            const platform=(item.h<=.22 && item.w>=.65 && item.d>=.45 && minY>=.25 && minY<=1.4);
+            platformBounds.push({minX:item.x-halfX,maxX:item.x+halfX,minZ:item.z-halfZ,maxZ:item.z+halfZ,minY,top,platform,climbable:false,name:'ステージ配置小物',shape:'box'});
+          }
         });
         mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);worldMeshes.push(mesh);
       }
@@ -2591,8 +2615,8 @@
         }
         // Seating is grouped in the food-court area.
         for(const x of [-8,-2,4,10]) for(const z of [10,15]) {
-          addCylinder('フードコートテーブル脚',x,.08,z,.09,.09,.72,'#6b7071',12);
-          addCylinder('フードコートテーブル',x,.8,z, .72,.72,.12,'#a68d72',18);
+          addCylinder('フードコートテーブル脚',x,.08,z,.09,.09,.72,'#6b7071',12,{solid:true});
+          addCylinder('フードコートテーブル',x,.8,z, .72,.72,.12,'#a68d72',18,{solid:true,platform:true});
           for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]) addBox('フードコート椅子',x+Math.cos(a)*1.05,.45,z+Math.sin(a)*1.05,.62,.12,.62,'#687e82',{solid:true});
         }
         for(const x of [-17,17]) { addPlant(x,2,1.25); addBox('ベンチ',x*.75,0,0,2.5,.48,.65,'#8c8d82',{solid:true}); }
@@ -2772,6 +2796,7 @@
       addStageDetailInstances(currentMapId);
       addStageRoofPack(currentMapId,cfg);
       addStageCanopy(currentMapId,cfg);
+      syncCollisionBounds();
     }
     buildMap(currentMapId);
 
@@ -3332,7 +3357,8 @@
       if(ambienceNodes[0]){ambienceNodes[0].frequency.setTargetAtTime(ambientProfile[0],audioContext.currentTime,.35);ambienceNodes[1].frequency.setTargetAtTime(ambientProfile[1],audioContext.currentTime,.35);}
       phase = room.phase;
       if (room.hostId === localId && phase === 'lobby' && !mapCollidersReady) {
-        const boxes = platformBounds.map(b => ({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,minY:b.minY ?? 0,top:b.top,platform:!!b.platform,climbable:!!b.climbable,name:b.name}));
+        syncCollisionBounds();
+        const boxes = platformBounds.map(b => ({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,minY:b.minY ?? 0,top:b.top,platform:!!b.platform,climbable:!!b.climbable,name:b.name,shape:b.shape||'box',centerX:b.centerX,centerZ:b.centerZ,radius:b.radius}));
         const ladders = climbZones.map(z => ({x:z.x,z:z.z,top:z.top,radius:z.radius}));
         const stairs = stairZones.map(stair => ({...stair}));
         socket.emit('map:colliders',{mapId:room.mapId,boxes,ladders,stairs},r=>{mapCollidersReady=!!r?.ok;if(!r?.ok)showToast(r?.error||'ステージ判定を登録できませんでした');updateGameControls();});
@@ -3382,7 +3408,10 @@
     }
 
     // Scene collision, platforms and marked climb routes.
-    function isInsidePlatform(x,z,b) { return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ; }
+    function isInsidePlatform(x,z,b) {
+      if(b.shape==='cylinder') return Math.hypot(x-b.centerX,z-b.centerZ)<=b.radius;
+      return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
+    }
     function groundHeight(x,z,feetY=localAvatar?.position.y??0) {
       let highest=0;
       for(const b of platformBounds) {
@@ -3399,6 +3428,10 @@
       return highest;
     }
     function circleOverlapsRect(x,z,b,radius) {
+      if(b.shape==='cylinder') {
+        const dx=x-b.centerX,dz=z-b.centerZ,total=radius+b.radius;
+        return dx*dx+dz*dz<total*total;
+      }
       const nearestX=Math.max(b.minX,Math.min(b.maxX,x));
       const nearestZ=Math.max(b.minZ,Math.min(b.maxZ,z));
       const dx=x-nearestX,dz=z-nearestZ;

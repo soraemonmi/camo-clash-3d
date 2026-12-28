@@ -82,16 +82,24 @@ function validCollider(raw) {
   const minY=finite(raw.minY,0), top=finite(raw.top,NaN);
   if (![minX,maxX,minZ,maxZ,minY,top].every(Number.isFinite)) return null;
   if (minX < -61 || maxX > 61 || minZ < -61 || maxZ > 61 || maxX <= minX || maxZ <= minZ || top <= minY || top > 8 || minY < -2) return null;
-  return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48)};
+  const shape=raw.shape==='cylinder'?'cylinder':'box';
+  const centerX=shape==='cylinder'?finite(raw.centerX,(minX+maxX)/2):undefined;
+  const centerZ=shape==='cylinder'?finite(raw.centerZ,(minZ+maxZ)/2):undefined;
+  const radius=shape==='cylinder'?clamp(finite(raw.radius,Math.min(maxX-minX,maxZ-minZ)/2),.01,20):undefined;
+  return {minX,maxX,minZ,maxZ,minY,top,platform:!!raw.platform,climbable:!!raw.climbable,name:String(raw.name||'object').slice(0,48),shape,centerX,centerZ,radius};
 }
 function insideRect(x,z,b,r=0) { return x >= b.minX-r && x <= b.maxX+r && z >= b.minZ-r && z <= b.maxZ+r; }
-function circleOverlapsRect(x,z,b,radius) { const nx=clamp(x,b.minX,b.maxX),nz=clamp(z,b.minZ,b.maxZ),dx=x-nx,dz=z-nz; return dx*dx+dz*dz<radius*radius; }
+function insideCollider(x,z,b) { return b.shape==='cylinder' ? Math.hypot(x-b.centerX,z-b.centerZ)<=b.radius : insideRect(x,z,b); }
+function circleOverlapsRect(x,z,b,radius) {
+  if(b.shape==='cylinder'){const dx=x-b.centerX,dz=z-b.centerZ,total=radius+b.radius;return dx*dx+dz*dz<total*total;}
+  const nx=clamp(x,b.minX,b.maxX),nz=clamp(z,b.minZ,b.maxZ),dx=x-nx,dz=z-nz;return dx*dx+dz*dz<radius*radius;
+}
 function scaleOf(p) { const size=p.bodySize==='small'?.7:p.bodySize==='large'?1.4:1; const teamScale=p.team==='hider'?.24:.60; return size*teamScale; }
 function heightOf(p) { const pose=p.pose; const height=['crouch','squat'].includes(pose)?1.28:pose==='lie'?.62:['sit','crossSit'].includes(pose)?1.14:1.88; return height*scaleOf(p); }
 function groundAt(room,x,z,feetY=0) {
   let y=0;
   for(const b of room.colliders||[]) {
-    if(!b.platform||!insideRect(x,z,b)||b.top>3.2)continue;
+    if(!b.platform||!insideCollider(x,z,b)||b.top>3.2)continue;
     if((b.minY??0)>=2.5&&feetY<b.minY-.12)continue;
     if(feetY<b.top-.18)continue;
     y=Math.max(y,b.top);
