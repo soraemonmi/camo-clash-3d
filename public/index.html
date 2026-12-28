@@ -487,6 +487,7 @@
     let previousPointer = { x: 0, y: 0 };
     let localVerticalVelocity = 0;
     const localCorrectionOffset = new THREE.Vector3();
+    const localMoveVelocity = new THREE.Vector3();
     let jumpRequested = false;
     let sprintHeld = false;
     let climbHeld = false;
@@ -774,6 +775,34 @@
       addBox(name+' 東パラペット',x+width/2,y+.16,z,parapet,.38,depth,trim);
       return mesh;
     }
+
+    function addStageCanopy(mapId,cfg) {
+      if(mapId==='aquarium') return;
+      const colors={
+        alley:['#51483f','#625447'],school:['#7d8984','#9aa49c'],home:['#766553','#907b63'],
+        mall:['#8c9998','#a8b5b2'],sewer:['#46544f','#5a6962'],museum:['#999183','#b3a996'],
+        warehouse:['#626e68','#7b8780'],mansion:['#574238','#705547'],hotel:['#87918d','#a2aaa4'],
+        backrooms:['#96936f','#aaa77e']
+      };
+      const palette=colors[mapId]||[cfg.trim,cfg.wall];
+      const centers=[-45,-15,15,45];
+      for(let ix=0;ix<centers.length;ix++)for(let iz=0;iz<centers.length;iz++){
+        const x=centers[ix],z=centers[iz];
+        const panel=addBox('ステージ全域 天井パネル',x,7.62,z,30,.24,30,(ix+iz)%2?palette[0]:palette[1],{roughness:.86});
+        registerRoofMesh(panel,x-15,x+15,z-15,z+15,8.35);
+        addBox('天井照明フレーム',x,7.31,z,3.4,.07,.72,'#a8aaa0');
+        addBox('天井照明 発光面',x,7.385,z,3.05,.025,.48,'#e8e3c9',{material:{emissive:'#c9c19a',emissiveIntensity:.28},roughness:.3});
+      }
+      for(const beam of [-60,-30,0,30,60]){
+        addBox('天井構造 梁X',beam,7.25,0,.22,.32,120,palette[0]);
+        addBox('天井構造 梁Z',0,7.25,beam,120,.32,.22,palette[0]);
+      }
+      for(const x of [-54,54])for(const z of [-54,54]){
+        addBox('天井構造 支柱',x,5.3,z,.42,4.6,.42,cfg.trim);
+        addBox('天井構造 柱頭',x,7.42,z,.72,.32,.72,cfg.wall);
+      }
+    }
+
     function addStageRoofPack(mapId,cfg) {
       if(mapId==='alley'){
         for(const side of [-1,1])for(const z of [-31,-10,11,32]){
@@ -783,24 +812,26 @@
       }else if(mapId==='school'){
         addGableRoof('校舎本館の大屋根',0,-2,45,53,4.32,6.45,'#52656a','#435154');
         addFlatRoof('体育館屋根',0,25,42,18,5.4,'#8b9791','#67736e');
+        addFlatRoof('理科室天井',-30,0,14,48,5.05,'#82918b','#66746e');
+        addFlatRoof('美術室天井',30,0,14,48,5.05,'#82918b','#66746e');
         for(const x of [-16,-8,0,8,16])addBox('校舎屋根の天窓',x,6.49,-2,2.1,.08,1.1,'#9fb8b7',{material:{transparent:true,opacity:.42,roughness:.18}});
       }else if(mapId==='home'){
-        addGableRoof('住宅の切妻屋根',0,0,42,42,3.48,5.55,'#705044','#594438');
+        addGableRoof('住宅の切妻屋根',0,0,48,48,3.48,5.55,'#705044','#594438');
         addBox('住宅の煙突',15,4.55,-15,1.1,2.3,1.05,'#9b8d7a');addBox('住宅の煙突笠',15,5.72,-15,1.35,.16,1.3,'#5c5148');
         for(const x of [-13,13])addBox('住宅の軒どい',x,3.42,0,.12,.16,41,'#5e6561');
       }else if(mapId==='mall'){
-        addFlatRoof('モール中央大屋根',0,0,50,52,5.65,'#909b9b','#687677');
+        addFlatRoof('モール中央大屋根',0,0,56,56,5.65,'#909b9b','#687677');
         for(const x of [-18,-9,0,9,18])addBox('モール屋根天窓',x,5.86,0,2.5,.10,34,'#a7c2c3',{material:{transparent:true,opacity:.5,roughness:.2}});
         for(const x of [-19,19])addBox('モール屋上空調',x,6.08,-12,2.2,.72,2.2,'#747e7c');
       }else if(mapId==='sewer'){
-        addFlatRoof('地下水路の天井',0,0,27,48,5.65,'#4c5d59','#3b4946');
+        addFlatRoof('地下水路の天井',0,0,52,52,5.65,'#4c5d59','#3b4946');
         for(const x of [-10,-5,0,5,10]){
           addBox('地下水路 天井梁',x,5.35,0,.22,.28,47,'#65736d');
           const pipe=addCylinder('地下水路 天井太管',x*.7,5.0,0,.16,.16,46,'#82918a',14);pipe.rotation.x=Math.PI/2;
         }
         for(const z of [-18,-9,0,9,18])addBox('地下水路 点検灯',0,5.22,z,1.8,.08,.45,'#d7d0ab',{material:{emissive:'#b7a978',emissiveIntensity:.24}});
       }else if(mapId==='museum'){
-        addGableRoof('美術館の展示棟屋根',0,0,44,44,4.42,6.18,'#8e8778','#766f63');
+        addGableRoof('美術館の展示棟屋根',0,0,56,56,4.42,6.18,'#8e8778','#766f63');
         for(const x of [-15,-5,5,15])addBox('美術館天井採光窓',x,5.95,-.4,2.4,.09,29,'#c4d1c7',{material:{transparent:true,opacity:.35,roughness:.2}});
       }else if(mapId==='warehouse'){
         addFlatRoof('倉庫の鋼板大屋根',0,0,52,52,6.12,'#687572','#4d5b58');
@@ -810,7 +841,7 @@
         }
         for(const z of [-16,0,16])addBox('倉庫換気フード',0,6.6,z,4.5,.5,1.4,'#606e6a');
       }else if(mapId==='mansion'){
-        addGableRoof('洋館の大屋根',0,0,44,44,5.0,7.35,'#4b3832','#352b29');
+        addGableRoof('洋館の大屋根',0,0,52,52,5.0,7.35,'#4b3832','#352b29');
         addBox('洋館煙突',-16,5.7,-15,1.2,2.6,1.2,'#7e6453');addBox('洋館煙突笠',-16,7.05,-15,1.5,.18,1.45,'#493933');
         for(const x of [-12,12])addBox('洋館屋根ドーマー',x,6.1,-8,3.2,2.0,2.7,'#70564a');
       }else if(mapId==='hotel'){
@@ -822,12 +853,12 @@
         addFlatRoof('研究施設の蛍光天井',0,0,56,56,5.55,'#b0ad82','#827f5f');
         for(const x of [-24,-16,-8,0,8,16,24])for(const z of [-24,-12,0,12,24])addBox('研究施設 天井蛍光灯',x,5.34,z,4.6,.08,.5,'#e5e0b6',{material:{emissive:'#b8b181',emissiveIntensity:.3}});
       }else if(mapId==='aquarium'){
-        const dome=new THREE.Mesh(new THREE.SphereGeometry(26,40,20,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#83b7c1',transparent:true,opacity:.34,roughness:.2,metalness:.08,side:THREE.DoubleSide,depthWrite:false}));
-        dome.name='水族館のガラスドーム';dome.scale.y=.22;dome.position.set(0,4.0,0);dome.castShadow=false;dome.receiveShadow=true;scene.add(dome);worldMeshes.push(dome);registerRoofMesh(dome,-26,26,-26,26,9.8);
-        const rim=new THREE.Mesh(new THREE.TorusGeometry(25.8,.18,10,64),new THREE.MeshStandardMaterial({color:'#527b84',metalness:.28,roughness:.34}));
+        const dome=new THREE.Mesh(new THREE.SphereGeometry(48,56,28,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#83b7c1',transparent:true,opacity:.34,roughness:.2,metalness:.08,side:THREE.DoubleSide,depthWrite:false}));
+        dome.name='水族館のガラスドーム';dome.scale.y=.15;dome.position.set(0,4.0,0);dome.castShadow=false;dome.receiveShadow=true;scene.add(dome);worldMeshes.push(dome);registerRoofMesh(dome,-48,48,-48,48,12.2);
+        const rim=new THREE.Mesh(new THREE.TorusGeometry(47.8,.22,12,80),new THREE.MeshStandardMaterial({color:'#527b84',metalness:.28,roughness:.34}));
         rim.name='水族館ドームの外周フレーム';rim.rotation.x=Math.PI/2;rim.position.y=4.05;scene.add(rim);worldMeshes.push(rim);
         for(const z of [-18,-9,0,9,18]){
-          const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-25,4.0,z),new THREE.Vector3(-17,7.2,z),new THREE.Vector3(0,9.55,z),new THREE.Vector3(17,7.2,z),new THREE.Vector3(25,4.0,z)]);
+          const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-47,4.0,z),new THREE.Vector3(-30,7.2,z),new THREE.Vector3(0,11.15,z),new THREE.Vector3(30,7.2,z),new THREE.Vector3(47,4.0,z)]);
           const rib=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.10,8,false),new THREE.MeshStandardMaterial({color:'#527b84',metalness:.18,roughness:.45}));
           rib.name='水族館ドームの補強リブ';scene.add(rib);worldMeshes.push(rib);
         }
@@ -2235,6 +2266,7 @@
       addOuterDetailPack(currentMapId,cfg);
       addStageSignaturePack(currentMapId,cfg);
       addStageRoofPack(currentMapId,cfg);
+      addStageCanopy(currentMapId,cfg);
     }
     buildMap(currentMapId);
 
@@ -2464,7 +2496,7 @@
 
       const base={
         bodyY:.72,bodyLean:0,shapeX:0,shapeY:0,shapeZ:0,
-        armLX:0,armRX:0,armLZ:-2.38,armRZ:2.38,
+        armLX:0,armRX:0,armLZ:0,armRZ:0,
         legLX:0,legRX:0,legLZ:0,legRZ:0,kneeLX:0,kneeRX:0
       };
       if(avatar.team==='seeker'&&pose==='stand'){
@@ -2545,9 +2577,9 @@
       const armRun=moving&&avatar.pose!=='climb';
       avatar.anim+=(moving?(avatar.pose==='climb'?7.4:avatar.sprinting?14.4:10.4):1.5)*dt;
       const phase=avatar.anim,base=avatar.poseBase;
-      const walkSwing=moving?Math.sin(phase)*(avatar.sprinting?.82:.50):0;
-      const kneeL=moving?Math.max(0,Math.sin(phase+Math.PI))*(avatar.sprinting?.78:.48):0;
-      const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting?.78:.48):0;
+      const walkSwing=moving?Math.sin(phase)*(avatar.sprinting?.68:.42):0;
+      const kneeL=moving?Math.max(0,Math.sin(phase+Math.PI))*(avatar.sprinting?.72:.44):0;
+      const kneeR=moving?Math.max(0,Math.sin(phase))*(avatar.sprinting?.72:.44):0;
       if(avatar.poseFrom&&avatar.poseBlend<1)avatar.poseBlend=Math.min(1,avatar.poseBlend+dt*6.5);
       const raw=avatar.poseBlend??1,t=raw*raw*(3-2*raw);
       const mix=(key,target)=>avatar.poseFrom?avatar.poseFrom[key]+(target-avatar.poseFrom[key])*t:target;
@@ -2564,8 +2596,10 @@
       const legL=avatar.pivots.get('legL'),legR=avatar.pivots.get('legR');
       const kneeLPivot=avatar.pivots.get('kneeL'),kneeRPivot=avatar.pivots.get('kneeR');
       const climbSwing=avatar.pose==='climb'?Math.sin(phase)*.36:0;
-      const idleArmZ=Math.sin(phase*.82)*.035;
-      const wave=Math.sin(phase*1.55),raisedAngle=2.38+wave*.10,run=armRun?1:0;
+      const idleArmZ=Math.sin(phase*.82)*.025;
+      avatar.runArmBlend+=(Number(armRun)-avatar.runArmBlend)*(1-Math.exp(-dt*8.5));
+      const wave=Math.sin(phase*1.55),raisedAngle=2.34+wave*.08;
+      const rawRaise=THREE.MathUtils.clamp(avatar.runArmBlend,0,1),run=rawRaise*rawRaise*(3-2*rawRaise);
       if(armL){
         const normalZ=mix('armLZ',base.armLZ);
         armL.rotation.set(mix('armLX',base.armLX)-walkSwing*.64+climbSwing+run*(-.18+wave*.10),run*wave*.12,normalZ+(-raisedAngle-normalZ)*run+idleArmZ*(1-run));
@@ -2926,10 +2960,10 @@
     function updateLocalMovement(dt) {
       if (!localAvatar || !currentRoom) return;
       const self = currentRoom.players.find(p => p.id === localId);
-      if (!self || self.found || self.spectator || self.team === 'spectator') { if (localAvatar) { localAvatar.moving=false; localAvatar.root.visible=false; } movement={x:0,y:0}; sprintHeld=false; keys.clear(); return; }
+      if (!self || self.found || self.spectator || self.team === 'spectator') { if (localAvatar) { localAvatar.moving=false; localAvatar.root.visible=false; } localMoveVelocity.set(0,0,0); movement={x:0,y:0}; sprintHeld=false; keys.clear(); return; }
       if (phase === 'ended') {
         localAvatar.moving = false; localAvatar.sprinting = false;
-        localVerticalVelocity = 0; jumpRequested = false;
+        localVerticalVelocity = 0; jumpRequested = false; localMoveVelocity.set(0,0,0);
         localAvatar.root.position.copy(localAvatar.position);
         return;
       }
@@ -2955,10 +2989,11 @@
       const ladderZone = wantsLadder ? nearestClimbZone(localAvatar.position.x,localAvatar.position.z) : null;
       if (!wantsLadder && !localAvatar.climbing && !localAvatar.wallClimb) climbPermitReady=false;
       const oldX=localAvatar.position.x, oldZ=localAvatar.position.z;
-      if (climbPermitPending) { localAvatar.moving=false; localAvatar.sprinting=false; localVerticalVelocity=0; jumpRequested=false; localAvatar.root.position.copy(localAvatar.position); return; }
+      if (climbPermitPending) { localAvatar.moving=false; localAvatar.sprinting=false; localMoveVelocity.set(0,0,0); localVerticalVelocity=0; jumpRequested=false; localAvatar.root.position.copy(localAvatar.position); return; }
       let moving=false, climbingNow=false;
 
       if (localAvatar.wallClimb) {
+        localMoveVelocity.set(0,0,0);
         const climb = localAvatar.wallClimb;
         climb.elapsed = Math.min(climb.duration, climb.elapsed + dt);
         const t = Math.min(1, climb.elapsed / climb.duration);
@@ -2978,6 +3013,7 @@
           showToast(`${climb.wall.name}を登り越えました`);
         }
       } else if (ladderZone && !climbPermitReady) {
+        localMoveVelocity.set(0,0,0);
         if (!climbPermitPending) {
           climbPermitPending = true;
           socket.emit('player:climb-start',{x:localAvatar.position.x,z:localAvatar.position.z},r=>{
@@ -2988,6 +3024,7 @@
         }
         localVerticalVelocity=0; moving=false;
       } else if (ladderZone && climbPermitReady) {
+        localMoveVelocity.set(0,0,0);
         localAvatar.climbing=true; localAvatar.climbZone=ladderZone; localVerticalVelocity=0;
         localAvatar.position.x=ladderZone.x; localAvatar.position.z=ladderZone.z;
         localAvatar.position.y=Math.min(ladderZone.top,localAvatar.position.y+2.15*dt);
@@ -3000,15 +3037,27 @@
         }
       } else {
         localAvatar.climbing=false; localAvatar.climbZone=null;
-        const speed = sprintHeld || keys.has('ShiftLeft') || keys.has('ShiftRight') ? 5.5 : 3.65;
-        moving = dir.lengthSq() > .001;
-        if (moving) dir.normalize();
-        let nx = oldX + (moving ? dir.x * speed * dt : 0);
-        let nz = oldZ + (moving ? dir.z * speed * dt : 0);
-        nx = Math.max(-59.2, Math.min(59.2,nx)); nz = Math.max(-59.2, Math.min(59.2,nz));
-        if(isMovementPathBlocked(oldX,oldZ,nx,nz,localAvatar.position.y)){nx=oldX;nz=oldZ;}
-        localAvatar.position.x=nx; localAvatar.position.z=nz;
-        if (moving) localAvatar.yaw=Math.atan2(dir.x,-dir.z);
+        const wantsMove=dir.lengthSq()>.001;
+        if(wantsMove)dir.normalize();
+        const wantsSprint=sprintHeld||keys.has('ShiftLeft')||keys.has('ShiftRight');
+        const targetSpeed=wantsSprint?5.5:3.65;
+        const targetVX=wantsMove?dir.x*targetSpeed:0;
+        const targetVZ=wantsMove?dir.z*targetSpeed:0;
+        const response=1-Math.exp(-dt*(wantsMove?15:19));
+        localMoveVelocity.x+=(targetVX-localMoveVelocity.x)*response;
+        localMoveVelocity.z+=(targetVZ-localMoveVelocity.z)*response;
+        moving=localMoveVelocity.length()>.16;
+        let nx=Math.max(-59.2,Math.min(59.2,oldX+localMoveVelocity.x*dt));
+        let nz=Math.max(-59.2,Math.min(59.2,oldZ+localMoveVelocity.z*dt));
+        if(isMovementPathBlocked(oldX,oldZ,nx,oldZ,localAvatar.position.y)){nx=oldX;localMoveVelocity.x=0;}
+        if(isMovementPathBlocked(nx,oldZ,nx,nz,localAvatar.position.y)){nz=oldZ;localMoveVelocity.z=0;}
+        localAvatar.position.x=nx;localAvatar.position.z=nz;
+        const facing=wantsMove?dir:localMoveVelocity;
+        if(facing.lengthSq()>.015){
+          const targetYaw=Math.atan2(facing.x,-facing.z);
+          const yawDelta=Math.atan2(Math.sin(targetYaw-localAvatar.yaw),Math.cos(targetYaw-localAvatar.yaw));
+          localAvatar.yaw+=yawDelta*(1-Math.exp(-dt*16));
+        }
         const support=groundHeight(nx,nz);
         if (!blockedInput && jumpRequested && localAvatar.position.y <= support + .04) {
           localVerticalVelocity=6.2;
@@ -3050,7 +3099,7 @@
       localAvatar.root.position.copy(localAvatar.position).add(localCorrectionOffset); localAvatar.root.rotation.y=localAvatar.yaw;
       const sprinting=!climbingNow && (sprintHeld||keys.has('ShiftLeft')||keys.has('ShiftRight'));
       const stepNow=performance.now();
-      if(moving&&!climbingNow&&stepNow-lastFootstepAt>(sprinting?290:440)){playSfx(sprinting?'sprint-step':'step');lastFootstepAt=stepNow;}
+      if(moving&&!climbingNow&&stepNow-lastFootstepAt>(sprinting?260:350)){playSfx(sprinting?'sprint-step':'step');lastFootstepAt=stepNow;}
       let pose=climbingNow?'climb':(scanActive && self.team==='seeker'?'scan':(self.pose||'stand'));
       if(!climbingNow && moving && !['stand','crouch'].includes(pose)){
         pose='stand'; self.pose='stand';
@@ -3058,7 +3107,7 @@
       }
       if(localAvatar.pose!==pose)setPose(localAvatar,pose);
       localAvatar.moving=moving; localAvatar.sprinting=sprinting;
-      if(performance.now()-lastMoveSent>55){
+      if(performance.now()-lastMoveSent>45){
         lastMoveSent=performance.now();
         socket.emit('player:move',{x:localAvatar.position.x,y:localAvatar.position.y,z:localAvatar.position.z,yaw:localAvatar.yaw,viewYaw:cameraYaw,pose,moving,sprinting});
       }
@@ -3702,7 +3751,7 @@
         if(localCorrectionOffset.lengthSq()>.0004){localCorrectionOffset.multiplyScalar(Math.exp(-dt*12));if(localAvatar)localAvatar.root.position.copy(localAvatar.position).add(localCorrectionOffset);}
         else localCorrectionOffset.set(0,0,0);
         if (localAvatar) updateAvatarAnimation(localAvatar, dt);
-        const remoteBlend = 1 - Math.exp(-dt * 14);
+        const remoteBlend = 1 - Math.exp(-dt * 11.5);
         for (const avatar of avatars.values()) {
           avatar.position.lerp(avatar.targetPosition, remoteBlend);
           updateAvatarAnimation(avatar, dt);
